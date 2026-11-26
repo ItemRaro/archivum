@@ -1,0 +1,36 @@
+stages: [lint, test, build]
+
+default:
+  image: golang:1.23
+  tags: [docker, linux, amd64, golang]
+
+variables:
+  GOPATH: $CI_PROJECT_DIR/.go
+  GOFLAGS: -mod=readonly
+
+cache:
+  key: go-$CI_COMMIT_REF_SLUG
+  paths: [.go/pkg/mod/]
+
+lint:
+  stage: lint
+  script:
+    - test -z "$(gofmt -l cmd internal)" || { gofmt -l cmd internal; exit 1; }
+    - go vet ./...
+
+test:
+  stage: test
+  script:
+    - go test -race -count=1 ./...
+
+build:
+  stage: build
+  script:
+    - VERSION=$(git describe --tags --always --dirty 2>/dev/null || echo dev)
+    - mkdir -p dist
+    - CGO_ENABLED=0 GOOS=linux   GOARCH=amd64 go build -trimpath -ldflags "-s -w -X main.version=$VERSION" -o dist/archivum-linux-amd64 ./cmd/archivum
+    - CGO_ENABLED=0 GOOS=linux   GOARCH=arm64 go build -trimpath -ldflags "-s -w -X main.version=$VERSION" -o dist/archivum-linux-arm64 ./cmd/archivum
+    - CGO_ENABLED=0 GOOS=windows GOARCH=amd64 go build -trimpath -ldflags "-s -w -X main.version=$VERSION" -o dist/archivum-windows-amd64.exe ./cmd/archivum
+  artifacts:
+    paths: [dist/]
+    expire_in: 30 days

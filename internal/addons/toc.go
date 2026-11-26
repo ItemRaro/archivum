@@ -1,0 +1,136 @@
+// Package addons reads installed addon metadata from .toc files.
+package addons
+
+import (
+	"bufio"
+	"os"
+	"path/filepath"
+	"regexp"
+	"sort"
+	"strconv"
+	"strings"
+)
+
+// Addon is one folder under Interface/AddOns.
+type Addon struct {
+	Folder    string `json:"folder"`
+	Title     string `json:"title,omitempty"`
+	Version   string `json:"version,omitempty"`
+	Author    string `json:"author,omitempty"`
+	Interface string `json:"interface,omitempty"`
+	CurseID   int    `json:"curse_id,omitempty"`
+}
+
+// Scan lists addon folders in dir. Blizzard_* folders are skipped. A missing
+// dir yields an empty list.
+func Scan(dir string) ([]Addon, error) {
+	entries, err := os.ReadDir(dir)
+	if os.IsNotExist(err) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	var out []Addon
+	for _, e := range entries {
+		if !e.IsDir() || strings.HasPrefix(e.Name(), "Blizzard_") || strings.HasPrefix(e.Name(), ".") {
+			continue
+		}
+		toc := findTOC(filepath.Join(dir, e.Name()), e.Name())
+		if toc == "" {
+			continue // not an addon (no .toc)
+		}
+		a, err := parseTOC(toc)
+		if err != nil {
+			return nil, err
+		}
+		a.Folder = e.Name()
+		out = append(out, a)
+	}
+	sort.Slice(out, func(i, j int) bool { return strings.ToLower(out[i].Folder) < strings.ToLower(out[j].Folder) })
+	return out, nil
+}
+
+// findTOC prefers <Folder>.toc, then any <Folder>_<flavor>.toc.
+func findTOC(dir, folder string) string {
+	entries, err := os.ReadDir(dir)
+	if err != nil {
+		return ""
+	}
+	var candidates []string
+	for _, e := range entries {
+		n := e.Name()
+		if e.IsDir() || !strings.EqualFold(filepath.Ext(n), ".toc") {
+			continue
+		}
+		base := strings.TrimSuffix(n, filepath.Ext(n))
+		if strings.EqualFold(base, folder) {
+			return filepath.Join(dir, n)
+		}
+		if len(base) > len(folder) && strings.EqualFold(base[:len(folder)], folder) &&
+			(base[len(folder)] == '_' || base[len(folder)] == '-') {
+			candidates = append(candidates, n)
+		}
+	}
+	if len(candidates) == 0 {
+		return ""
+	}
+	sort.Strings(candidates)
+	return filepath.Join(dir, candidates[0])
+}
+
+var (
+	reColor   = regexp.MustCompile(`\|c[0-9A-Fa-f]{8}|\|r`)
+	reTexture = regexp.MustCompile(`\|[TA][^|]*\|[ta]`)
+)
+
+// CleanTitle strips WoW UI escape sequences (colors, textures).
+func CleanTitle(s string) string {
+	s = reTexture.ReplaceAllString(s, "")
+	s = reColor.ReplaceAllString(s, "")
+	return strings.Join(strings.Fields(s), " ")
+}
+
+func parseTOC(path string) (Addon, error) {
+	f, err := os.Open(path)
+	if err != nil {
+		return Addon{}, err
+	}
+	defer f.Close()
+	var a Addon
+	sc := bufio.NewScanner(f)
+	sc.Buffer(make([]byte, 64*1024), 1024*1024)
+	first := true
+	for sc.Scan() {
+		line := sc.Text()
+		if first {
+			line = strings.TrimPrefix(line, "\ufeff")
+			first = false
+		}
+		line = strings.TrimRight(line, "\r")
+		if !strings.HasPrefix(line, "##") {
+			continue
+		}
+		key, val, ok := strings.Cut(strings.TrimSpace(line[2:]), ":")
+		if !ok {
+			continue
+		}
+		key = strings.TrimSpace(key)
+		val = strings.TrimSpace(val)
+		switch strings.ToLower(key) {
+		case "title":
+			a.Title = CleanTitle(val)
+		case "version":
+			a.Version = val
+		case "author":
+			a.Author = CleanTitle(val)
+		case "interface":
+			a.Interface = val
+		case "x-curse-project-id":
+			if n, err := strconv.Atoi(val); err == nil {
+				a.CurseID = n
+			}
+		}
+	}
+	return a, sc.Err()
+}

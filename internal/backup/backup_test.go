@@ -1,0 +1,299 @@
+package backup
+
+import (
+	"errors"
+	"os"
+	"path/filepath"
+	"testing"
+	"time"
+
+	"archivum/internal/config"
+	"archivum/internal/gameinstall"
+	"archivum/internal/testutil"
+)
+
+type clock struct{ t time.Time }
+
+func (c *clock) now() time.Time { c.t = c.t.Add(time.Minute); return c.t }
+
+func newService(t *testing.T) *Service {
+	t.Helper()
+	in, err := gameinstall.Detect(testutil.Game(t), "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	cfg, _ := config.Load(filepath.Join(t.TempDir(), "config.json"))
+	cfg.BackupDir = t.TempDir()
+	c := &clock{t: time.Date(2026, 11, 26, 14, 0, 0, 0, time.UTC)}
+	return &Service{Cfg: cfg, Inst: in, Version: "test", Now: c.now}
+}
+
+func read(t *testing.T, s *Service, rel string) string {
+	t.Helper()
+	b, err := os.ReadFile(filepath.Join(s.Inst.WTFDir(), filepath.FromSlash(rel)))
+	if err != nil {
+		return "<missing>"
+	}
+	return string(b)
+}
+
+func write(t *testing.T, s *Service, rel, content string) {
+	testutil.Write(t, s.Inst.WTFDir(), map[string]string{rel: content})
+}
+
+const (
+	acctAuct = "Account/300954433#1/SavedVariables/Auctionator.lua"
+	acctBag  = "Account/300954433#1/SavedVariables/Baganator.lua"
+	charAuct = "Account/300954433#1/91/Lylleen-Cappin/SavedVariables/Auctionator.lua"
+	charEark = "Account/300954433#1/91/Eark-Delf/AddOns.txt"
+)
+
+func TestNameRoundTrip(t *testing.T) {
+	n := Name{Flavor: "classic_era", Time: time.Date(2026, 11, 26, 17, 30, 12, 0, time.UTC), Account: "300954433-1", Kind: KindPreRestore}
+	s := n.String()
+	if s != "classic_era_wtf_2026-11-26_173012Z_300954433-1_auto-prerestore.tar.gz" {
+		t.Fatal(s)
+	}
+	got, ok := ParseName(s)
+	if !ok || got != n {
+		t.Fatalf("%+v %v", got, ok)
+	}
+	if m, ok := ParseName("forever_wtf_2026-11-26_173012Z_Aerona-1234.tar.gz"); !ok || m.Kind != KindManual {
+		t.Fatalf("%+v", m)
+	}
+	for _, bad := range []string{"forever_config.tar", "forever_wtf_2026-11-26_173012Z_a_b.tar.gz", "x_wtf_2026-13-40_000000Z_a.tar.gz"} {
+		if _, ok := ParseName(bad); ok {
+			t.Errorf("%q parsed", bad)
+		}
+	}
+}
+
+func TestAccountLabel(t *testing.T) {
+	cases := map[string]string{
+		AccountLabel("Aérona#1234", nil):          "Aérona-1234",
+		AccountLabel("", []string{"300954433#1"}): "300954433-1",
+		AccountLabel("", []string{"1#1", "1#2"}):  "1-1+1-2",
+		AccountLabel("", nil):                     "noaccount",
+		AccountLabel("we_ird/name", nil):          "we-ird-name",
+	}
+	for got, want := range cases {
+		if got != want {
+			t.Errorf("got %q want %q", got, want)
+		}
+	}
+}
+
+func TestCreateWritesManifestAndSkipsUnchanged(t *testing.T) {
+	s := newService(t)
+	e, m, err := s.Create(KindManual, "first", false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if n, ok := ParseName(filepath.Base(e.Path)); !ok || n.Account != "300954433-1" || n.Flavor != "forever" || n.Kind != KindManual {
+		t.Fatalf("name %s", e.Path)
+	}
+	if m.GameVersion != "1.60.1.71139" || len(m.Characters) != 2 || len(m.Addons) != 2 || m.Note != "first" {
+		t.Fatalf("manifest %+v", m)
+	}
+	// addon list is also stored inside WTF so it travels with the config
+	if read(t, s, "archivum/addons.json") == "<missing>" {
+		t.Fatal("addons.json not written into WTF")
+	}
+	before := read(t, s, "archivum/addons.json")
+	if _, err := s.RefreshAddonManifest(); err != nil || read(t, s, "archivum/addons.json") != before {
+		t.Fatal("addons.json rewritten although the addon set did not change")
+	}
+	_, _, err = s.Create(KindManual, "", false)
+	var u ErrUnchanged
+	if !errors.As(err, &u) {
+		t.Fatalf("want ErrUnchanged, got %v", err)
+	}
+	if _, _, err := s.Create(KindManual, "", true); err != nil {
+		t.Fatal(err)
+	}
+	write(t, s, acctAuct, "changed")
+	if _, _, err := s.Create(KindManual, "", false); err != nil {
+		t.Fatal(err)
+	}
+	list, _ := s.List()
+	if len(list) != 3 {
+		t.Fatalf("want 3 backups, got %d", len(list))
+	}
+}
+
+func TestFullRestoreAndUndo(t *testing.T) {
+	s := newService(t)
+	e, _, err := s.Create(KindManual, "", false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	write(t, s, acctAuct, "BROKEN")
+	write(t, s, "Account/300954433#1/stray.txt", "new file")
+	os.Remove(filepath.Join(s.Inst.WTFDir(), filepath.FromSlash(acctBag)))
+
+	plan, err := s.Restore(e, RestoreOptions{DryRun: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if plan.Removed != 1 || read(t, s, acctAuct) != "BROKEN" {
+		t.Fatalf("dry run changed things or wrong plan: %+v", plan)
+	}
+
+	res, err := s.Restore(e, RestoreOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if read(t, s, acctAuct) != "AUCTIONATOR_V1" || read(t, s, acctBag) != "BAGANATOR_V1" {
+		t.Fatal("content not restored")
+	}
+	if read(t, s, "Account/300954433#1/stray.txt") != "<missing>" {
+		t.Fatal("stray file survived a full restore")
+	}
+	if res.PreRestore == nil {
+		t.Fatal("no safety backup")
+	}
+	leftovers, _ := filepath.Glob(filepath.Join(s.Inst.FlavorDir(), ".archivum-*"))
+	if len(leftovers) != 0 {
+		t.Fatalf("staging dirs left behind: %v", leftovers)
+	}
+
+	undo, err := s.Resolve("undo")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.Restore(undo, RestoreOptions{}); err != nil {
+		t.Fatal(err)
+	}
+	if read(t, s, acctAuct) != "BROKEN" || read(t, s, "Account/300954433#1/stray.txt") != "new file" {
+		t.Fatal("undo did not bring back the pre-restore state")
+	}
+}
+
+func TestRestoreKeepConfig(t *testing.T) {
+	s := newService(t)
+	e, _, _ := s.Create(KindManual, "", false)
+	write(t, s, "Config.wtf", "SET graphicsQuality \"9\"")
+	write(t, s, acctAuct, "BROKEN")
+	if _, err := s.Restore(e, RestoreOptions{KeepConfig: true}); err != nil {
+		t.Fatal(err)
+	}
+	if read(t, s, "Config.wtf") != "SET graphicsQuality \"9\"" {
+		t.Fatal("Config.wtf was overwritten despite --keep-config")
+	}
+	if read(t, s, acctAuct) != "AUCTIONATOR_V1" {
+		t.Fatal("rest not restored")
+	}
+}
+
+func TestRestoreOneCharacter(t *testing.T) {
+	s := newService(t)
+	e, _, _ := s.Create(KindManual, "", false)
+	write(t, s, charAuct, "BROKEN")
+	write(t, s, "Account/300954433#1/91/Lylleen-Cappin/extra.txt", "x")
+	write(t, s, charEark, "EARK CHANGED")
+	write(t, s, acctAuct, "ACCOUNT CHANGED")
+
+	if _, err := s.Restore(e, RestoreOptions{Char: "lylleen-cappin"}); err != nil {
+		t.Fatal(err)
+	}
+	if read(t, s, charAuct) != "CHAR_AUCT_V1" || read(t, s, "Account/300954433#1/91/Lylleen-Cappin/extra.txt") != "<missing>" {
+		t.Fatal("character not restored cleanly")
+	}
+	if read(t, s, charEark) != "EARK CHANGED" || read(t, s, acctAuct) != "ACCOUNT CHANGED" {
+		t.Fatal("restore touched files outside the character")
+	}
+	if _, err := s.Restore(e, RestoreOptions{Char: "Nobody"}); err == nil {
+		t.Fatal("unknown character accepted")
+	}
+}
+
+func TestRestoreOneAddon(t *testing.T) {
+	s := newService(t)
+	e, _, _ := s.Create(KindManual, "", false)
+	write(t, s, acctAuct, "BROKEN")
+	write(t, s, charAuct, "BROKEN")
+	write(t, s, acctBag, "BAG CHANGED")
+
+	res, err := s.Restore(e, RestoreOptions{Addon: "Auctionator"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if res.Written != 2 || read(t, s, acctAuct) != "AUCTIONATOR_V1" || read(t, s, charAuct) != "CHAR_AUCT_V1" {
+		t.Fatalf("addon not restored: %+v", res)
+	}
+	if read(t, s, acctBag) != "BAG CHANGED" {
+		t.Fatal("other addon touched")
+	}
+
+	write(t, s, acctAuct, "BROKEN")
+	write(t, s, charAuct, "BROKEN")
+	if _, err := s.Restore(e, RestoreOptions{Addon: "Auctionator", Char: "Lylleen-Cappin"}); err != nil {
+		t.Fatal(err)
+	}
+	if read(t, s, charAuct) != "CHAR_AUCT_V1" || read(t, s, acctAuct) != "BROKEN" {
+		t.Fatal("addon+char scope wrong")
+	}
+}
+
+func TestRestoreReportsMissingAddons(t *testing.T) {
+	s := newService(t)
+	e, _, _ := s.Create(KindManual, "", false)
+	os.RemoveAll(filepath.Join(s.Inst.AddOnsDir(), "Baganator"))
+	res, err := s.Restore(e, RestoreOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(res.MissingAddons) != 1 || res.MissingAddons[0].Folder != "Baganator" {
+		t.Fatalf("missing = %+v", res.MissingAddons)
+	}
+}
+
+func TestRestoreRefusesOtherFlavor(t *testing.T) {
+	s := newService(t)
+	e, _, _ := s.Create(KindManual, "", false)
+	s.Inst.Flavor = "retail"
+	if _, err := s.Restore(e, RestoreOptions{}); err == nil {
+		t.Fatal("cross-flavor restore accepted without --force")
+	}
+}
+
+func TestResolveAndPrune(t *testing.T) {
+	s := newService(t)
+	for i := 0; i < 5; i++ {
+		write(t, s, acctAuct, string(rune('a'+i)))
+		if _, _, err := s.Create(KindManual, "", false); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for i := 0; i < 3; i++ {
+		write(t, s, acctAuct, string(rune('x'+i)))
+		if _, _, err := s.Create(KindPreRestore, "", false); err != nil {
+			t.Fatal(err)
+		}
+	}
+	list, _ := s.List()
+	latest, err := s.Resolve("latest")
+	if err != nil || latest.Name.Kind != KindManual || latest.Path != list[4].Path {
+		t.Fatalf("latest = %+v %v", latest, err)
+	}
+	first, _ := s.Resolve("1")
+	if first.Path != list[len(list)-1].Path {
+		t.Fatal("#1 should be the newest of any kind")
+	}
+	if _, err := s.Resolve("99"); err == nil {
+		t.Fatal("out of range accepted")
+	}
+	byName, err := s.Resolve(filepath.Base(list[0].Path))
+	if err != nil || byName.Path != list[0].Path {
+		t.Fatalf("by name: %v", err)
+	}
+
+	drop, err := s.Prune(2, 1, false)
+	if err != nil || len(drop) != 5 {
+		t.Fatalf("dropped %d %v", len(drop), err)
+	}
+	list, _ = s.List()
+	if len(list) != 3 {
+		t.Fatalf("left %d", len(list))
+	}
+}

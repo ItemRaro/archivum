@@ -1,0 +1,4 @@
+/archivum
+/dist/
+/.go/
+*.tar.gz

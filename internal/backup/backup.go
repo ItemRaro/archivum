@@ -1,0 +1,643 @@
+// Package backup creates, lists, restores and prunes WTF snapshots.
+package backup
+
+import (
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"os"
+	"path"
+	"path/filepath"
+	"reflect"
+	"regexp"
+	"sort"
+	"strconv"
+	"strings"
+	"time"
+	"unicode"
+
+	"archivum/internal/addons"
+	"archivum/internal/archive"
+	"archivum/internal/config"
+	"archivum/internal/gameinstall"
+	"archivum/internal/wtf"
+)
+
+// Kinds of snapshot. Auto snapshots are taken by archivum itself before a
+// destructive operation and are pruned separately from manual ones.
+const (
+	KindManual     = "manual"
+	KindPreRestore = "prerestore"
+)
+
+const timeLayout = "2006-01-02_150405Z"
+
+// Manifest is stored as archivum.json inside every archive.
+type Manifest struct {
+	Format      int            `json:"format"`
+	Tool        string         `json:"tool"`
+	Created     time.Time      `json:"created"`
+	Kind        string         `json:"kind"`
+	Note        string         `json:"note,omitempty"`
+	Flavor      string         `json:"flavor"`
+	Product     string         `json:"product,omitempty"`
+	GameVersion string         `json:"game_version,omitempty"`
+	Accounts    []string       `json:"accounts"`
+	BattleTag   string         `json:"battletag,omitempty"`
+	Characters  []string       `json:"characters"`
+	Addons      []addons.Addon `json:"addons"`
+	WTFHash     string         `json:"wtf_hash"`
+	Files       int            `json:"files"`
+	Machine     string         `json:"machine,omitempty"` // informational only
+}
+
+// Name is the parsed form of a backup filename:
+//
+//	<flavor>_wtf_<YYYY-MM-DD_HHMMSS>Z_<account>[_auto-<kind>].tar.gz
+type Name struct {
+	Flavor  string
+	Time    time.Time
+	Account string
+	Kind    string
+}
+
+func (n Name) String() string {
+	s := fmt.Sprintf("%s_wtf_%s_%s", n.Flavor, n.Time.UTC().Format(timeLayout), n.Account)
+	if n.Kind != "" && n.Kind != KindManual {
+		s += "_auto-" + n.Kind
+	}
+	return s + ".tar.gz"
+}
+
+var reName = regexp.MustCompile(`^([a-z0-9_]+)_wtf_(\d{4}-\d{2}-\d{2}_\d{6}Z)_([^_/\\]+)(?:_auto-([a-z]+))?\.tar\.gz$`)
+
+// ParseName parses a backup filename (base name only).
+func ParseName(s string) (Name, bool) {
+	m := reName.FindStringSubmatch(s)
+	if m == nil {
+		return Name{}, false
+	}
+	t, err := time.Parse(timeLayout, m[2])
+	if err != nil {
+		return Name{}, false
+	}
+	kind := m[4]
+	if kind == "" {
+		kind = KindManual
+	}
+	return Name{Flavor: m[1], Time: t, Account: m[3], Kind: kind}, true
+}
+
+// AccountLabel turns a BattleTag or account folder names into a filename
+// segment. It's stable across machines: it never contains the hostname.
+func AccountLabel(battletag string, accounts []string) string {
+	src := battletag
+	if src == "" {
+		src = strings.Join(accounts, "+")
+	}
+	var b strings.Builder
+	for _, r := range src {
+		switch {
+		case unicode.IsLetter(r) || unicode.IsDigit(r) || r == '+' || r == '.':
+			b.WriteRune(r)
+		default:
+			b.WriteRune('-')
+		}
+	}
+	s := strings.Trim(b.String(), "-.")
+	if s == "" {
+		return "noaccount"
+	}
+	return s
+}
+
+// Entry is a backup file on disk.
+type Entry struct {
+	Path string
+	Name Name
+}
+
+// Service operates on one install.
+type Service struct {
+	Cfg     *config.Config
+	Inst    gameinstall.Install
+	Out     io.Writer
+	Version string
+	Now     func() time.Time
+}
+
+func (s *Service) now() time.Time {
+	if s.Now != nil {
+		return s.Now()
+	}
+	return time.Now()
+}
+
+func (s *Service) logf(format string, a ...any) {
+	if s.Out != nil {
+		fmt.Fprintf(s.Out, format, a...)
+	}
+}
+
+// Dir is where this flavor's backups live. Keyed by flavor (not the
+// install's local name) so the same folder works on every machine.
+func (s *Service) Dir() string { return filepath.Join(s.Cfg.BackupDir, s.Inst.Flavor) }
+
+// AddonManifestPath is WTF/archivum/addons.json.
+func (s *Service) AddonManifestPath() string {
+	return filepath.Join(s.Inst.WTFDir(), wtf.ManifestDir, "addons.json")
+}
+
+// RefreshAddonManifest scans Interface/AddOns and writes the result into
+// WTF/archivum/addons.json, so every snapshot (and later every sync)
+// carries the list of addons this configuration expects.
+func (s *Service) RefreshAddonManifest() ([]addons.Addon, error) {
+	list, err := addons.Scan(s.Inst.AddOnsDir())
+	if err != nil {
+		return nil, err
+	}
+	if list == nil {
+		list = []addons.Addon{}
+	}
+	p := s.AddonManifestPath()
+	type file struct {
+		Generated time.Time      `json:"generated"`
+		Flavor    string         `json:"flavor"`
+		Addons    []addons.Addon `json:"addons"`
+	}
+	// Only rewrite when the addon set changed, so an untouched WTF stays
+	// byte-identical (no false "changed" for backups or sync).
+	if old, err := os.ReadFile(p); err == nil {
+		var prev file
+		if json.Unmarshal(old, &prev) == nil && prev.Flavor == s.Inst.Flavor && reflect.DeepEqual(prev.Addons, list) {
+			return list, nil
+		}
+	}
+	data, err := json.MarshalIndent(file{s.now().UTC(), s.Inst.Flavor, list}, "", "  ")
+	if err != nil {
+		return nil, err
+	}
+	if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
+		return nil, err
+	}
+	tmp := p + ".tmp"
+	if err := os.WriteFile(tmp, append(data, '\n'), 0o644); err != nil {
+		return nil, err
+	}
+	return list, os.Rename(tmp, p)
+}
+
+// ErrUnchanged is returned by Create when WTF is identical to an existing
+// backup and force is false.
+type ErrUnchanged struct{ Existing Entry }
+
+func (e ErrUnchanged) Error() string {
+	return "WTF has not changed since " + filepath.Base(e.Existing.Path)
+}
+
+// Create snapshots WTF. Unless force is set, it refuses (ErrUnchanged) when
+// the newest backup already holds identical content.
+func (s *Service) Create(kind, note string, force bool) (Entry, *Manifest, error) {
+	wtfDir := s.Inst.WTFDir()
+	if st, err := os.Stat(wtfDir); err != nil || !st.IsDir() {
+		return Entry{}, nil, fmt.Errorf("no WTF folder at %s (has the game been started at least once?)", wtfDir)
+	}
+	list, err := s.RefreshAddonManifest()
+	if err != nil {
+		return Entry{}, nil, fmt.Errorf("scan addons: %w", err)
+	}
+	hash, err := wtf.Hash(wtfDir)
+	if err != nil {
+		return Entry{}, nil, err
+	}
+	if !force {
+		if entries, err := s.List(); err == nil && len(entries) > 0 {
+			newest := entries[len(entries)-1]
+			if m, err := ReadManifest(newest.Path); err == nil && m.WTFHash == hash {
+				return Entry{}, nil, ErrUnchanged{newest}
+			}
+		}
+	}
+	accts, err := wtf.Accounts(wtfDir)
+	if err != nil {
+		return Entry{}, nil, err
+	}
+	chars, err := wtf.Characters(wtfDir)
+	if err != nil {
+		return Entry{}, nil, err
+	}
+	host, _ := os.Hostname()
+	m := &Manifest{
+		Format: 1, Tool: "archivum " + s.Version, Created: s.now().UTC().Truncate(time.Second),
+		Kind: kind, Note: note, Flavor: s.Inst.Flavor, Product: s.Inst.Product,
+		GameVersion: s.currentVersion(), Accounts: nonNil(accts), BattleTag: s.Inst.BattleTag,
+		Addons: list, WTFHash: hash, Machine: host, Characters: []string{},
+	}
+	for _, c := range chars {
+		m.Characters = append(m.Characters, c.Account+"/"+c.ID())
+	}
+	m.Files, err = countFiles(wtfDir)
+	if err != nil {
+		return Entry{}, nil, err
+	}
+
+	name := Name{Flavor: s.Inst.Flavor, Time: m.Created, Account: AccountLabel(s.Inst.BattleTag, accts), Kind: kind}
+	dst := filepath.Join(s.Dir(), name.String())
+	for {
+		if _, err := os.Stat(dst); errors.Is(err, os.ErrNotExist) {
+			break
+		}
+		name.Time = name.Time.Add(time.Second)
+		m.Created = name.Time
+		dst = filepath.Join(s.Dir(), name.String())
+	}
+	data, err := json.MarshalIndent(m, "", "  ")
+	if err != nil {
+		return Entry{}, nil, err
+	}
+	if err := archive.Create(dst, data, wtfDir, "WTF", nil); err != nil {
+		return Entry{}, nil, err
+	}
+	return Entry{Path: dst, Name: name}, m, nil
+}
+
+// currentVersion re-reads .build.info so snapshots record the build that
+// actually wrote the files, not the one seen at registration.
+func (s *Service) currentVersion() string {
+	in, err := gameinstall.Detect(s.Inst.Exe, s.Inst.Flavor)
+	if err == nil && in.Version != "" {
+		return in.Version
+	}
+	return s.Inst.Version
+}
+
+func nonNil(s []string) []string {
+	if s == nil {
+		return []string{}
+	}
+	return s
+}
+
+func countFiles(dir string) (int, error) {
+	n := 0
+	err := filepath.WalkDir(dir, func(_ string, d os.DirEntry, err error) error {
+		if err == nil && d.Type().IsRegular() {
+			n++
+		}
+		return err
+	})
+	return n, err
+}
+
+// ReadManifest reads and decodes archivum.json from a backup.
+func ReadManifest(p string) (*Manifest, error) {
+	data, err := archive.ReadManifest(p)
+	if err != nil {
+		return nil, err
+	}
+	var m Manifest
+	if err := json.Unmarshal(data, &m); err != nil {
+		return nil, fmt.Errorf("%s: bad manifest: %w", filepath.Base(p), err)
+	}
+	return &m, nil
+}
+
+// List returns this flavor's backups, oldest first.
+func (s *Service) List() ([]Entry, error) {
+	entries, err := os.ReadDir(s.Dir())
+	if errors.Is(err, os.ErrNotExist) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	var out []Entry
+	for _, e := range entries {
+		n, ok := ParseName(e.Name())
+		if !ok || e.IsDir() || n.Flavor != s.Inst.Flavor {
+			continue
+		}
+		out = append(out, Entry{Path: filepath.Join(s.Dir(), e.Name()), Name: n})
+	}
+	sort.Slice(out, func(i, j int) bool {
+		if !out[i].Name.Time.Equal(out[j].Name.Time) {
+			return out[i].Name.Time.Before(out[j].Name.Time)
+		}
+		return out[i].Path < out[j].Path
+	})
+	return out, nil
+}
+
+// Resolve turns a user reference into a backup. Accepted forms:
+//
+//	latest      newest manual backup
+//	undo        newest automatic pre-restore backup
+//	N           Nth newest backup as numbered by `archivum list` (1 = newest)
+//	<file>      a filename in the backup dir, or any path to an archive
+func (s *Service) Resolve(ref string) (Entry, error) {
+	entries, err := s.List()
+	if err != nil {
+		return Entry{}, err
+	}
+	pick := func(kind string) (Entry, error) {
+		for i := len(entries) - 1; i >= 0; i-- {
+			if entries[i].Name.Kind == kind {
+				return entries[i], nil
+			}
+		}
+		return Entry{}, fmt.Errorf("no %s backups for %s in %s", kind, s.Inst.Flavor, s.Dir())
+	}
+	switch ref {
+	case "", "latest":
+		return pick(KindManual)
+	case "undo":
+		return pick(KindPreRestore)
+	}
+	if n, err := strconv.Atoi(ref); err == nil {
+		if n < 1 || n > len(entries) {
+			return Entry{}, fmt.Errorf("backup #%d does not exist (have %d)", n, len(entries))
+		}
+		return entries[len(entries)-n], nil
+	}
+	for _, cand := range []string{ref, filepath.Join(s.Dir(), ref)} {
+		if st, err := os.Stat(cand); err == nil && !st.IsDir() {
+			abs, _ := filepath.Abs(cand)
+			n, _ := ParseName(filepath.Base(abs))
+			return Entry{Path: abs, Name: n}, nil
+		}
+	}
+	return Entry{}, fmt.Errorf("no backup matches %q (try: archivum list)", ref)
+}
+
+// RestoreOptions control what Restore touches.
+type RestoreOptions struct {
+	Char       string // only this character (Name, Realm/Name, Acct/Realm/Name)
+	Addon      string // only this addon's SavedVariables
+	KeepConfig bool   // leave the current Config.wtf in place
+	DryRun     bool
+	Force      bool // allow restoring a backup from another flavor
+}
+
+// RestoreResult summarizes a restore.
+type RestoreResult struct {
+	Manifest      *Manifest
+	PreRestore    *Entry // safety snapshot taken first (nil if not needed)
+	Written       int
+	Removed       int
+	Scope         string
+	MissingAddons []addons.Addon // listed in the backup, not installed now
+}
+
+// Restore applies a backup to WTF. A safety snapshot of the current WTF is
+// always taken first (restorable with `archivum restore undo`).
+func (s *Service) Restore(e Entry, opt RestoreOptions) (*RestoreResult, error) {
+	m, err := ReadManifest(e.Path)
+	if err != nil {
+		return nil, err
+	}
+	if m.Flavor != s.Inst.Flavor && !opt.Force {
+		return nil, fmt.Errorf("backup is for %q but this game is %q (use --force to restore anyway)", m.Flavor, s.Inst.Flavor)
+	}
+	files, err := archive.List(e.Path)
+	if err != nil {
+		return nil, err
+	}
+	var rels []string
+	for _, f := range files {
+		if rel, ok := strings.CutPrefix(f.Name, "WTF/"); ok {
+			rels = append(rels, rel)
+		}
+	}
+	res := &RestoreResult{Manifest: m}
+
+	// Work out the scope.
+	var charPrefix string
+	if opt.Char != "" {
+		var hits []wtf.Character
+		for _, c := range wtf.CharactersFromPaths(rels) {
+			if c.Matches(opt.Char) {
+				hits = append(hits, c)
+			}
+		}
+		switch len(hits) {
+		case 0:
+			return nil, fmt.Errorf("character %q is not in this backup (it has: %s)", opt.Char, strings.Join(m.Characters, ", "))
+		case 1:
+			charPrefix = hits[0].Rel() + "/"
+		default:
+			var ids []string
+			for _, h := range hits {
+				ids = append(ids, h.Account+"/"+h.ID())
+			}
+			return nil, fmt.Errorf("%q is ambiguous: %s", opt.Char, strings.Join(ids, ", "))
+		}
+	}
+	selected := func(rel string) bool {
+		if charPrefix != "" && !strings.HasPrefix(rel, charPrefix) {
+			return false
+		}
+		if opt.Addon != "" && !wtf.IsAddonSV(rel, opt.Addon) {
+			return false
+		}
+		if opt.KeepConfig && rel == "Config.wtf" {
+			return false
+		}
+		return true
+	}
+	var chosen []string
+	for _, r := range rels {
+		if selected(r) {
+			chosen = append(chosen, r)
+		}
+	}
+	switch {
+	case opt.Addon != "" && charPrefix != "":
+		res.Scope = fmt.Sprintf("%s SavedVariables of %s", opt.Addon, strings.TrimSuffix(charPrefix, "/"))
+	case opt.Addon != "":
+		res.Scope = opt.Addon + " SavedVariables (account + all characters)"
+	case charPrefix != "":
+		res.Scope = "character " + strings.TrimSuffix(charPrefix, "/")
+	default:
+		res.Scope = "entire WTF"
+		if opt.KeepConfig {
+			res.Scope += " (keeping current Config.wtf)"
+		}
+	}
+	if len(chosen) == 0 {
+		return nil, fmt.Errorf("nothing in this backup matches %s", res.Scope)
+	}
+
+	// Replace a whole tree (full WTF or one character dir) or just files?
+	wtfDir := s.Inst.WTFDir()
+	replaceTree := opt.Addon == ""
+	treeRoot := wtfDir
+	if charPrefix != "" {
+		treeRoot = filepath.Join(wtfDir, filepath.FromSlash(strings.TrimSuffix(charPrefix, "/")))
+	}
+	if replaceTree {
+		cur, err := listTree(treeRoot)
+		if err != nil {
+			return nil, err
+		}
+		want := map[string]bool{}
+		for _, r := range chosen {
+			want[strings.TrimPrefix(r, charPrefix)] = true
+		}
+		for _, c := range cur {
+			if !want[c] && !(opt.KeepConfig && charPrefix == "" && c == "Config.wtf") {
+				res.Removed++
+			}
+		}
+	}
+	res.Written = len(chosen)
+	if opt.DryRun {
+		return res, nil
+	}
+
+	// Safety snapshot of the current state.
+	if st, err := os.Stat(wtfDir); err == nil && st.IsDir() {
+		// Always written (force) so `restore undo` reliably means "the state
+		// right before the last restore", even if a manual backup matches.
+		pre, _, err := s.Create(KindPreRestore, "before restoring "+filepath.Base(e.Path), true)
+		if err != nil {
+			return nil, fmt.Errorf("safety backup failed, nothing was restored: %w", err)
+		}
+		res.PreRestore = &pre
+	}
+
+	if !replaceTree {
+		_, err := archive.Extract(e.Path, wtfDir, func(name string) (string, bool) {
+			rel, ok := strings.CutPrefix(name, "WTF/")
+			return rel, ok && selected(rel)
+		})
+		if err != nil {
+			return nil, err
+		}
+	} else if err := s.swapTree(e.Path, treeRoot, charPrefix, selected, opt.KeepConfig && charPrefix == ""); err != nil {
+		return nil, err
+	}
+
+	// Which addons does the restored config expect that aren't installed?
+	installed, err := addons.Scan(s.Inst.AddOnsDir())
+	if err == nil {
+		have := map[string]bool{}
+		for _, a := range installed {
+			have[strings.ToLower(a.Folder)] = true
+		}
+		for _, a := range m.Addons {
+			if !have[strings.ToLower(a.Folder)] {
+				res.MissingAddons = append(res.MissingAddons, a)
+			}
+		}
+	}
+	return res, nil
+}
+
+// swapTree extracts the selected files into a staging dir next to treeRoot
+// and then swaps it in with renames, so the target is never half-written.
+func (s *Service) swapTree(src, treeRoot, charPrefix string, selected func(string) bool, keepConfig bool) error {
+	stamp := strconv.FormatInt(s.now().UnixNano(), 36)
+	parent := filepath.Dir(treeRoot)
+	if err := os.MkdirAll(parent, 0o755); err != nil {
+		return err
+	}
+	stage := filepath.Join(parent, ".archivum-restore-"+stamp)
+	old := filepath.Join(parent, ".archivum-old-"+stamp)
+	defer os.RemoveAll(stage)
+
+	if err := os.MkdirAll(stage, 0o755); err != nil {
+		return err
+	}
+	_, err := archive.Extract(src, stage, func(name string) (string, bool) {
+		rel, ok := strings.CutPrefix(name, "WTF/")
+		if !ok || !selected(rel) {
+			return "", false
+		}
+		return strings.TrimPrefix(rel, charPrefix), true
+	})
+	if err != nil {
+		return fmt.Errorf("extract failed, WTF untouched: %w", err)
+	}
+	if keepConfig {
+		cur := filepath.Join(treeRoot, "Config.wtf")
+		if data, err := os.ReadFile(cur); err == nil {
+			if err := os.WriteFile(filepath.Join(stage, "Config.wtf"), data, 0o644); err != nil {
+				return err
+			}
+		}
+	}
+	hadOld := false
+	if _, err := os.Stat(treeRoot); err == nil {
+		if err := os.Rename(treeRoot, old); err != nil {
+			return fmt.Errorf("cannot move current folder aside, WTF untouched: %w", err)
+		}
+		hadOld = true
+	}
+	if err := os.Rename(stage, treeRoot); err != nil {
+		if hadOld {
+			if rerr := os.Rename(old, treeRoot); rerr != nil {
+				return fmt.Errorf("restore failed (%v) and rollback failed (%v): your previous WTF is at %s", err, rerr, old)
+			}
+		}
+		return fmt.Errorf("restore failed, previous WTF put back: %w", err)
+	}
+	if hadOld {
+		return os.RemoveAll(old)
+	}
+	return nil
+}
+
+func listTree(root string) ([]string, error) {
+	var out []string
+	err := filepath.WalkDir(root, func(p string, d os.DirEntry, err error) error {
+		if errors.Is(err, os.ErrNotExist) {
+			return filepath.SkipAll
+		}
+		if err != nil {
+			return err
+		}
+		if d.Type().IsRegular() {
+			rel, _ := filepath.Rel(root, p)
+			out = append(out, filepath.ToSlash(rel))
+		}
+		return nil
+	})
+	return out, err
+}
+
+// Prune deletes the oldest backups beyond the configured limits, counting
+// manual and automatic backups separately. Returns the deleted entries.
+func (s *Service) Prune(keepManual, keepAuto int, dryRun bool) ([]Entry, error) {
+	entries, err := s.List()
+	if err != nil {
+		return nil, err
+	}
+	var manual, auto []Entry
+	for _, e := range entries {
+		if e.Name.Kind == KindManual {
+			manual = append(manual, e)
+		} else {
+			auto = append(auto, e)
+		}
+	}
+	var drop []Entry
+	if keepManual >= 0 && len(manual) > keepManual {
+		drop = append(drop, manual[:len(manual)-keepManual]...)
+	}
+	if keepAuto >= 0 && len(auto) > keepAuto {
+		drop = append(drop, auto[:len(auto)-keepAuto]...)
+	}
+	if dryRun {
+		return drop, nil
+	}
+	for _, e := range drop {
+		if err := os.Remove(e.Path); err != nil {
+			return nil, err
+		}
+	}
+	return drop, nil
+}
+
+// CharName extracts the display name from "Acct/Realm/Name".
+func CharName(id string) string { return path.Base(id) }
