@@ -1,0 +1,147 @@
+# Usage
+
+> 🇧🇷 [Versão em português](pt-BR/usage.md)
+
+```
+archivum <command> [flags] [arguments]
+```
+
+Flags can go before or after the arguments. When only one game is
+registered, `-g <game>` can be left out of every command.
+
+## Picking a backup: `<ref>`
+
+`show` and `restore` take a reference to a backup:
+
+| `<ref>` | Means |
+| --- | --- |
+| `latest` | The newest **manual** backup |
+| `undo` | The newest automatic pre-restore backup, i.e. the state right before your last restore |
+| `1`, `2`, … | The number shown by `archivum list` (1 = newest of any kind) |
+| file name | A file in the backup folder, e.g. `forever_wtf_2026-11-26_173012Z_300954433-1.tar.gz` |
+| path | Any archivum backup anywhere on disk, e.g. one copied from another PC |
+
+## Games
+
+### `archivum add <path/to/Wow.exe>`
+
+Registers a game. See [games and flavors](games-and-flavors.md) for how the
+exe is detected.
+
+| Flag | Meaning |
+| --- | --- |
+| `--battletag Name#1234` | Label backups with your BattleTag instead of the account number. Use the same value on every PC. |
+| `--name N` | Local name for the game (default: the flavor, e.g. `forever`) |
+| `--flavor F` | Override the detected flavor |
+
+Running `add` again for the same game updates it (e.g. after moving the Wine
+prefix). The BattleTag is kept unless you pass a new one. Each flavor can be
+registered only once, because backups are stored per flavor.
+
+### `archivum games`
+
+Lists registered games: name, flavor, game build, BattleTag, exe path.
+
+### `archivum forget <name>`
+
+Unregisters a game. The game files and backups aren't touched.
+
+## Backups
+
+### `archivum backup`
+
+Snapshots the whole `WTF` folder. See [backups](backups.md).
+
+| Flag | Meaning |
+| --- | --- |
+| `--note "text"` | Note shown by `list` and `show` |
+| `--force` | Save even when nothing changed since the last backup |
+| `-g game` | Which game |
+
+If the game is running, you get a note but the backup still happens. WoW
+writes addon data when you log out or `/reload`, so the backup holds the
+state as of the last time that happened. Older backups beyond the
+retention limits are pruned afterwards.
+
+### `archivum list`
+
+Lists the backups, newest first, numbered, with local date, kind (`manual` or
+`auto:prerestore`), game build, size and note.
+
+### `archivum show [ref]`
+
+Shows the details of one backup (default `latest`): when and where it was
+made, game build, accounts, file count, every character and every addon with
+its version.
+
+### `archivum prune`
+
+Deletes the oldest backups beyond the limits. Manual and automatic backups
+are counted separately.
+
+| Flag | Meaning |
+| --- | --- |
+| `--keep N` | Manual backups to keep (default: config, 20) |
+| `--keep-auto N` | Automatic backups to keep (default: config, 10) |
+| `--dry-run` | Only show what would be deleted |
+
+`archivum backup` already prunes automatically with the configured limits.
+Use `prune` to clean up with different numbers once.
+
+## Restoring
+
+### `archivum restore <ref>`
+
+Restores a backup. See [restoring](restore.md) for the details and safety
+rules.
+
+| Flag | Meaning |
+| --- | --- |
+| `--char Name` | Only this character. Accepts `Name-Realm` as shown by `show`, `Realm/Name`, or `Account/Realm/Name` |
+| `--addon Name` | Only this addon's SavedVariables (`Name.lua` and `Name.lua.bak`) |
+| `--keep-config` | Keep the current `Config.wtf` (graphics, resolution, sound) |
+| `--dry-run` | Show what would change and stop |
+| `--yes` | Don't ask for confirmation (needed when not run from a terminal) |
+| `--force` | Allow restoring a backup made for a different flavor |
+
+`--char` and `--addon` can be combined.
+
+## Information
+
+### `archivum status`
+
+For one game, shows:
+
+- the exe, WTF and backup paths;
+- whether the game is running right now;
+- accounts and character count;
+- when the last manual backup was made and whether WTF has changed since;
+- how many addons are installed, and which were added or removed since the
+  last backup.
+
+### `archivum addons`
+
+Lists installed addons, read from their `.toc` files: folder, version,
+CurseForge project ID (when the author included one) and title. `Blizzard_*`
+folders are skipped.
+
+## Settings
+
+### `archivum config`
+
+With no arguments, shows the config file path and the current settings.
+
+| Command | Effect |
+| --- | --- |
+| `archivum config backup-dir <path>` | Where backups are stored (a subfolder per flavor is created) |
+| `archivum config keep <N>` | Manual backups kept per game |
+| `archivum config keep-auto <N>` | Automatic backups kept per game |
+
+### `archivum version`
+
+Prints the version.
+
+## Exit codes
+
+`0` on success, `1` on any error. Errors are printed to stderr prefixed with
+`archivum:`.

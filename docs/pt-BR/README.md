@@ -1,0 +1,138 @@
+# archivum
+
+> 🇺🇸 [English version](../../README.md)
+
+**O gerenciador de addons e configurações do WoW.** Como o arquivo dos Titãs
+sob Ulduar, o archivum guarda o conhecimento do seu jogo. Esse conhecimento é
+a pasta `WTF`: configurações, atalhos, macros e os dados salvos de cada addon.
+O archivum faz backup dela com um comando e devolve tudo quando algo quebra ou
+quando você troca de PC.
+
+- Um binário estático, sem dependências. O alvo principal é Linux (WoW
+  rodando via Wine/Proton). Também compila para Windows.
+- Funciona com todas as versões do WoW (Retail, Classic, Classic Era, WoW
+  Forever, PTR/Beta). Você aponta o `.exe` do jogo e ele descobre o resto.
+- Os backups são arquivos `.tar.gz` comuns, que abrem em qualquer
+  descompactador.
+- Toda restauração faz um backup de segurança antes, e
+  `archivum restore undo` desfaz.
+
+Status: **0.1.0**, backup e restauração locais. A sincronização entre
+máquinas e a instalação/atualização de addons via CurseForge vêm a seguir (veja
+o [roadmap](roadmap.md)).
+
+## Instalação
+
+### Baixar uma versão pronta
+
+Baixe o binário do seu sistema na
+[página de releases](https://shiva.ddns.net/aerona-bot/archivum/-/releases):
+
+| Sistema | Arquivo |
+| --- | --- |
+| Linux x86-64 | `archivum-linux-amd64` |
+| Linux ARM64 | `archivum-linux-arm64` |
+| Windows x86-64 | `archivum-windows-amd64.exe` |
+
+```sh
+install -Dm755 archivum-linux-amd64 ~/.local/bin/archivum
+archivum version
+```
+
+`~/.local/bin` precisa estar no seu `PATH`. Toda release traz também um
+arquivo `SHA256SUMS`. Veja em [instalação](installation.md) como conferir o
+download com ele.
+
+### Compilar a partir do código
+
+Precisa do Go 1.22 ou mais novo.
+
+```sh
+git clone https://shiva.ddns.net/aerona-bot/archivum.git
+cd archivum
+go build -trimpath -ldflags "-s -w -X main.version=$(cat VERSION)" -o archivum ./cmd/archivum
+install -Dm755 archivum ~/.local/bin/archivum
+```
+
+## Uso
+
+**1. Registre o jogo uma vez**, apontando o exe do jogo dentro do seu
+prefixo do Wine:
+
+```sh
+archivum add "/srv/games/battlenet/drive_c/Program Files (x86)/World of Warcraft/_forever_/Wow.exe"
+```
+
+```
+Registered "forever"
+  flavor:  forever (product wowf, build 1.60.1.71139)
+  WTF:     .../_forever_/WTF
+  AddOns:  .../_forever_/Interface/AddOns
+  backups: ~/.local/share/archivum/backups/forever
+```
+
+**2. Faça backup**, quando quiser: antes do dia de patch, antes de testar uma
+UI nova, ou só regularmente:
+
+```sh
+archivum backup --note "antes de atualizar o EllesmereUI"
+```
+
+**3. Veja seus backups:**
+
+```sh
+archivum list
+```
+
+```
+#  DATE (local)         KIND             BUILD         SIZE    NOTE
+1  2026-11-26 14:30:12  manual           1.60.1.71139  1.2 MB  antes de atualizar o EllesmereUI
+2  2026-11-20 21:02:40  manual           1.60.1.70980  1.2 MB
+```
+
+**4. Restaure.** Feche o jogo antes.
+
+```sh
+archivum restore latest                      # tudo
+archivum restore 2 --char Lylleen-Cappin     # um personagem, do backup nº 2
+archivum restore latest --addon Auctionator  # os dados de um addon
+archivum restore undo                        # volta ao estado de antes da última restauração
+```
+
+Acrescente `--dry-run` para ver o que uma restauração mudaria, sem mexer em
+nada.
+
+## Comandos
+
+| Comando | O que faz |
+| --- | --- |
+| `archivum add <exe>` | Registra um jogo (`--battletag`, `--name`, `--flavor`) |
+| `archivum games` / `forget <nome>` | Lista os jogos registrados / remove um registro |
+| `archivum backup` | Faz backup da WTF (`--note`, `--force`) |
+| `archivum list` / `show <ref>` | Lista os backups / mostra um em detalhes |
+| `archivum restore <ref>` | Restaura (`--char`, `--addon`, `--keep-config`, `--dry-run`, `--yes`) |
+| `archivum prune` | Apaga backups antigos (`--keep`, `--keep-auto`, `--dry-run`) |
+| `archivum status` | Caminhos, se o jogo está aberto, último backup, mudanças nos addons |
+| `archivum addons` | Addons instalados, com versão e ID da CurseForge |
+| `archivum config` | Mostra ou muda a pasta de backups e a retenção |
+
+`<ref>` pode ser `latest`, `undo`, um número de `archivum list` (1 = o mais
+novo), ou um nome ou caminho de arquivo. Com mais de um jogo registrado,
+escolha qual com `-g <nome>`.
+
+## Documentação
+
+- [Instalação](installation.md): downloads, checksums, compilação,
+  onde ficam os arquivos, desinstalação
+- [Uso](usage.md): todos os comandos e opções
+- [Jogos e versões](games-and-flavors.md): como o exe é detectado,
+  versões suportadas
+- [Backups](backups.md): formato, nome dos arquivos, conteúdo, retenção
+- [Restauração](restore.md): escopos, regras de segurança, levar para outro PC
+- [Roadmap](roadmap.md): planos de sincronização e CurseForge
+- [Desenvolvimento](development.md): estrutura do código, testes, CI, releases
+- [Changelog](CHANGELOG.md)
+
+## Licença
+
+Ainda não definida. Até lá, todos os direitos reservados.

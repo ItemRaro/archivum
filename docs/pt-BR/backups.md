@@ -1,0 +1,132 @@
+# Backups
+
+> 🇺🇸 [English version](../backups.md)
+
+## O que entra no backup
+
+A pasta `WTF` inteira de uma versão do jogo, exatamente como está no disco:
+
+| Caminho na WTF | Conteúdo |
+| --- | --- |
+| `Config.wtf` | Configurações do cliente: gráficos, resolução, som, CVars |
+| `SavedVariables/`, `Account/SavedVariables/` | Dados globais da Blizzard |
+| `Account/<CONTA>/SavedVariables/` | Dados de addons da conta inteira |
+| `Account/<CONTA>/bindings-cache.wtf`, `macros-cache.txt`, … | Atalhos, macros, layouts do modo de edição |
+| `Account/<CONTA>/<Reino>/<Personagem>/` | Dados de addons do personagem, `AddOns.txt` (addons ativos), macros, layout |
+| `archivum/addons.json` | A lista de addons do archivum (veja abaixo) |
+
+Os addons em si (`Interface/AddOns`, muitas vezes por volta de 1 GB) **não**
+entram. Eles sempre podem ser baixados de novo, enquanto a WTF (normalmente
+menos de 10 MB) é o que não tem como recuperar.
+
+## Nome do arquivo
+
+```
+<versão>_wtf_<AAAA-MM-DD>_<HHMMSS>Z_<conta>[_auto-<motivo>].tar.gz
+
+forever_wtf_2026-11-26_173012Z_300954433-1.tar.gz
+forever_wtf_2026-11-26_180501Z_300954433-1_auto-prerestore.tar.gz
+forever_wtf_2026-11-27_093000Z_Aerona-1234.tar.gz          (com --battletag Aerona#1234)
+```
+
+- **Horário em UTC** (o `Z`). Ordenar os arquivos pelo nome também os ordena
+  pela data, e a ordem é a mesma em qualquer máquina e qualquer fuso horário.
+  O `archivum list` mostra o horário local.
+- **Conta**: sua BattleTag, se você definiu uma, senão o nome da(s) pasta(s)
+  de conta da WTF (`300954433#1` → `300954433-1`, várias unidas por `+`).
+  `#`, `_` e outros caracteres problemáticos viram `-`.
+- **Sem nome da máquina.** Um backup feito no ThinkPad e um feito no desktop
+  têm o mesmo formato, e é isso que vai permitir sincronizar os dois depois.
+- `_auto-prerestore` marca os backups de segurança que o archivum faz por
+  conta própria.
+
+Os backups ficam em `<backup-dir>/<versão>/`, por padrão
+`~/.local/share/archivum/backups/forever/`.
+
+## Formato
+
+Um arquivo tar padrão, compactado com gzip. Abre no Ark, File Roller, 7-Zip,
+Explorer do Windows ou com `tar xzf`:
+
+```
+archivum.json   ← metadados, sempre a primeira entrada
+WTF/            ← a pasta, com datas e permissões originais
+```
+
+Gzip foi escolhido em vez de zstd/xz de propósito. A WTF é texto e compacta
+mais ou menos 8:1 (9,3 MB → 1,2 MB na prática), e `.tar.gz` abre nativamente
+em qualquer sistema, sem ferramentas extras.
+
+### `archivum.json`
+
+```json
+{
+  "format": 1,
+  "tool": "archivum 0.1.0",
+  "created": "2026-11-26T17:30:12Z",
+  "kind": "manual",
+  "note": "antes de atualizar o EllesmereUI",
+  "flavor": "forever",
+  "product": "wowf",
+  "game_version": "1.60.1.71139",
+  "accounts": ["300954433#1"],
+  "characters": ["300954433#1/91/Lylleen-Cappin", "..."],
+  "addons": [{"folder": "Auctionator", "title": "Auctionator", "version": "354", "curse_id": 21500}],
+  "wtf_hash": "sha256 do caminho e do conteúdo de cada arquivo",
+  "files": 334,
+  "machine": "occuria"
+}
+```
+
+`machine` é só informativo (aparece no `show`). Nada depende dele.
+
+## A lista de addons dentro da WTF
+
+A cada backup, o archivum lê `Interface/AddOns/*/*.toc` e grava
+`WTF/archivum/addons.json`: pasta, título, versão, versão da interface e ID
+do projeto na CurseForge (`## X-Curse-Project-ID`, quando o autor informa).
+
+- O jogo ignora essa pasta.
+- Como a lista fica dentro da WTF, ela vai junto em todo backup e, no futuro,
+  em toda sincronização. Uma configuração sempre informa quais addons espera.
+- Depois de uma restauração, o archivum lista os addons que a configuração
+  restaurada espera e que não estão instalados agora.
+- O arquivo só é regravado quando o conjunto de addons muda. Uma WTF que não
+  foi mexida continua idêntica byte a byte, e a detecção de "nada mudou"
+  continua funcionando.
+
+## "Nada mudou"
+
+O `archivum backup` calcula um hash da WTF (caminho e conteúdo de cada
+arquivo, exceto `archivum/`). Se ele bate com o do backup mais novo, nada é
+salvo:
+
+```
+Nothing changed since the last backup (forever_wtf_...). Use --force to save another copy.
+```
+
+O `archivum status` usa o mesmo hash para dizer se a WTF mudou desde o seu
+último backup.
+
+## Retenção
+
+Depois de cada backup, os arquivos mais antigos que passarem dos limites são
+apagados:
+
+- 20 backups manuais por versão (`archivum config keep N`)
+- 10 backups automáticos por versão (`archivum config keep-auto N`)
+
+Os dois tipos são contados separadamente, então uma sequência de
+restaurações nunca empurra para fora os seus backups manuais.
+`archivum prune --dry-run` mostra o que sairia.
+
+## Fazendo na mão
+
+Tudo o que o archivum grava é padrão, então você nunca depende dele para ler
+seus dados:
+
+```sh
+tar tzf forever_wtf_2026-11-26_173012Z_300954433-1.tar.gz | head    # listar
+tar xzf forever_wtf_...tar.gz -O archivum.json                       # metadados
+tar xzf forever_wtf_...tar.gz -C /tmp/inspecionar                    # extrair
+```

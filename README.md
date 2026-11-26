@@ -1,103 +1,135 @@
 # archivum
 
-The WoW Addon & Config Manager. Like the Titan archive under Ulduar, it keeps
-your game's knowledge (the WTF folder: settings, keybinds, macros and every
-addon's saved data) and lets you bring it back.
+> 🇧🇷 [Versão em português](./docs/pt-BR/README.md)
 
-One static binary, no runtime dependencies. Linux (Wine/Proton) is the primary
-target. The code also builds for Windows.
+**The WoW Addon & Config Manager.** Like the Titan archive under Ulduar, archivum
+keeps your game's knowledge safe. That knowledge is the `WTF` folder: settings,
+keybinds, macros, and the saved data of every addon. archivum backs it up in
+one command and puts it back when something breaks, or when you move to
+another PC.
 
-## Status
+- One static binary with no runtime dependencies. Linux (WoW under
+  Wine/Proton) is the main target. It also builds for Windows.
+- Works with every WoW flavor (Retail, Classic, Classic Era, WoW Forever,
+  PTR/Beta). You point it at the game's `.exe` and it works out the rest.
+- Backups are plain `.tar.gz` files, so any archive tool can open them.
+- Every restore takes a safety backup first, and `archivum restore undo`
+  goes back.
 
-Phase 1 (done): local backups and restores of WTF.
-Next: cloud sync between machines, then addon install/update via CurseForge.
+Status: **0.1.0**, local backup and restore. Sync between machines and addon
+install/update through CurseForge are next (see the [roadmap](docs/roadmap.md)).
 
-## Quick start
+## Install
 
-    # 1. Point archivum at the game's exe (whatever your Wine prefix is)
-    archivum add "/srv/games/battlenet/drive_c/Program Files (x86)/World of Warcraft/_forever_/Wow.exe"
+### Download a release
 
-    # optional: label backups with your BattleTag instead of the account number
-    archivum add ".../_forever_/Wow.exe" --battletag Name#1234
+Grab the binary for your system from the
+[releases page](https://shiva.ddns.net/aerona-bot/archivum/-/releases):
 
-    # 2. Back up
-    archivum backup --note "before trying a new UI"
+| System | File |
+| --- | --- |
+| Linux x86-64 | `archivum-linux-amd64` |
+| Linux ARM64 | `archivum-linux-arm64` |
+| Windows x86-64 | `archivum-windows-amd64.exe` |
 
-    # 3. See what you have
-    archivum list
-    archivum show latest
+```sh
+install -Dm755 archivum-linux-amd64 ~/.local/bin/archivum
+archivum version
+```
 
-    # 4. Restore (the game must be closed)
-    archivum restore latest
-    archivum restore undo          # changed your mind: back to the state before the last restore
+`~/.local/bin` must be on your `PATH`. Every release also ships a
+`SHA256SUMS` file. See [docs/installation.md](docs/installation.md) for how to
+check the download against it.
 
-## How flavors are detected
+### Build from source
 
-You pass the game exe. archivum then:
+You need Go 1.22 or newer.
 
-- takes the folder holding the exe (`_retail_`, `_classic_`, `_forever_`, ...) as
-  the flavor directory, with `WTF/` and `Interface/AddOns/` inside it.
-- reads `../.build.info` for the product code (`wow`, `wow_classic_era`, `wowf`, ...)
-  and the game build.
-- falls back to the folder name for unknown products. `--flavor` overrides both.
+```sh
+git clone https://shiva.ddns.net/aerona-bot/archivum.git
+cd archivum
+go build -trimpath -ldflags "-s -w -X main.version=$(cat VERSION)" -o archivum ./cmd/archivum
+install -Dm755 archivum ~/.local/bin/archivum
+```
 
-## Backups
+## Use
 
-Stored in `~/.local/share/archivum/backups/<flavor>/` (change with
-`archivum config backup-dir <path>`). Each one is a plain `.tar.gz`, so any
-archive tool can open it:
+**1. Register the game once**, by pointing at the game's exe inside your Wine
+prefix:
 
-    forever_wtf_2026-11-26_173012Z_300954433-1.tar.gz
-    forever_wtf_2026-11-26_180501Z_300954433-1_auto-prerestore.tar.gz
+```sh
+archivum add "/srv/games/battlenet/drive_c/Program Files (x86)/World of Warcraft/_forever_/Wow.exe"
+```
 
-- The time is in UTC, so sorting by name also sorts by date, on any machine.
-- The last part is the account: your BattleTag if you set one, otherwise
-  the WTF account folder name. Machine names are never used, so backups from
-  different PCs look the same.
-- Every archive holds `archivum.json` (time, game build, accounts, characters,
-  addon list, content hash) plus the full `WTF/` folder.
-- `archivum backup` skips the backup when nothing changed since the last one
-  (use `--force` to save anyway).
-- Old backups are pruned automatically: 20 manual and 10 automatic per flavor
-  are kept (`archivum config keep N`, `archivum config keep-auto N`).
+```
+Registered "forever"
+  flavor:  forever (product wowf, build 1.60.1.71139)
+  WTF:     .../_forever_/WTF
+  AddOns:  .../_forever_/Interface/AddOns
+  backups: ~/.local/share/archivum/backups/forever
+```
 
-archivum also writes `WTF/archivum/addons.json`, the list of installed addons
-(from their `.toc` files, including the CurseForge project ID when the author
-provides one). The game ignores that file. Because it sits inside WTF, the
-addon list travels with every backup, and after a restore archivum tells you
-which addons the configuration expects but that aren't installed.
+**2. Back up**, any time. Before patch day, before trying a new UI, or just
+regularly:
 
-## Restores
+```sh
+archivum backup --note "before EllesmereUI update"
+```
 
-    archivum restore <ref> [--char Name] [--addon Name] [--keep-config] [--dry-run] [--yes]
+**3. List your backups:**
 
-`<ref>` can be `latest` (newest manual backup), `undo`, a number from
-`archivum list` (1 = newest), or a file name or path. Passing a path lets you
-restore a backup copied over from another machine.
+```sh
+archivum list
+```
 
-Restore rules:
+```
+#  DATE (local)         KIND             BUILD         SIZE    NOTE
+1  2026-11-26 14:30:12  manual           1.60.1.71139  1.2 MB  before EllesmereUI update
+2  2026-11-20 21:02:40  manual           1.60.1.70980  1.2 MB
+```
 
-- It refuses to run while the game is running. WoW rewrites WTF on logout and
-  exit, which would undo the restore.
-- It always takes an automatic safety backup first.
-- A full restore replaces the whole WTF folder. The backup is extracted next
-  to it, then swapped in with a rename. Files that aren't in the backup are
-  removed, and an interrupted restore never leaves a half-written folder.
-- `--char Lylleen-Cappin` restores one character's folder only.
-- `--addon WeakAuras` restores only that addon's SavedVariables (account-wide
-  and for every character, or for one character when combined with `--char`).
-- `--keep-config` leaves the current `Config.wtf` (graphics, resolution) in
-  place. Use it when moving settings between PCs with different hardware.
-- Archive paths are validated, so a malicious archive can't write outside WTF.
+**4. Restore.** Quit the game first.
 
-## Other commands
+```sh
+archivum restore latest                      # everything
+archivum restore 2 --char Lylleen-Cappin     # one character from backup #2
+archivum restore latest --addon Auctionator  # one addon's saved data
+archivum restore undo                        # back to the state before the last restore
+```
 
-    archivum status     # paths, running?, last backup, WTF changed since?, addon drift
-    archivum addons     # installed addons with versions and CurseForge IDs
-    archivum games      # registered games
-    archivum prune --keep 5 --dry-run
+Add `--dry-run` to see what a restore would change without touching anything.
 
-## Building
+## Commands
 
-    go build -o archivum ./cmd/archivum
-    go test ./...
+| Command | What it does |
+| --- | --- |
+| `archivum add <exe>` | Register a game (`--battletag`, `--name`, `--flavor`) |
+| `archivum games` / `forget <name>` | List registered games / unregister one |
+| `archivum backup` | Snapshot WTF (`--note`, `--force`) |
+| `archivum list` / `show <ref>` | List backups / show one in detail |
+| `archivum restore <ref>` | Restore (`--char`, `--addon`, `--keep-config`, `--dry-run`, `--yes`) |
+| `archivum prune` | Delete old backups (`--keep`, `--keep-auto`, `--dry-run`) |
+| `archivum status` | Paths, whether the game is running, last backup, addon changes |
+| `archivum addons` | Installed addons with version and CurseForge ID |
+| `archivum config` | Show or change the backup folder and retention |
+
+`<ref>` can be `latest`, `undo`, a number from `archivum list` (1 = newest),
+or a file name or path. With more than one game registered, choose one with
+`-g <name>`.
+
+## Documentation
+
+- [Installation](docs/installation.md): downloads, checksums, building,
+  config locations, uninstalling
+- [Usage](docs/usage.md): every command and flag
+- [Games and flavors](docs/games-and-flavors.md): how the exe is detected,
+  supported flavors
+- [Backups](docs/backups.md): file format, naming, what's inside, retention
+- [Restoring](docs/restore.md): scopes, safety rules, moving to another PC
+- [Roadmap](docs/roadmap.md): cloud sync and CurseForge plans
+- [Development](docs/development.md): code layout, tests, CI, releases
+- [Changelog](CHANGELOG.md)
+
+## License
+
+Not decided yet. Until then, all rights reserved.
