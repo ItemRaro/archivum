@@ -11,15 +11,15 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
-	"text/tabwriter"
 	"time"
+	"unicode/utf8"
 
-	"archivum/internal/addons"
-	"archivum/internal/backup"
-	"archivum/internal/config"
-	"archivum/internal/gameinstall"
-	"archivum/internal/proc"
-	"archivum/internal/wtf"
+	"shiva.ddns.net/aerona-bot/archivum/internal/addons"
+	"shiva.ddns.net/aerona-bot/archivum/internal/backup"
+	"shiva.ddns.net/aerona-bot/archivum/internal/config"
+	"shiva.ddns.net/aerona-bot/archivum/internal/gameinstall"
+	"shiva.ddns.net/aerona-bot/archivum/internal/proc"
+	"shiva.ddns.net/aerona-bot/archivum/internal/wtf"
 )
 
 // version is set at build time with -ldflags "-X main.version=..."
@@ -58,34 +58,42 @@ func main() {
 }
 
 type app struct {
-	cfg *config.Config
-	out io.Writer
-	in  io.Reader
+	cfg  *config.Config
+	out  io.Writer
+	in   io.Reader
+	werr error
 }
 
 func run(args []string, out io.Writer, in io.Reader) error {
+	a := &app{out: out, in: in}
+	err := a.dispatch(args)
+	if err == nil {
+		err = a.werr // e.g. stdout closed (broken pipe)
+	}
+	return err
+}
+
+func (a *app) dispatch(args []string) error {
 	if len(args) == 0 {
-		fmt.Fprint(out, usage)
+		a.print(usage)
 		return nil
 	}
 	cmd, rest := args[0], args[1:]
 	switch cmd {
 	case "help", "-h", "--help":
-		fmt.Fprint(out, usage)
+		a.print(usage)
 		return nil
 	case "version", "--version":
-		fmt.Fprintln(out, "archivum", version)
+		a.println("archivum", version)
 		return nil
 	}
 	p, err := config.DefaultPath()
 	if err != nil {
 		return err
 	}
-	cfg, err := config.Load(p)
-	if err != nil {
+	if a.cfg, err = config.Load(p); err != nil {
 		return err
 	}
-	a := &app{cfg: cfg, out: out, in: in}
 	switch cmd {
 	case "add":
 		return a.add(rest)
@@ -113,6 +121,25 @@ func run(args []string, out io.Writer, in io.Reader) error {
 	return fmt.Errorf("unknown command %q (see: archivum help)", cmd)
 }
 
+// Output helpers keep the first write error; run() reports it.
+func (a *app) printf(format string, v ...any) {
+	if a.werr == nil {
+		_, a.werr = fmt.Fprintf(a.out, format, v...)
+	}
+}
+
+func (a *app) println(v ...any) {
+	if a.werr == nil {
+		_, a.werr = fmt.Fprintln(a.out, v...)
+	}
+}
+
+func (a *app) print(v ...any) {
+	if a.werr == nil {
+		_, a.werr = fmt.Fprint(a.out, v...)
+	}
+}
+
 // parse lets flags appear before or after positional arguments.
 func parse(fs *flag.FlagSet, args []string) ([]string, error) {
 	fs.SetOutput(io.Discard)
@@ -135,7 +162,7 @@ func (a *app) service(game string) (*backup.Service, error) {
 	if err != nil {
 		return nil, err
 	}
-	return &backup.Service{Cfg: a.cfg, Inst: inst, Out: a.out, Version: version}, nil
+	return &backup.Service{Cfg: a.cfg, Inst: inst, Version: version}, nil
 }
 
 func (a *app) add(args []string) error {
@@ -170,29 +197,29 @@ func (a *app) add(args []string) error {
 	if err := a.cfg.Save(); err != nil {
 		return err
 	}
-	fmt.Fprintf(a.out, "Registered %q\n  flavor:  %s", inst.Name, inst.Flavor)
+	a.printf("Registered %q\n  flavor:  %s", inst.Name, inst.Flavor)
 	if inst.Product != "" {
-		fmt.Fprintf(a.out, " (product %s, build %s)", inst.Product, inst.Version)
+		a.printf(" (product %s, build %s)", inst.Product, inst.Version)
 	}
-	fmt.Fprintf(a.out, "\n  WTF:     %s\n  AddOns:  %s\n  backups: %s\n", inst.WTFDir(), inst.AddOnsDir(),
+	a.printf("\n  WTF:     %s\n  AddOns:  %s\n  backups: %s\n", inst.WTFDir(), inst.AddOnsDir(),
 		filepath.Join(a.cfg.BackupDir, inst.Flavor))
 	if _, err := os.Stat(inst.WTFDir()); err != nil {
-		fmt.Fprintln(a.out, "  note: no WTF folder yet; start the game once before backing up")
+		a.println("  note: no WTF folder yet; start the game once before backing up")
 	}
 	return nil
 }
 
 func (a *app) games([]string) error {
 	if len(a.cfg.Installs) == 0 {
-		fmt.Fprintln(a.out, "No games registered. Run: archivum add <path/to/Wow.exe>")
+		a.println("No games registered. Run: archivum add <path/to/Wow.exe>")
 		return nil
 	}
-	tw := tabwriter.NewWriter(a.out, 0, 0, 2, ' ', 0)
-	fmt.Fprintln(tw, "NAME\tFLAVOR\tBUILD\tBATTLETAG\tEXE")
+	t := table{{"NAME", "FLAVOR", "BUILD", "BATTLETAG", "EXE"}}
 	for _, in := range a.cfg.Installs {
-		fmt.Fprintf(tw, "%s\t%s\t%s\t%s\t%s\n", in.Name, in.Flavor, dash(in.Version), dash(in.BattleTag), in.Exe)
+		t = append(t, []string{in.Name, in.Flavor, dash(in.Version), dash(in.BattleTag), in.Exe})
 	}
-	return tw.Flush()
+	a.printTable(t)
+	return nil
 }
 
 func (a *app) forget(args []string) error {
@@ -205,7 +232,7 @@ func (a *app) forget(args []string) error {
 	if err := a.cfg.Save(); err != nil {
 		return err
 	}
-	fmt.Fprintf(a.out, "Forgot %q (game files and backups were not touched)\n", args[0])
+	a.printf("Forgot %q (game files and backups were not touched)\n", args[0])
 	return nil
 }
 
@@ -222,13 +249,13 @@ func (a *app) backup(args []string) error {
 		return err
 	}
 	if running, pid, _ := proc.Running(s.Inst.Exe); running {
-		fmt.Fprintf(a.out, "note: the game is running (pid %d). WoW saves addon settings on logout or /reload,\n"+
+		a.printf("note: the game is running (pid %d). WoW saves addon settings on logout or /reload,\n"+
 			"      so this backup holds the state as of the last one.\n", pid)
 	}
 	e, m, err := s.Create(backup.KindManual, *note, *force)
 	var unchanged backup.ErrUnchanged
 	if errors.As(err, &unchanged) {
-		fmt.Fprintf(a.out, "Nothing changed since the last backup (%s). Use --force to save another copy.\n",
+		a.printf("Nothing changed since the last backup (%s). Use --force to save another copy.\n",
 			filepath.Base(unchanged.Existing.Path))
 		return nil
 	}
@@ -236,10 +263,10 @@ func (a *app) backup(args []string) error {
 		return err
 	}
 	st, _ := os.Stat(e.Path)
-	fmt.Fprintf(a.out, "Saved %s\n  %d files, %d characters, %d addons, %s\n", e.Path, m.Files,
+	a.printf("Saved %s\n  %d files, %d characters, %d addons, %s\n", e.Path, m.Files,
 		len(m.Characters), len(m.Addons), size(st))
 	if dropped, err := s.Prune(a.cfg.KeepManual, a.cfg.KeepAuto, false); err == nil && len(dropped) > 0 {
-		fmt.Fprintf(a.out, "  pruned %d old backup(s) (keeping %d manual, %d automatic)\n", len(dropped), a.cfg.KeepManual, a.cfg.KeepAuto)
+		a.printf("  pruned %d old backup(s) (keeping %d manual, %d automatic)\n", len(dropped), a.cfg.KeepManual, a.cfg.KeepAuto)
 	}
 	return nil
 }
@@ -259,11 +286,10 @@ func (a *app) list(args []string) error {
 		return err
 	}
 	if len(entries) == 0 {
-		fmt.Fprintf(a.out, "No backups yet in %s. Run: archivum backup\n", s.Dir())
+		a.printf("No backups yet in %s. Run: archivum backup\n", s.Dir())
 		return nil
 	}
-	tw := tabwriter.NewWriter(a.out, 0, 0, 2, ' ', 0)
-	fmt.Fprintln(tw, "#\tDATE (local)\tKIND\tBUILD\tSIZE\tNOTE")
+	t := table{{"#", "DATE (local)", "KIND", "BUILD", "SIZE", "NOTE"}}
 	for i := len(entries) - 1; i >= 0; i-- {
 		e := entries[i]
 		st, _ := os.Stat(e.Path)
@@ -275,13 +301,11 @@ func (a *app) list(args []string) error {
 		if kind != backup.KindManual {
 			kind = "auto:" + kind
 		}
-		fmt.Fprintf(tw, "%d\t%s\t%s\t%s\t%s\t%s\n", len(entries)-i, e.Name.Time.Local().Format("2006-01-02 15:04:05"),
-			kind, build, size(st), note)
+		t = append(t, []string{strconv.Itoa(len(entries) - i), e.Name.Time.Local().Format("2006-01-02 15:04:05"),
+			kind, build, size(st), note})
 	}
-	if err := tw.Flush(); err != nil {
-		return err
-	}
-	fmt.Fprintf(a.out, "\nFolder: %s\n", s.Dir())
+	a.printTable(t)
+	a.printf("\nFolder: %s\n", s.Dir())
 	return nil
 }
 
@@ -309,22 +333,22 @@ func (a *app) show(args []string) error {
 		return err
 	}
 	st, _ := os.Stat(e.Path)
-	fmt.Fprintf(a.out, "File:       %s (%s)\n", e.Path, size(st))
-	fmt.Fprintf(a.out, "Created:    %s (from %s, %s)\n", m.Created.Local().Format("2006-01-02 15:04:05 MST"), dash(m.Machine), m.Tool)
-	fmt.Fprintf(a.out, "Kind:       %s\n", m.Kind)
+	a.printf("File:       %s (%s)\n", e.Path, size(st))
+	a.printf("Created:    %s (from %s, %s)\n", m.Created.Local().Format("2006-01-02 15:04:05 MST"), dash(m.Machine), m.Tool)
+	a.printf("Kind:       %s\n", m.Kind)
 	if m.Note != "" {
-		fmt.Fprintf(a.out, "Note:       %s\n", m.Note)
+		a.printf("Note:       %s\n", m.Note)
 	}
-	fmt.Fprintf(a.out, "Game:       %s, build %s\n", m.Flavor, dash(m.GameVersion))
-	fmt.Fprintf(a.out, "Accounts:   %s\n", strings.Join(m.Accounts, ", "))
-	fmt.Fprintf(a.out, "Files:      %d\n", m.Files)
-	fmt.Fprintf(a.out, "Characters: %d\n", len(m.Characters))
+	a.printf("Game:       %s, build %s\n", m.Flavor, dash(m.GameVersion))
+	a.printf("Accounts:   %s\n", strings.Join(m.Accounts, ", "))
+	a.printf("Files:      %d\n", m.Files)
+	a.printf("Characters: %d\n", len(m.Characters))
 	for _, c := range m.Characters {
-		fmt.Fprintf(a.out, "  %s\n", c)
+		a.printf("  %s\n", c)
 	}
-	fmt.Fprintf(a.out, "Addons:     %d\n", len(m.Addons))
+	a.printf("Addons:     %d\n", len(m.Addons))
 	for _, ad := range m.Addons {
-		fmt.Fprintf(a.out, "  %-32s %s\n", ad.Folder, ad.Version)
+		a.printf("  %-32s %s\n", ad.Folder, ad.Version)
 	}
 	return nil
 }
@@ -359,18 +383,18 @@ func (a *app) restore(args []string) error {
 		return err
 	}
 	m := plan.Manifest
-	fmt.Fprintf(a.out, "Backup:  %s\n         %s, build %s, %s", filepath.Base(e.Path),
+	a.printf("Backup:  %s\n         %s, build %s, %s", filepath.Base(e.Path),
 		m.Created.Local().Format("2006-01-02 15:04"), dash(m.GameVersion), m.Kind)
 	if m.Note != "" {
-		fmt.Fprintf(a.out, ", %q", m.Note)
+		a.printf(", %q", m.Note)
 	}
-	fmt.Fprintf(a.out, "\nScope:   %s\nChanges: %d file(s) written", plan.Scope, plan.Written)
+	a.printf("\nScope:   %s\nChanges: %d file(s) written", plan.Scope, plan.Written)
 	if plan.Removed > 0 {
-		fmt.Fprintf(a.out, ", %d file(s) not in the backup will be removed", plan.Removed)
+		a.printf(", %d file(s) not in the backup will be removed", plan.Removed)
 	}
-	fmt.Fprintln(a.out)
+	a.println()
 	if *dry {
-		fmt.Fprintln(a.out, "Dry run: nothing changed.")
+		a.println("Dry run: nothing changed.")
 		return nil
 	}
 
@@ -379,7 +403,7 @@ func (a *app) restore(args []string) error {
 		return fmt.Errorf("the game is running (pid %d). Quit it first: WoW rewrites WTF on exit and would undo the restore", pid)
 	}
 	if !supported {
-		fmt.Fprintln(a.out, "warning: cannot check whether the game is running on this OS; make sure it is closed.")
+		a.println("warning: cannot check whether the game is running on this OS; make sure it is closed.")
 	}
 	if !*yes && !a.confirm("Restore now? A safety backup of the current WTF is taken first. [y/N] ") {
 		return errors.New("aborted")
@@ -389,18 +413,18 @@ func (a *app) restore(args []string) error {
 	if err != nil {
 		return err
 	}
-	fmt.Fprintf(a.out, "Restored %s (%d files).\n", res.Scope, res.Written)
+	a.printf("Restored %s (%d files).\n", res.Scope, res.Written)
 	if res.PreRestore != nil {
-		fmt.Fprintf(a.out, "Previous state saved as %s\n  to go back: archivum restore undo\n", filepath.Base(res.PreRestore.Path))
+		a.printf("Previous state saved as %s\n  to go back: archivum restore undo\n", filepath.Base(res.PreRestore.Path))
 	}
 	if len(res.MissingAddons) > 0 {
-		fmt.Fprintf(a.out, "\nThis configuration expects %d addon(s) that are not installed:\n", len(res.MissingAddons))
+		a.printf("\nThis configuration expects %d addon(s) that are not installed:\n", len(res.MissingAddons))
 		for _, ad := range res.MissingAddons {
 			id := ""
 			if ad.CurseID != 0 {
 				id = fmt.Sprintf("  (CurseForge %d)", ad.CurseID)
 			}
-			fmt.Fprintf(a.out, "  %s %s%s\n", ad.Folder, ad.Version, id)
+			a.printf("  %s %s%s\n", ad.Folder, ad.Version, id)
 		}
 	}
 	return nil
@@ -409,11 +433,11 @@ func (a *app) restore(args []string) error {
 func (a *app) confirm(prompt string) bool {
 	if f, ok := a.in.(*os.File); ok {
 		if st, err := f.Stat(); err != nil || st.Mode()&os.ModeCharDevice == 0 {
-			fmt.Fprintln(a.out, "not a terminal; pass --yes to confirm")
+			a.println("not a terminal; pass --yes to confirm")
 			return false
 		}
 	}
-	fmt.Fprint(a.out, prompt)
+	a.print(prompt)
 	line, _ := bufio.NewReader(a.in).ReadString('\n')
 	line = strings.ToLower(strings.TrimSpace(line))
 	return line == "y" || line == "yes"
@@ -441,10 +465,10 @@ func (a *app) prune(args []string) error {
 		verb = "Would delete"
 	}
 	if len(drop) == 0 {
-		fmt.Fprintf(a.out, "Nothing to prune (keeping %d manual, %d automatic).\n", *keep, *keepAuto)
+		a.printf("Nothing to prune (keeping %d manual, %d automatic).\n", *keep, *keepAuto)
 	}
 	for _, e := range drop {
-		fmt.Fprintf(a.out, "%s %s\n", verb, filepath.Base(e.Path))
+		a.printf("%s %s\n", verb, filepath.Base(e.Path))
 	}
 	return nil
 }
@@ -460,20 +484,20 @@ func (a *app) status(args []string) error {
 		return err
 	}
 	in := s.Inst
-	fmt.Fprintf(a.out, "Game:     %s (flavor %s", in.Name, in.Flavor)
+	a.printf("Game:     %s (flavor %s", in.Name, in.Flavor)
 	if in.BattleTag != "" {
-		fmt.Fprintf(a.out, ", %s", in.BattleTag)
+		a.printf(", %s", in.BattleTag)
 	}
-	fmt.Fprintf(a.out, ")\nExe:      %s\nWTF:      %s\nBackups:  %s\n", in.Exe, in.WTFDir(), s.Dir())
+	a.printf(")\nExe:      %s\nWTF:      %s\nBackups:  %s\n", in.Exe, in.WTFDir(), s.Dir())
 	running, pid, _ := proc.Running(in.Exe)
 	if running {
-		fmt.Fprintf(a.out, "Running:  yes (pid %d)\n", pid)
+		a.printf("Running:  yes (pid %d)\n", pid)
 	} else {
-		fmt.Fprintln(a.out, "Running:  no")
+		a.println("Running:  no")
 	}
 	chars, _ := wtf.Characters(in.WTFDir())
 	accts, _ := wtf.Accounts(in.WTFDir())
-	fmt.Fprintf(a.out, "Accounts: %s\nChars:    %d\n", dash(strings.Join(accts, ", ")), len(chars))
+	a.printf("Accounts: %s\nChars:    %d\n", dash(strings.Join(accts, ", ")), len(chars))
 
 	entries, _ := s.List()
 	var last *backup.Entry
@@ -484,7 +508,7 @@ func (a *app) status(args []string) error {
 		}
 	}
 	if last == nil {
-		fmt.Fprintln(a.out, "Last backup: never")
+		a.println("Last backup: never")
 	} else {
 		age := time.Since(last.Name.Time).Round(time.Minute)
 		changed := ""
@@ -497,7 +521,7 @@ func (a *app) status(args []string) error {
 				}
 			}
 		}
-		fmt.Fprintf(a.out, "Last backup: %s (%s ago%s)\n", last.Name.Time.Local().Format("2006-01-02 15:04"), age, changed)
+		a.printf("Last backup: %s (%s ago%s)\n", last.Name.Time.Local().Format("2006-01-02 15:04"), age, changed)
 	}
 
 	// Addon drift: compare WTF/archivum/addons.json (what this config was
@@ -506,17 +530,17 @@ func (a *app) status(args []string) error {
 	if err != nil {
 		return err
 	}
-	fmt.Fprintf(a.out, "Addons:   %d installed\n", len(installed))
+	a.printf("Addons:   %d installed\n", len(installed))
 	if entries != nil && last != nil {
 		if m, err := backup.ReadManifest(last.Path); err == nil {
 			missing, extra := diffAddons(m.Addons, installed)
 			if len(missing)+len(extra) > 0 {
-				fmt.Fprintf(a.out, "  since last backup: %d removed, %d added\n", len(missing), len(extra))
+				a.printf("  since last backup: %d removed, %d added\n", len(missing), len(extra))
 				for _, x := range missing {
-					fmt.Fprintf(a.out, "    - %s\n", x)
+					a.printf("    - %s\n", x)
 				}
 				for _, x := range extra {
-					fmt.Fprintf(a.out, "    + %s\n", x)
+					a.printf("    + %s\n", x)
 				}
 			}
 		}
@@ -558,25 +582,22 @@ func (a *app) addons(args []string) error {
 	if err != nil {
 		return err
 	}
-	tw := tabwriter.NewWriter(a.out, 0, 0, 2, ' ', 0)
-	fmt.Fprintln(tw, "FOLDER\tVERSION\tCURSEFORGE\tTITLE")
+	t := table{{"FOLDER", "VERSION", "CURSEFORGE", "TITLE"}}
 	for _, ad := range list {
 		id := "-"
 		if ad.CurseID != 0 {
 			id = strconv.Itoa(ad.CurseID)
 		}
-		fmt.Fprintf(tw, "%s\t%s\t%s\t%s\n", ad.Folder, dash(ad.Version), id, ad.Title)
+		t = append(t, []string{ad.Folder, dash(ad.Version), id, ad.Title})
 	}
-	if err := tw.Flush(); err != nil {
-		return err
-	}
-	fmt.Fprintf(a.out, "\n%d addons in %s\n", len(list), s.Inst.AddOnsDir())
+	a.printTable(t)
+	a.printf("\n%d addons in %s\n", len(list), s.Inst.AddOnsDir())
 	return nil
 }
 
 func (a *app) config(args []string) error {
 	if len(args) == 0 {
-		fmt.Fprintf(a.out, "config file: %s\nbackup-dir:  %s\nkeep:        %d manual backups per game\nkeep-auto:   %d automatic backups per game\n",
+		a.printf("config file: %s\nbackup-dir:  %s\nkeep:        %d manual backups per game\nkeep-auto:   %d automatic backups per game\n",
 			a.cfg.Path(), a.cfg.BackupDir, a.cfg.KeepManual, a.cfg.KeepAuto)
 		return nil
 	}
@@ -606,8 +627,37 @@ func (a *app) config(args []string) error {
 	if err := a.cfg.Save(); err != nil {
 		return err
 	}
-	fmt.Fprintf(a.out, "%s = %s\n", args[0], args[1])
+	a.printf("%s = %s\n", args[0], args[1])
 	return nil
+}
+
+// table is a list of rows; the first one is the header.
+type table [][]string
+
+// printTable aligns columns like tabwriter but builds the text first, so
+// the only write that can fail is the final one (tracked in a.werr).
+func (a *app) printTable(t table) {
+	widths := map[int]int{}
+	for _, row := range t {
+		for i, c := range row {
+			if n := utf8.RuneCountInString(c); n > widths[i] {
+				widths[i] = n
+			}
+		}
+	}
+	var b strings.Builder
+	for _, row := range t {
+		var line strings.Builder
+		for i, c := range row {
+			line.WriteString(c)
+			if i < len(row)-1 {
+				line.WriteString(strings.Repeat(" ", widths[i]-utf8.RuneCountInString(c)+2))
+			}
+		}
+		b.WriteString(strings.TrimRight(line.String(), " "))
+		b.WriteString("\n")
+	}
+	a.print(b.String())
 }
 
 func dash(s string) string {

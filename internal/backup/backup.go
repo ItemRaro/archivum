@@ -5,7 +5,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"io"
 	"os"
 	"path"
 	"path/filepath"
@@ -17,11 +16,11 @@ import (
 	"time"
 	"unicode"
 
-	"archivum/internal/addons"
-	"archivum/internal/archive"
-	"archivum/internal/config"
-	"archivum/internal/gameinstall"
-	"archivum/internal/wtf"
+	"shiva.ddns.net/aerona-bot/archivum/internal/addons"
+	"shiva.ddns.net/aerona-bot/archivum/internal/archive"
+	"shiva.ddns.net/aerona-bot/archivum/internal/config"
+	"shiva.ddns.net/aerona-bot/archivum/internal/gameinstall"
+	"shiva.ddns.net/aerona-bot/archivum/internal/wtf"
 )
 
 // Kinds of snapshot. Auto snapshots are taken by archivum itself before a
@@ -122,7 +121,6 @@ type Entry struct {
 type Service struct {
 	Cfg     *config.Config
 	Inst    gameinstall.Install
-	Out     io.Writer
 	Version string
 	Now     func() time.Time
 }
@@ -132,12 +130,6 @@ func (s *Service) now() time.Time {
 		return s.Now()
 	}
 	return time.Now()
-}
-
-func (s *Service) logf(format string, a ...any) {
-	if s.Out != nil {
-		fmt.Fprintf(s.Out, format, a...)
-	}
 }
 
 // Dir is where this flavor's backups live. Keyed by flavor (not the
@@ -485,7 +477,8 @@ func (s *Service) Restore(e Entry, opt RestoreOptions) (*RestoreResult, error) {
 			want[strings.TrimPrefix(r, charPrefix)] = true
 		}
 		for _, c := range cur {
-			if !want[c] && !(opt.KeepConfig && charPrefix == "" && c == "Config.wtf") {
+			keptConfig := opt.KeepConfig && charPrefix == "" && c == "Config.wtf"
+			if !want[c] && !keptConfig {
 				res.Removed++
 			}
 		}
@@ -536,7 +529,7 @@ func (s *Service) Restore(e Entry, opt RestoreOptions) (*RestoreResult, error) {
 
 // swapTree extracts the selected files into a staging dir next to treeRoot
 // and then swaps it in with renames, so the target is never half-written.
-func (s *Service) swapTree(src, treeRoot, charPrefix string, selected func(string) bool, keepConfig bool) error {
+func (s *Service) swapTree(src, treeRoot, charPrefix string, selected func(string) bool, keepConfig bool) (err error) {
 	stamp := strconv.FormatInt(s.now().UnixNano(), 36)
 	parent := filepath.Dir(treeRoot)
 	if err := os.MkdirAll(parent, 0o755); err != nil {
@@ -544,12 +537,18 @@ func (s *Service) swapTree(src, treeRoot, charPrefix string, selected func(strin
 	}
 	stage := filepath.Join(parent, ".archivum-restore-"+stamp)
 	old := filepath.Join(parent, ".archivum-old-"+stamp)
-	defer os.RemoveAll(stage)
+	defer func() {
+		// The stage is gone after a successful swap; this only cleans up
+		// after a failure.
+		if rerr := os.RemoveAll(stage); rerr != nil {
+			err = errors.Join(err, fmt.Errorf("could not remove staging folder %s: %w", stage, rerr))
+		}
+	}()
 
 	if err := os.MkdirAll(stage, 0o755); err != nil {
 		return err
 	}
-	_, err := archive.Extract(src, stage, func(name string) (string, bool) {
+	_, err = archive.Extract(src, stage, func(name string) (string, bool) {
 		rel, ok := strings.CutPrefix(name, "WTF/")
 		if !ok || !selected(rel) {
 			return "", false

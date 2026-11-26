@@ -133,12 +133,12 @@ func sanitizeFlavor(s string) string {
 	return strings.Trim(b.String(), "_")
 }
 
-func readBuildInfo(path string) ([]map[string]string, error) {
+func readBuildInfo(path string) (rows []map[string]string, err error) {
 	f, err := os.Open(path)
 	if err != nil {
 		return nil, err
 	}
-	defer f.Close()
+	defer func() { err = errors.Join(err, f.Close()) }()
 	return ParseBuildInfo(f)
 }
 

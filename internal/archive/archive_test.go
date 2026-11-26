@@ -7,7 +7,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"archivum/internal/testutil"
+	"shiva.ddns.net/aerona-bot/archivum/internal/testutil"
 )
 
 func TestRoundTrip(t *testing.T) {
@@ -50,14 +50,23 @@ func TestSafeRel(t *testing.T) {
 
 func TestExtractRejectsTraversal(t *testing.T) {
 	dst := filepath.Join(t.TempDir(), "evil.tar.gz")
-	f, _ := os.Create(dst)
+	f, err := os.Create(dst)
+	if err != nil {
+		t.Fatal(err)
+	}
 	gz := gzip.NewWriter(f)
 	tw := tar.NewWriter(gz)
-	tw.WriteHeader(&tar.Header{Name: "WTF/../../escape.txt", Mode: 0o644, Size: 1, Typeflag: tar.TypeReg})
-	tw.Write([]byte("x"))
-	tw.Close()
-	gz.Close()
-	f.Close()
+	if err := tw.WriteHeader(&tar.Header{Name: "WTF/../../escape.txt", Mode: 0o644, Size: 1, Typeflag: tar.TypeReg}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := tw.Write([]byte("x")); err != nil {
+		t.Fatal(err)
+	}
+	for _, c := range []interface{ Close() error }{tw, gz, f} {
+		if err := c.Close(); err != nil {
+			t.Fatal(err)
+		}
+	}
 	out := t.TempDir()
 	if _, err := Extract(dst, out, func(n string) (string, bool) { return n, true }); err == nil {
 		t.Fatal("traversal accepted")

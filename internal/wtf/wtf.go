@@ -10,6 +10,7 @@ package wtf
 import (
 	"crypto/sha256"
 	"encoding/hex"
+	"errors"
 	"io"
 	"io/fs"
 	"os"
@@ -45,11 +46,6 @@ func (c Character) Matches(sel string) bool {
 		}
 	}
 	return false
-}
-
-func isDir(p string) bool {
-	st, err := os.Stat(p)
-	return err == nil && st.IsDir()
 }
 
 // Accounts lists account directories (e.g. "300954433#1").
@@ -155,14 +151,12 @@ func Hash(wtfDir string) (string, error) {
 		if err != nil {
 			return err
 		}
-		defer f.Close()
-		io.WriteString(h, rel)
+		// hash.Hash writes never fail; only reading the file can.
+		h.Write([]byte(rel))
 		h.Write([]byte{0})
-		if _, err := io.Copy(h, f); err != nil {
-			return err
-		}
+		_, err = io.Copy(h, f)
 		h.Write([]byte{0})
-		return nil
+		return errors.Join(err, f.Close())
 	})
 	if err != nil {
 		return "", err

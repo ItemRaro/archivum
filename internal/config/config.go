@@ -10,7 +10,7 @@ import (
 	"sort"
 	"strings"
 
-	"archivum/internal/gameinstall"
+	"shiva.ddns.net/aerona-bot/archivum/internal/gameinstall"
 )
 
 const (

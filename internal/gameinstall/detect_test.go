@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"archivum/internal/testutil"
+	"shiva.ddns.net/aerona-bot/archivum/internal/testutil"
 )
 
 func TestDetectForever(t *testing.T) {
@@ -60,7 +60,9 @@ func TestDetectUnknownFallsBackToDirName(t *testing.T) {
 func TestDetectRejectsNonExe(t *testing.T) {
 	root := t.TempDir()
 	p := filepath.Join(root, "Wow")
-	os.WriteFile(p, nil, 0o644)
+	if err := os.WriteFile(p, nil, 0o644); err != nil {
+		t.Fatal(err)
+	}
 	if _, err := Detect(p, ""); err == nil {
 		t.Fatal("expected error for non-.exe")
 	}

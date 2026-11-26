@@ -3,6 +3,7 @@ package addons
 
 import (
 	"bufio"
+	"errors"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -91,13 +92,12 @@ func CleanTitle(s string) string {
 	return strings.Join(strings.Fields(s), " ")
 }
 
-func parseTOC(path string) (Addon, error) {
+func parseTOC(path string) (a Addon, err error) {
 	f, err := os.Open(path)
 	if err != nil {
 		return Addon{}, err
 	}
-	defer f.Close()
-	var a Addon
+	defer func() { err = errors.Join(err, f.Close()) }()
 	sc := bufio.NewScanner(f)
 	sc.Buffer(make([]byte, 64*1024), 1024*1024)
 	first := true

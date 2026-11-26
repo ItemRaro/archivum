@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"archivum/internal/testutil"
+	"shiva.ddns.net/aerona-bot/archivum/internal/testutil"
 )
 
 func cli(t *testing.T, args ...string) string {
@@ -39,7 +39,9 @@ func TestEndToEnd(t *testing.T) {
 	}
 
 	sv := filepath.Join(filepath.Dir(exe), "WTF", "Account", "300954433#1", "SavedVariables", "Auctionator.lua")
-	os.WriteFile(sv, []byte("BROKEN"), 0o644)
+	if err := os.WriteFile(sv, []byte("BROKEN"), 0o644); err != nil {
+		t.Fatal(err)
+	}
 
 	if out := cli(t, "restore", "latest", "--dry-run"); !strings.Contains(out, "Dry run") {
 		t.Fatal(out)

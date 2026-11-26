@@ -7,9 +7,9 @@ import (
 	"testing"
 	"time"
 
-	"archivum/internal/config"
-	"archivum/internal/gameinstall"
-	"archivum/internal/testutil"
+	"shiva.ddns.net/aerona-bot/archivum/internal/config"
+	"shiva.ddns.net/aerona-bot/archivum/internal/gameinstall"
+	"shiva.ddns.net/aerona-bot/archivum/internal/testutil"
 )
 
 type clock struct{ t time.Time }
@@ -129,7 +129,9 @@ func TestFullRestoreAndUndo(t *testing.T) {
 	}
 	write(t, s, acctAuct, "BROKEN")
 	write(t, s, "Account/300954433#1/stray.txt", "new file")
-	os.Remove(filepath.Join(s.Inst.WTFDir(), filepath.FromSlash(acctBag)))
+	if err := os.Remove(filepath.Join(s.Inst.WTFDir(), filepath.FromSlash(acctBag))); err != nil {
+		t.Fatal(err)
+	}
 
 	plan, err := s.Restore(e, RestoreOptions{DryRun: true})
 	if err != nil {
@@ -238,7 +240,9 @@ func TestRestoreOneAddon(t *testing.T) {
 func TestRestoreReportsMissingAddons(t *testing.T) {
 	s := newService(t)
 	e, _, _ := s.Create(KindManual, "", false)
-	os.RemoveAll(filepath.Join(s.Inst.AddOnsDir(), "Baganator"))
+	if err := os.RemoveAll(filepath.Join(s.Inst.AddOnsDir(), "Baganator")); err != nil {
+		t.Fatal(err)
+	}
 	res, err := s.Restore(e, RestoreOptions{})
 	if err != nil {
 		t.Fatal(err)

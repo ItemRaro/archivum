@@ -4,8 +4,8 @@ import (
 	"path/filepath"
 	"testing"
 
-	"archivum/internal/gameinstall"
-	"archivum/internal/testutil"
+	"shiva.ddns.net/aerona-bot/archivum/internal/gameinstall"
+	"shiva.ddns.net/aerona-bot/archivum/internal/testutil"
 )
 
 func TestScan(t *testing.T) {

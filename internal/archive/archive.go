@@ -26,7 +26,7 @@ const ManifestName = "archivum.json"
 // Create writes dst atomically. srcDir is stored under prefix (e.g. "WTF").
 // skip, when non-nil, receives slash paths relative to srcDir and excludes
 // matching files/dirs.
-func Create(dst string, manifest []byte, srcDir, prefix string, skip func(rel string, isDir bool) bool) error {
+func Create(dst string, manifest []byte, srcDir, prefix string, skip func(rel string, isDir bool) bool) (err error) {
 	if err := os.MkdirAll(filepath.Dir(dst), 0o755); err != nil {
 		return err
 	}
@@ -35,11 +35,17 @@ func Create(dst string, manifest []byte, srcDir, prefix string, skip func(rel st
 		return err
 	}
 	tmpName := tmp.Name()
-	ok := false
+	closed := false
 	defer func() {
-		if !ok {
-			tmp.Close()
-			os.Remove(tmpName)
+		if err == nil {
+			return
+		}
+		// Failed: drop the partial file so no broken archive is left behind.
+		if !closed {
+			err = errors.Join(err, tmp.Close())
+		}
+		if rerr := os.Remove(tmpName); rerr != nil && !errors.Is(rerr, os.ErrNotExist) {
+			err = errors.Join(err, rerr)
 		}
 	}()
 
@@ -96,8 +102,10 @@ func Create(dst string, manifest []byte, srcDir, prefix string, skip func(rel st
 			if err != nil {
 				return err
 			}
-			defer f.Close()
 			n, err := io.Copy(tw, f)
+			if cerr := f.Close(); err == nil {
+				err = cerr
+			}
 			if err != nil {
 				return err
 			}
@@ -121,36 +129,34 @@ func Create(dst string, manifest []byte, srcDir, prefix string, skip func(rel st
 	if err := tmp.Sync(); err != nil {
 		return err
 	}
+	closed = true
 	if err := tmp.Close(); err != nil {
 		return err
 	}
-	if err := os.Rename(tmpName, dst); err != nil {
-		return err
-	}
-	ok = true
-	return nil
+	return os.Rename(tmpName, dst)
 }
 
-func open(src string) (*tar.Reader, func(), error) {
+// open returns a tar reader and a close function; callers must join the
+// close error into their own result.
+func open(src string) (*tar.Reader, func() error, error) {
 	f, err := os.Open(src)
 	if err != nil {
 		return nil, nil, err
 	}
 	gz, err := gzip.NewReader(f)
 	if err != nil {
-		f.Close()
-		return nil, nil, fmt.Errorf("%s: not a gzip archive: %w", src, err)
+		return nil, nil, errors.Join(fmt.Errorf("%s: not a gzip archive: %w", src, err), f.Close())
 	}
-	return tar.NewReader(gz), func() { gz.Close(); f.Close() }, nil
+	return tar.NewReader(gz), func() error { return errors.Join(gz.Close(), f.Close()) }, nil
 }
 
 // ReadManifest returns the archivum.json entry.
-func ReadManifest(src string) ([]byte, error) {
+func ReadManifest(src string) (data []byte, err error) {
 	tr, closeFn, err := open(src)
 	if err != nil {
 		return nil, err
 	}
-	defer closeFn()
+	defer func() { err = errors.Join(err, closeFn()) }()
 	for {
 		hdr, err := tr.Next()
 		if err == io.EOF {
@@ -172,12 +178,12 @@ type Entry struct {
 }
 
 // List returns the regular files in src (excluding the manifest).
-func List(src string) ([]Entry, error) {
+func List(src string) (entries []Entry, err error) {
 	tr, closeFn, err := open(src)
 	if err != nil {
 		return nil, err
 	}
-	defer closeFn()
+	defer func() { err = errors.Join(err, closeFn()) }()
 	var out []Entry
 	for {
 		hdr, err := tr.Next()
@@ -211,13 +217,12 @@ func SafeRel(name string) (string, error) {
 // Extract writes selected files to dstRoot. mapFn receives each cleaned
 // archive path and returns the destination slash path relative to dstRoot,
 // or ok=false to skip it. Existing files are replaced atomically.
-func Extract(src, dstRoot string, mapFn func(name string) (string, bool)) (int, error) {
+func Extract(src, dstRoot string, mapFn func(name string) (string, bool)) (n int, err error) {
 	tr, closeFn, err := open(src)
 	if err != nil {
 		return 0, err
 	}
-	defer closeFn()
-	n := 0
+	defer func() { err = errors.Join(err, closeFn()) }()
 	for {
 		hdr, err := tr.Next()
 		if err == io.EOF {
@@ -250,6 +255,8 @@ func Extract(src, dstRoot string, mapFn func(name string) (string, bool)) (int, 
 			if err := os.MkdirAll(dst, 0o755); err != nil {
 				return n, err
 			}
+			// Timestamps are cosmetic; some filesystems (vfat, network
+			// mounts) refuse them, and that must not fail a restore.
 			_ = os.Chtimes(dst, hdr.ModTime, hdr.ModTime)
 		case tar.TypeReg:
 			if err := writeFile(dst, tr, fs.FileMode(hdr.Mode).Perm()|0o600, hdr.ModTime); err != nil {
@@ -267,7 +274,7 @@ func within(root, p string) bool {
 	return err == nil && rel != ".." && !strings.HasPrefix(rel, ".."+string(filepath.Separator)) && !filepath.IsAbs(rel)
 }
 
-func writeFile(dst string, r io.Reader, mode fs.FileMode, mtime time.Time) error {
+func writeFile(dst string, r io.Reader, mode fs.FileMode, mtime time.Time) (err error) {
 	if err := os.MkdirAll(filepath.Dir(dst), 0o755); err != nil {
 		return err
 	}
@@ -276,20 +283,24 @@ func writeFile(dst string, r io.Reader, mode fs.FileMode, mtime time.Time) error
 		return err
 	}
 	tmp := f.Name()
-	if _, err := io.Copy(f, r); err != nil {
-		f.Close()
-		os.Remove(tmp)
+	defer func() {
+		if err != nil {
+			if rerr := os.Remove(tmp); rerr != nil && !errors.Is(rerr, os.ErrNotExist) {
+				err = errors.Join(err, rerr)
+			}
+		}
+	}()
+	_, err = io.Copy(f, r)
+	if cerr := f.Close(); err == nil {
+		err = cerr
+	}
+	if err != nil {
 		return err
 	}
-	if err := f.Close(); err != nil {
-		os.Remove(tmp)
-		return err
-	}
+	// Mode and timestamps are best effort, like tar/unzip do: filesystems
+	// such as vfat or some network mounts reject them, and the content is
+	// what matters for the game.
 	_ = os.Chmod(tmp, mode)
 	_ = os.Chtimes(tmp, mtime, mtime)
-	if err := os.Rename(tmp, dst); err != nil {
-		os.Remove(tmp)
-		return errors.Join(err)
-	}
-	return nil
+	return os.Rename(tmp, dst)
 }

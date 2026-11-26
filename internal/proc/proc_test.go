@@ -6,18 +6,25 @@ import (
 	"testing"
 )
 
+func must(t *testing.T, err error) {
+	t.Helper()
+	if err != nil {
+		t.Fatal(err)
+	}
+}
+
 func fakeProc(t *testing.T, procs map[string]string, cwd map[string]string) string {
 	t.Helper()
 	root := t.TempDir()
 	for pid, cmd := range procs {
 		d := filepath.Join(root, pid)
-		os.MkdirAll(d, 0o755)
-		os.WriteFile(filepath.Join(d, "cmdline"), []byte(cmd), 0o644)
+		must(t, os.MkdirAll(d, 0o755))
+		must(t, os.WriteFile(filepath.Join(d, "cmdline"), []byte(cmd), 0o644))
 		if c, ok := cwd[pid]; ok {
-			os.Symlink(c, filepath.Join(d, "cwd"))
+			must(t, os.Symlink(c, filepath.Join(d, "cwd")))
 		}
 	}
-	os.MkdirAll(filepath.Join(root, "self"), 0o755)
+	must(t, os.MkdirAll(filepath.Join(root, "self"), 0o755))
 	return root
 }
 
