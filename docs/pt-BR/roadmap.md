@@ -22,11 +22,24 @@ público.
 Plano:
 
 - **Destinos de armazenamento atrás de uma única interface** (listar, enviar,
-  baixar, apagar). Ordem: uma pasta local ou sincronizada (já funciona hoje
-  com Syncthing, Nextcloud ou Dropbox via `archivum config backup-dir`),
-  depois o Google Drive, usando a pasta do próprio app (a permissão
-  `drive.file`, para o archivum só enxergar os arquivos que ele mesmo criou).
-  Armazenamento compatível com S3 ou WebDAV pode vir depois.
+  baixar, apagar), mais um manifesto remoto com checksums, para que um
+  arquivo sincronizado pela metade nunca seja oferecido. Você escolhe o
+  destino; para o archivum tanto faz. Ordem:
+  1. **Pasta sincronizada.** Qualquer pasta mantida em sincronia por outra
+     ferramenta (Syncthing, os apps de desktop do Google Drive, Dropbox ou
+     OneDrive, um compartilhamento de NAS, uma montagem do rclone).
+  2. **archivum-cloudsync**, nosso próprio servidor de sincronização, num
+     projeto separado que qualquer pessoa pode hospedar. Conta e senha, um
+     token revogável por dispositivo, criptografia de ponta a ponta (o
+     servidor só guarda dados cifrados). Acessível pela internet ou só por
+     um túnel privado (WireGuard, Tailscale, Twingate, Pangolin).
+  3. Depois: WebDAV, armazenamento compatível com S3, um repasse opcional
+     para o rclone e, por fim, login com Dropbox, OneDrive e Google Drive.
+- **Backups novos são avisados, nunca aplicados sozinhos.** Todo comando
+  avisa quando há um backup mais novo de outra máquina. O `archivum launch`
+  (abrir o jogo por ele) oferece aplicá-lo antes de o jogo abrir e, quando o
+  jogo fecha, faz o backup e envia. Um `archivum watch` opcional manda uma
+  notificação na área de trabalho.
 - **`archivum sync`** = envia o snapshot local mais novo, se ele for o mais
   recente, ou baixa o remoto mais novo, se esse for o mais recente. Cada
   máquina lembra o snapshot da última sincronização (a base). Duas máquinas

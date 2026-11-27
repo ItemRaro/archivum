@@ -20,11 +20,23 @@ signing in to Google Drive, because archivum will be public.
 Planned design:
 
 - **Storage backends behind one interface** (list, upload, download,
-  delete). Order: a local or synced folder (works today with Syncthing,
-  Nextcloud or Dropbox via `archivum config backup-dir`), then Google Drive
-  through the app's own folder (the `drive.file` permission, so archivum
-  only sees files it created). S3-compatible storage or WebDAV may come
-  later.
+  delete), plus a remote manifest with checksums so a half-synced file is
+  never offered. You pick the backend; archivum doesn't care which. Order:
+  1. **Synced folder.** Any folder kept in sync by something else
+     (Syncthing, the Google Drive/Dropbox/OneDrive desktop apps, a NAS
+     share, an rclone mount).
+  2. **archivum-cloudsync**, our own sync server, in a separate project
+     that anyone can host. Account and password, one revocable token per
+     device, end-to-end encryption (the server only ever stores ciphertext).
+     Reachable over the internet or only through a private tunnel
+     (WireGuard, Tailscale, Twingate, Pangolin).
+  3. Later: WebDAV, S3-compatible storage, an optional rclone passthrough,
+     then Dropbox, OneDrive and Google Drive sign-in.
+- **New backups are noticed, never applied on their own.** Every command
+  reports a newer backup from another machine. `archivum launch` (start the
+  game through it) offers to apply one before the game starts and backs up
+  and pushes after it exits. An optional `archivum watch` sends a desktop
+  notification.
 - **`archivum sync`** = push the newest local snapshot if it's newer, or pull
   the newest remote one if that's newer. Each machine remembers the snapshot
   it last synced from (its base). Two machines diverge when both changed
