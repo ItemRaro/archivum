@@ -17,7 +17,7 @@ quando você troca de PC.
 - Toda restauração faz um backup de segurança antes, e
   `archivum restore undo` desfaz.
 
-Status: **0.1.1**, backup e restauração locais. A sincronização entre
+Status: **0.2.0**, backup e restauração locais. A sincronização entre
 máquinas e a instalação/atualização de addons via CurseForge vêm a seguir (veja
 o [roadmap](roadmap.md)).
 
@@ -110,9 +110,9 @@ nada.
 | `archivum games` / `forget <nome>` | Lista os jogos registrados / remove um registro |
 | `archivum backup` | Faz backup da WTF (`--note`, `--force`) |
 | `archivum list` / `show <ref>` | Lista os backups / mostra um em detalhes |
-| `archivum restore <ref>` | Restaura (`--char`, `--addon`, `--keep-config`, `--dry-run`, `--yes`) |
+| `archivum restore <ref>` | Restaura (`--char`, `--addon`, `--no-conf`, `--dry-run`, `--yes`) |
 | `archivum prune` | Apaga backups antigos (`--keep`, `--keep-auto`, `--dry-run`) |
-| `archivum status` | Caminhos, se o jogo está aberto, último backup, mudanças nos addons |
+| `archivum status` | Caminhos, se o jogo está aberto, último backup, addons faltando ou desatualizados |
 | `archivum addons` | Addons instalados, com versão e ID da CurseForge |
 | `archivum config` | Mostra ou muda a pasta de backups e a retenção |
 

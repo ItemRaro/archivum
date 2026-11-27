@@ -9,6 +9,28 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-11-27
+
+Changes from the first days of real use.
+
+### Changed
+- Backup files are named after the game flavor and the time only:
+  `forever_2026-11-27_173012Z.tar.gz` (safety backups keep the
+  `_auto-prerestore` suffix). The account, characters and BattleTag stay
+  inside the backup. Backups with 0.1.x names keep working.
+- `archivum restore --no-conf` replaces `--keep-config` (which still works)
+  and keeps more of the PC's own game config: `Config.wtf` and its copies,
+  plus the gamepad files (`GamePadConfig_*.json`, `gamecontrollerdb.txt`).
+  Account and character settings are still restored.
+
+### Added
+- Addon check: before a restore (also with `--dry-run`) and in
+  `archivum status`, archivum compares the addons the backup expects with
+  `Interface/AddOns` and lists the ones that are missing, older than in the
+  backup (need an update), or of a version that can't be compared. Addons
+  with many folders are listed once.
+
+
 ## [0.1.1] - 2026-11-27
 
 Hardening of backup and restore before sync arrives. From now on, backups
@@ -72,6 +94,7 @@ First release: local backup and restore of the WTF folder.
 - Documentation in English and Portuguese, and CI that builds static
   binaries for Linux (amd64, arm64) and Windows.
 
-[Unreleased]: https://shiva.ddns.net/aerona-bot/archivum/-/compare/v0.1.1...main
+[Unreleased]: https://shiva.ddns.net/aerona-bot/archivum/-/compare/v0.2.0...main
+[0.2.0]: https://shiva.ddns.net/aerona-bot/archivum/-/releases/v0.2.0
 [0.1.1]: https://shiva.ddns.net/aerona-bot/archivum/-/releases/v0.1.1
 [0.1.0]: https://shiva.ddns.net/aerona-bot/archivum/-/releases/v0.1.0

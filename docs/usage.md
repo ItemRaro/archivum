@@ -18,7 +18,7 @@ registered, `-g <game>` can be left out of every command.
 | `latest` | The newest **manual** backup |
 | `undo` | The newest automatic pre-restore backup, i.e. the state right before your last restore |
 | `1`, `2`, … | The number shown by `archivum list` (1 = newest of any kind) |
-| file name | A file in the backup folder, e.g. `forever_wtf_2026-11-26_173012Z_300954433-1.tar.gz` |
+| file name | A file in the backup folder, e.g. `forever_2026-11-26_173012Z.tar.gz` |
 | path | Any archivum backup anywhere on disk, e.g. one copied from another PC |
 
 ## Games
@@ -30,7 +30,7 @@ exe is detected.
 
 | Flag | Meaning |
 | --- | --- |
-| `--battletag Name#1234` | Label backups with your BattleTag instead of the account number. Use the same value on every PC. |
+| `--battletag Name#1234` | Your BattleTag, shown by `archivum games` and stored in every backup. |
 | `--name N` | Local name for the game (default: the flavor, e.g. `forever`) |
 | `--flavor F` | Override the detected flavor |
 
@@ -99,7 +99,7 @@ rules.
 | --- | --- |
 | `--char Name` | Only this character. Accepts `Name-Realm` as shown by `show`, `Realm/Name`, or `Account/Realm/Name` |
 | `--addon Name` | Only this addon's SavedVariables (`Name.lua` and `Name.lua.bak`) |
-| `--keep-config` | Keep the current `Config.wtf` (graphics, resolution, sound) |
+| `--no-conf` | Keep this PC's game config: `Config.wtf` (graphics, resolution, sound) and gamepad files. `--keep-config` is the old name. |
 | `--dry-run` | Show what would change and stop |
 | `--yes` | Don't ask for confirmation (needed when not run from a terminal) |
 | `--force` | Allow restoring a backup made for a different flavor |
@@ -116,8 +116,9 @@ For one game, shows:
 - whether the game is running right now;
 - accounts and character count;
 - when the last manual backup was made and whether WTF has changed since;
-- how many addons are installed, and which were added or removed since the
-  last backup.
+- how many addons are installed; which addons the last backup expects that
+  are missing or older now; and which were installed since. See
+  [checking addons](restore.md#checking-addons).
 
 ### `archivum addons`
 

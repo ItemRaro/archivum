@@ -8,6 +8,7 @@ import (
 	"testing"
 	"time"
 
+	"shiva.ddns.net/aerona-bot/archivum/internal/addons"
 	"shiva.ddns.net/aerona-bot/archivum/internal/archive"
 	"shiva.ddns.net/aerona-bot/archivum/internal/config"
 	"shiva.ddns.net/aerona-bot/archivum/internal/gameinstall"
@@ -51,36 +52,31 @@ const (
 )
 
 func TestNameRoundTrip(t *testing.T) {
-	n := Name{Flavor: "classic_era", Time: time.Date(2026, 11, 26, 17, 30, 12, 0, time.UTC), Account: "300954433-1", Kind: KindPreRestore}
-	s := n.String()
-	if s != "classic_era_wtf_2026-11-26_173012Z_300954433-1_auto-prerestore.tar.gz" {
-		t.Fatal(s)
-	}
-	got, ok := ParseName(s)
-	if !ok || got != n {
-		t.Fatalf("%+v %v", got, ok)
-	}
-	if m, ok := ParseName("forever_wtf_2026-11-26_173012Z_Aerona-1234.tar.gz"); !ok || m.Kind != KindManual {
-		t.Fatalf("%+v", m)
-	}
-	for _, bad := range []string{"forever_config.tar", "forever_wtf_2026-11-26_173012Z_a_b.tar.gz", "x_wtf_2026-13-40_000000Z_a.tar.gz"} {
-		if _, ok := ParseName(bad); ok {
-			t.Errorf("%q parsed", bad)
+	for want, n := range map[string]Name{
+		"classic_era_2026-11-26_173012Z_auto-prerestore.tar.gz": {Flavor: "classic_era", Time: time.Date(2026, 11, 26, 17, 30, 12, 0, time.UTC), Kind: KindPreRestore},
+		"forever_2026-11-27_090000Z.tar.gz":                     {Flavor: "forever", Time: time.Date(2026, 11, 27, 9, 0, 0, 0, time.UTC), Kind: KindManual},
+	} {
+		if s := n.String(); s != want {
+			t.Fatalf("String() = %q, want %q", s, want)
+		}
+		if got, ok := ParseName(want); !ok || got != n {
+			t.Fatalf("ParseName(%q) = %+v %v", want, got, ok)
 		}
 	}
-}
-
-func TestAccountLabel(t *testing.T) {
-	cases := map[string]string{
-		AccountLabel("Aérona#1234", nil):          "Aérona-1234",
-		AccountLabel("", []string{"300954433#1"}): "300954433-1",
-		AccountLabel("", []string{"1#1", "1#2"}):  "1-1+1-2",
-		AccountLabel("", nil):                     "noaccount",
-		AccountLabel("we_ird/name", nil):          "we-ird-name",
+	// Names written by 0.1.x keep working.
+	legacy := map[string]Name{
+		"forever_wtf_2026-11-26_173012Z_Aerona-1234.tar.gz":                     {Flavor: "forever", Time: time.Date(2026, 11, 26, 17, 30, 12, 0, time.UTC), Kind: KindManual},
+		"classic_era_wtf_2026-11-26_173012Z_300954433-1_auto-prerestore.tar.gz": {Flavor: "classic_era", Time: time.Date(2026, 11, 26, 17, 30, 12, 0, time.UTC), Kind: KindPreRestore},
 	}
-	for got, want := range cases {
-		if got != want {
-			t.Errorf("got %q want %q", got, want)
+	for s, want := range legacy {
+		if got, ok := ParseName(s); !ok || got != want {
+			t.Errorf("legacy %q = %+v %v", s, got, ok)
+		}
+	}
+	for _, bad := range []string{"forever_config.tar", "forever_wtf_2026-11-26_173012Z_a_b.tar.gz", "x_wtf_2026-13-40_000000Z_a.tar.gz",
+		"forever_2026-11-26_173012Z_extra.tar.gz", "_2026-11-26_173012Z.tar.gz", "Forever_2026-11-26_173012Z.tar.gz"} {
+		if _, ok := ParseName(bad); ok {
+			t.Errorf("%q parsed", bad)
 		}
 	}
 }
@@ -91,8 +87,11 @@ func TestCreateWritesManifestAndSkipsUnchanged(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if n, ok := ParseName(filepath.Base(e.Path)); !ok || n.Account != "300954433-1" || n.Flavor != "forever" || n.Kind != KindManual {
+	if n, ok := ParseName(filepath.Base(e.Path)); !ok || n.Flavor != "forever" || n.Kind != KindManual || strings.Contains(e.Path, "300954433") {
 		t.Fatalf("name %s", e.Path)
+	}
+	if len(m.Accounts) != 1 || m.Accounts[0] != "300954433#1" {
+		t.Fatalf("account must still be recorded in the manifest: %v", m.Accounts)
 	}
 	if m.GameVersion != "1.60.1.71139" || len(m.Characters) != 2 || len(m.Addons) != 2 || m.Note != "first" {
 		t.Fatalf("manifest %+v", m)
@@ -173,19 +172,51 @@ func TestFullRestoreAndUndo(t *testing.T) {
 	}
 }
 
-func TestRestoreKeepConfig(t *testing.T) {
+// --no-conf: the PC keeps its own Config.wtf and gamepad files; everything
+// that belongs to the player (account config-cache, addons, keybinds) is
+// still restored.
+func TestRestoreNoConf(t *testing.T) {
 	s := newService(t)
-	e, _, _ := s.Create(KindManual, "", false)
-	write(t, s, "Config.wtf", "SET graphicsQuality \"9\"")
-	write(t, s, acctAuct, "BROKEN")
-	if _, err := s.Restore(e, RestoreOptions{KeepConfig: true}); err != nil {
+	write(t, s, "GamePadConfig_Default.json", "PAD_FROM_BACKUP")
+	write(t, s, "gamecontrollerdb.txt", "DB_FROM_BACKUP")
+	write(t, s, "Account/300954433#1/config-cache.wtf", "ACCOUNT_CVARS_V1")
+	e, _, err := s.Create(KindManual, "", false)
+	if err != nil {
 		t.Fatal(err)
 	}
-	if read(t, s, "Config.wtf") != "SET graphicsQuality \"9\"" {
-		t.Fatal("Config.wtf was overwritten despite --keep-config")
+	// This PC: its own graphics and gamepad, no controller db, broken addon data.
+	write(t, s, "Config.wtf", `SET graphicsQuality "9"`)
+	write(t, s, "GamePadConfig_Default.json", "PAD_THIS_PC")
+	if err := os.Remove(filepath.Join(s.Inst.WTFDir(), "gamecontrollerdb.txt")); err != nil {
+		t.Fatal(err)
 	}
-	if read(t, s, acctAuct) != "AUCTIONATOR_V1" {
-		t.Fatal("rest not restored")
+	write(t, s, "Account/300954433#1/config-cache.wtf", "ACCOUNT_CVARS_BROKEN")
+	write(t, s, acctAuct, "BROKEN")
+
+	plan, err := s.Restore(e, RestoreOptions{NoConf: true, DryRun: true})
+	if err != nil || plan.Removed != 0 || !strings.Contains(plan.Scope, "keeping this PC's game config") {
+		t.Fatalf("plan %+v err %v", plan, err)
+	}
+	if _, err := s.Restore(e, RestoreOptions{NoConf: true}); err != nil {
+		t.Fatal(err)
+	}
+	for rel, want := range map[string]string{
+		"Config.wtf":                           `SET graphicsQuality "9"`,
+		"GamePadConfig_Default.json":           "PAD_THIS_PC",
+		"gamecontrollerdb.txt":                 "<missing>",
+		"Account/300954433#1/config-cache.wtf": "ACCOUNT_CVARS_V1",
+		acctAuct:                               "AUCTIONATOR_V1",
+	} {
+		if got := read(t, s, rel); got != want {
+			t.Errorf("%s = %q, want %q", rel, got, want)
+		}
+	}
+	// Without the flag the backup's machine config comes back too.
+	if _, err := s.Restore(e, RestoreOptions{}); err != nil {
+		t.Fatal(err)
+	}
+	if read(t, s, "GamePadConfig_Default.json") != "PAD_FROM_BACKUP" || read(t, s, "gamecontrollerdb.txt") != "DB_FROM_BACKUP" {
+		t.Fatal("full restore did not bring back the machine config")
 	}
 }
 
@@ -239,18 +270,30 @@ func TestRestoreOneAddon(t *testing.T) {
 	}
 }
 
-func TestRestoreReportsMissingAddons(t *testing.T) {
+// The plan (so also --dry-run) reports addons the backup expects that are
+// missing or older than when the backup was made.
+func TestRestoreReportsAddonChanges(t *testing.T) {
 	s := newService(t)
 	e, _, _ := s.Create(KindManual, "", false)
 	if err := os.RemoveAll(filepath.Join(s.Inst.AddOnsDir(), "Baganator")); err != nil {
 		t.Fatal(err)
 	}
-	res, err := s.Restore(e, RestoreOptions{})
+	testutil.Write(t, s.Inst.AddOnsDir(), map[string]string{
+		"Auctionator/Auctionator.toc": "## Title: Auctionator\n## Version: 353\n## X-Curse-Project-ID: 21500\n",
+	})
+	res, err := s.Restore(e, RestoreOptions{DryRun: true})
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(res.MissingAddons) != 1 || res.MissingAddons[0].Folder != "Baganator" {
-		t.Fatalf("missing = %+v", res.MissingAddons)
+	if len(res.AddonChanges) != 2 {
+		t.Fatalf("changes = %+v", res.AddonChanges)
+	}
+	miss, old := res.AddonChanges[0], res.AddonChanges[1]
+	if miss.Status != addons.Missing || miss.Expected.Folder != "Baganator" {
+		t.Errorf("missing = %+v", miss)
+	}
+	if old.Status != addons.Outdated || old.Expected.Version != "354" || old.Installed.Version != "353" {
+		t.Errorf("outdated = %+v", old)
 	}
 }
 
@@ -343,7 +386,7 @@ func TestRestoreSkipsNonGameFilesFromArchive(t *testing.T) {
 	s := newService(t)
 	write(t, s, "Account/300954433#1/payload.exe", "MZ evil")
 	data := []byte(`{"format":1,"flavor":"forever","kind":"manual"}`)
-	evil := filepath.Join(s.Dir(), "forever_wtf_2026-11-26_150000Z_300954433-1.tar.gz")
+	evil := filepath.Join(s.Dir(), "forever_2026-11-26_150000Z.tar.gz")
 	if err := archive.Create(evil, data, s.Inst.WTFDir(), "WTF", nil); err != nil {
 		t.Fatal(err)
 	}

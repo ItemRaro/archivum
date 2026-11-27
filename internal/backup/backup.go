@@ -15,7 +15,6 @@ import (
 	"strconv"
 	"strings"
 	"time"
-	"unicode"
 
 	"shiva.ddns.net/aerona-bot/archivum/internal/addons"
 	"shiva.ddns.net/aerona-bot/archivum/internal/archive"
@@ -55,27 +54,39 @@ type Manifest struct {
 
 // Name is the parsed form of a backup filename:
 //
-//	<flavor>_wtf_<YYYY-MM-DD_HHMMSS>Z_<account>[_auto-<kind>].tar.gz
+//	<flavor>_<YYYY-MM-DD_HHMMSS>Z[_auto-<kind>].tar.gz
+//	forever_2026-11-27_173012Z.tar.gz
+//
+// The time is UTC, so names sort by date on every machine and in every
+// time zone. Accounts, characters and the BattleTag live in the
+// archivum.json inside the archive, not in the name.
 type Name struct {
-	Flavor  string
-	Time    time.Time
-	Account string
-	Kind    string
+	Flavor string
+	Time   time.Time
+	Kind   string
 }
 
 func (n Name) String() string {
-	s := fmt.Sprintf("%s_wtf_%s_%s", n.Flavor, n.Time.UTC().Format(timeLayout), n.Account)
+	s := n.Flavor + "_" + n.Time.UTC().Format(timeLayout)
 	if n.Kind != "" && n.Kind != KindManual {
 		s += "_auto-" + n.Kind
 	}
 	return s + ".tar.gz"
 }
 
-var reName = regexp.MustCompile(`^([a-z0-9_]+)_wtf_(\d{4}-\d{2}-\d{2}_\d{6}Z)_([^_/\\]+)(?:_auto-([a-z]+))?\.tar\.gz$`)
+var (
+	reName = regexp.MustCompile(`^([a-z0-9_]+?)_(\d{4}-\d{2}-\d{2}_\d{6}Z)(?:_auto-([a-z]+))?\.tar\.gz$`)
+	// Names written by archivum 0.1.x: <flavor>_wtf_<time>_<account>[_auto-<kind>].tar.gz
+	reLegacyName = regexp.MustCompile(`^([a-z0-9_]+)_wtf_(\d{4}-\d{2}-\d{2}_\d{6}Z)_[^_/\\]+(?:_auto-([a-z]+))?\.tar\.gz$`)
+)
 
-// ParseName parses a backup filename (base name only).
+// ParseName parses a backup filename (base name only), in the current or
+// the 0.1.x format.
 func ParseName(s string) (Name, bool) {
 	m := reName.FindStringSubmatch(s)
+	if m == nil {
+		m = reLegacyName.FindStringSubmatch(s)
+	}
 	if m == nil {
 		return Name{}, false
 	}
@@ -83,34 +94,11 @@ func ParseName(s string) (Name, bool) {
 	if err != nil {
 		return Name{}, false
 	}
-	kind := m[4]
+	kind := m[3]
 	if kind == "" {
 		kind = KindManual
 	}
-	return Name{Flavor: m[1], Time: t, Account: m[3], Kind: kind}, true
-}
-
-// AccountLabel turns a BattleTag or account folder names into a filename
-// segment. It's stable across machines: it never contains the hostname.
-func AccountLabel(battletag string, accounts []string) string {
-	src := battletag
-	if src == "" {
-		src = strings.Join(accounts, "+")
-	}
-	var b strings.Builder
-	for _, r := range src {
-		switch {
-		case unicode.IsLetter(r) || unicode.IsDigit(r) || r == '+' || r == '.':
-			b.WriteRune(r)
-		default:
-			b.WriteRune('-')
-		}
-	}
-	s := strings.Trim(b.String(), "-.")
-	if s == "" {
-		return "noaccount"
-	}
-	return s
+	return Name{Flavor: m[1], Time: t, Kind: kind}, true
 }
 
 // Entry is a backup file on disk.
@@ -236,7 +224,7 @@ func (s *Service) Create(kind, note string, force bool) (Entry, *Manifest, error
 		return Entry{}, nil, err
 	}
 
-	name := Name{Flavor: s.Inst.Flavor, Time: m.Created, Account: AccountLabel(s.Inst.BattleTag, accts), Kind: kind}
+	name := Name{Flavor: s.Inst.Flavor, Time: m.Created, Kind: kind}
 	dst := filepath.Join(s.Dir(), name.String())
 	for {
 		if _, err := os.Stat(dst); errors.Is(err, os.ErrNotExist) {
@@ -380,22 +368,25 @@ func (s *Service) Resolve(ref string) (Entry, error) {
 
 // RestoreOptions control what Restore touches.
 type RestoreOptions struct {
-	Char       string // only this character (Name, Realm/Name, Acct/Realm/Name)
-	Addon      string // only this addon's SavedVariables
-	KeepConfig bool   // leave the current Config.wtf in place
-	DryRun     bool
-	Force      bool // allow restoring a backup from another flavor
+	Char   string // only this character (Name, Realm/Name, Acct/Realm/Name)
+	Addon  string // only this addon's SavedVariables
+	NoConf bool   // keep this PC's own game config (see wtf.IsMachineConfig)
+	DryRun bool
+	Force  bool // allow restoring a backup from another flavor
 }
 
 // RestoreResult summarizes a restore.
 type RestoreResult struct {
-	Manifest      *Manifest
-	PreRestore    *Entry // safety snapshot taken first (nil if not needed)
-	Written       int
-	Removed       int
-	Ignored       []string // archive entries of other file types, never written
-	Scope         string
-	MissingAddons []addons.Addon // listed in the backup, not installed now
+	Manifest   *Manifest
+	PreRestore *Entry // safety snapshot taken first (nil if not needed)
+	Written    int
+	Removed    int
+	Ignored    []string // archive entries of other file types, never written
+	Scope      string
+	// Addons the backup expects that are missing, older than in the backup,
+	// or of a version that can't be compared (see addons.Check). Empty when
+	// the backup has no addon list or Interface/AddOns can't be read.
+	AddonChanges []addons.Change
 }
 
 // Restore applies a backup to WTF. A safety snapshot of the current WTF is
@@ -458,7 +449,7 @@ func (s *Service) Restore(e Entry, opt RestoreOptions) (*RestoreResult, error) {
 		if opt.Addon != "" && !wtf.IsAddonSV(rel, opt.Addon) {
 			return false
 		}
-		if opt.KeepConfig && rel == "Config.wtf" {
+		if opt.NoConf && wtf.IsMachineConfig(rel) {
 			return false
 		}
 		return true
@@ -478,8 +469,8 @@ func (s *Service) Restore(e Entry, opt RestoreOptions) (*RestoreResult, error) {
 		res.Scope = "character " + strings.TrimSuffix(charPrefix, "/")
 	default:
 		res.Scope = "entire WTF"
-		if opt.KeepConfig {
-			res.Scope += " (keeping current Config.wtf)"
+		if opt.NoConf {
+			res.Scope += " (keeping this PC's game config: Config.wtf, gamepad)"
 		}
 	}
 	if len(chosen) == 0 {
@@ -503,13 +494,19 @@ func (s *Service) Restore(e Entry, opt RestoreOptions) (*RestoreResult, error) {
 			want[strings.TrimPrefix(r, charPrefix)] = true
 		}
 		for _, c := range cur {
-			keptConfig := opt.KeepConfig && charPrefix == "" && c == "Config.wtf"
+			keptConfig := opt.NoConf && charPrefix == "" && wtf.IsMachineConfig(c)
 			if !want[c] && !keptConfig {
 				res.Removed++
 			}
 		}
 	}
 	res.Written = len(chosen)
+	// The addons this configuration expects, checked against what is
+	// installed. Done in the plan, so --dry-run shows it before anything
+	// changes. Interface/AddOns isn't touched by a restore.
+	if installed, err := addons.Scan(s.Inst.AddOnsDir()); err == nil {
+		res.AddonChanges, _ = addons.Check(m.Addons, installed)
+	}
 	if opt.DryRun {
 		return res, nil
 	}
@@ -533,29 +530,16 @@ func (s *Service) Restore(e Entry, opt RestoreOptions) (*RestoreResult, error) {
 		if err != nil {
 			return nil, err
 		}
-	} else if err := s.swapTree(e.Path, treeRoot, charPrefix, selected, opt.KeepConfig && charPrefix == ""); err != nil {
+	} else if err := s.swapTree(e.Path, treeRoot, charPrefix, selected, opt.NoConf && charPrefix == ""); err != nil {
 		return nil, err
 	}
 
-	// Which addons does the restored config expect that aren't installed?
-	installed, err := addons.Scan(s.Inst.AddOnsDir())
-	if err == nil {
-		have := map[string]bool{}
-		for _, a := range installed {
-			have[strings.ToLower(a.Folder)] = true
-		}
-		for _, a := range m.Addons {
-			if !have[strings.ToLower(a.Folder)] {
-				res.MissingAddons = append(res.MissingAddons, a)
-			}
-		}
-	}
 	return res, nil
 }
 
 // swapTree extracts the selected files into a staging dir next to treeRoot
 // and then swaps it in with renames, so the target is never half-written.
-func (s *Service) swapTree(src, treeRoot, charPrefix string, selected func(string) bool, keepConfig bool) (err error) {
+func (s *Service) swapTree(src, treeRoot, charPrefix string, selected func(string) bool, keepMachineConf bool) (err error) {
 	stamp := strconv.FormatInt(s.now().UnixNano(), 36)
 	parent := filepath.Dir(treeRoot)
 	if err := os.MkdirAll(parent, 0o755); err != nil {
@@ -584,11 +568,19 @@ func (s *Service) swapTree(src, treeRoot, charPrefix string, selected func(strin
 	if err != nil {
 		return fmt.Errorf("extract failed, WTF untouched: %w", err)
 	}
-	if keepConfig {
-		cur := filepath.Join(treeRoot, "Config.wtf")
-		if data, err := os.ReadFile(cur); err == nil {
-			if err := os.WriteFile(filepath.Join(stage, "Config.wtf"), data, 0o644); err != nil {
-				return err
+	if keepMachineConf {
+		// Keep this PC's own game config: copy the current files into the
+		// stage (the archive's copies were never extracted).
+		cur, err := os.ReadDir(treeRoot)
+		if err != nil && !errors.Is(err, os.ErrNotExist) {
+			return err
+		}
+		for _, d := range cur {
+			if !d.Type().IsRegular() || !wtf.IsMachineConfig(d.Name()) {
+				continue
+			}
+			if err := copyFile(filepath.Join(treeRoot, d.Name()), filepath.Join(stage, d.Name())); err != nil {
+				return fmt.Errorf("could not keep %s, WTF untouched: %w", d.Name(), err)
 			}
 		}
 	}

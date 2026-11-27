@@ -16,7 +16,7 @@ another PC.
 - Every restore takes a safety backup first, and `archivum restore undo`
   goes back.
 
-Status: **0.1.1**, local backup and restore. Sync between machines and addon
+Status: **0.2.0**, local backup and restore. Sync between machines and addon
 install/update through CurseForge are next (see the [roadmap](docs/roadmap.md)).
 
 ## Install
@@ -107,9 +107,9 @@ Add `--dry-run` to see what a restore would change without touching anything.
 | `archivum games` / `forget <name>` | List registered games / unregister one |
 | `archivum backup` | Snapshot WTF (`--note`, `--force`) |
 | `archivum list` / `show <ref>` | List backups / show one in detail |
-| `archivum restore <ref>` | Restore (`--char`, `--addon`, `--keep-config`, `--dry-run`, `--yes`) |
+| `archivum restore <ref>` | Restore (`--char`, `--addon`, `--no-conf`, `--dry-run`, `--yes`) |
 | `archivum prune` | Delete old backups (`--keep`, `--keep-auto`, `--dry-run`) |
-| `archivum status` | Paths, whether the game is running, last backup, addon changes |
+| `archivum status` | Paths, whether the game is running, last backup, missing or outdated addons |
 | `archivum addons` | Installed addons with version and CurseForge ID |
 | `archivum config` | Show or change the backup folder and retention |
 

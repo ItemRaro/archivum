@@ -145,6 +145,23 @@ func IsGameFile(rel string) bool {
 	return gameExts[strings.ToLower(path.Ext(rel))]
 }
 
+// IsMachineConfig reports whether rel (a slash path relative to WTF) holds
+// settings that belong to the PC rather than to the player: Config.wtf
+// (graphics, resolution, sound devices, CVars, plus the .old/.bak copies the
+// game keeps) and the gamepad files (GamePadConfig_*.json,
+// gamecontrollerdb.txt). They only exist at the WTF root. Restores skip
+// them with --no-conf; account and character config-cache.wtf files are
+// not included because Blizzard syncs those to the account.
+func IsMachineConfig(rel string) bool {
+	if strings.Contains(rel, "/") {
+		return false
+	}
+	n := strings.ToLower(rel)
+	return n == "config.wtf" || strings.HasPrefix(n, "config.wtf.") ||
+		(strings.HasPrefix(n, "gamepadconfig") && strings.HasSuffix(n, ".json")) ||
+		n == "gamecontrollerdb.txt"
+}
+
 // Resolve follows a symlinked WTF (or character) folder to its real
 // location, so walking and swapping act on the real folder and the link
 // itself is preserved. It returns dir unchanged when it can't be resolved

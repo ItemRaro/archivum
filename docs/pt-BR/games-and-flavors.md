@@ -75,8 +75,8 @@ WTF/Account/300954433#1/91/Lylleen-Cappin/     ← um personagem ("91" é a past
 - O nome da pasta da conta é definido pela Blizzard e é o mesmo em todos os
   PCs. É por ele que o archivum identifica seus backups entre máquinas.
 - O Battle.net não guarda sua BattleTag no disco, só o e-mail de login. Se
-  quiser os backups identificados por ela, passe `--battletag Nome#1234` no
-  `archivum add`.
+  quiser que ela fique registrada nos backups, passe `--battletag Nome#1234`
+  no `archivum add`.
 
 ## Detecção do jogo em execução
 

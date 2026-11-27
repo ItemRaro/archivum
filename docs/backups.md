@@ -38,23 +38,24 @@ archivum lists what it skipped.
 ## File name
 
 ```
-<flavor>_wtf_<YYYY-MM-DD>_<HHMMSS>Z_<account>[_auto-<reason>].tar.gz
+<flavor>_<YYYY-MM-DD>_<HHMMSS>Z[_auto-<reason>].tar.gz
 
-forever_wtf_2026-11-26_173012Z_300954433-1.tar.gz
-forever_wtf_2026-11-26_180501Z_300954433-1_auto-prerestore.tar.gz
-forever_wtf_2026-11-27_093000Z_Aerona-1234.tar.gz          (with --battletag Aerona#1234)
+forever_2026-11-26_173012Z.tar.gz
+forever_2026-11-26_180501Z_auto-prerestore.tar.gz
 ```
 
 - **Time in UTC** (the `Z`). Sorting the files by name also sorts them by
   date, and the order is the same on every machine and in every time zone.
   `archivum list` shows local time.
-- **Account**: your BattleTag if you set one, otherwise the WTF account
-  folder name(s) (`300954433#1` → `300954433-1`, several joined with `+`).
-  `#`, `_` and other awkward characters become `-`.
+- **Only the game flavor and the time.** The account, characters, game
+  build and your BattleTag are inside the backup (`archivum.json`, shown by
+  `archivum show`).
 - **No machine name.** A backup made on the ThinkPad and one made on the
   desktop have the same shape, which is what makes syncing between them
   possible later.
 - `_auto-prerestore` marks the safety backups that archivum takes by itself.
+- Backups made by archivum 0.1.x are named
+  `<flavor>_wtf_<time>_<account>.tar.gz`. They keep working everywhere.
 
 Backups live in `<backup-dir>/<flavor>/`, by default
 `~/.local/share/archivum/backups/forever/`.
@@ -105,8 +106,10 @@ CurseForge project ID (`## X-Curse-Project-ID`, when the author provides it).
 - The game ignores this folder.
 - Because the list is inside WTF, it travels with every backup and, later,
   with every sync. A configuration always says which addons it expects.
-- After a restore, archivum lists the addons the restored configuration
-  expects that aren't installed now.
+- Before a restore (and with `--dry-run`), and in `archivum status`,
+  archivum compares this list with what is installed and warns about addons
+  that are missing or older than when the backup was made. See
+  [restoring](restore.md#checking-addons).
 - The file is only rewritten when the set of addons changes. An untouched
   WTF stays byte-identical, so "nothing changed" detection keeps working.
 
@@ -116,7 +119,7 @@ CurseForge project ID (`## X-Curse-Project-ID`, when the author provides it).
 except `archivum/`). If it matches the newest backup, nothing is saved:
 
 ```
-Nothing changed since the last backup (forever_wtf_...). Use --force to save another copy.
+Nothing changed since the last backup (forever_2026-...). Use --force to save another copy.
 ```
 
 `archivum status` uses the same hash to tell you whether WTF has changed
@@ -138,7 +141,7 @@ Everything archivum writes is standard, so you never depend on it to read
 your data:
 
 ```sh
-tar tzf forever_wtf_2026-11-26_173012Z_300954433-1.tar.gz | head    # list
-tar xzf forever_wtf_...tar.gz -O archivum.json                       # metadata
-tar xzf forever_wtf_...tar.gz -C /tmp/inspect                        # extract
+tar tzf forever_2026-11-26_173012Z.tar.gz | head          # list
+tar xzf forever_2026-11-26_173012Z.tar.gz -O archivum.json # metadata
+tar xzf forever_2026-11-26_173012Z.tar.gz -C /tmp/inspect  # extract
 ```

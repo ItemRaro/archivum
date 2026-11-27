@@ -36,7 +36,7 @@ Usage:
   archivum list    [-g game]          backups, newest first (numbered)
   archivum show    [-g game] <ref>    details of one backup
   archivum restore [-g game] <ref> [--char Name] [--addon Name]
-                   [--keep-config] [--dry-run] [--yes]
+                   [--no-conf] [--dry-run] [--yes]
   archivum prune   [-g game] [--keep N] [--keep-auto N] [--dry-run]
 
   archivum status  [-g game]          paths, last backup, addon drift
@@ -180,7 +180,7 @@ func (a *app) add(args []string) error {
 	fs := flag.NewFlagSet("add", flag.ContinueOnError)
 	name := fs.String("name", "", "local name for this game (default: flavor)")
 	flavor := fs.String("flavor", "", "override detected flavor")
-	tag := fs.String("battletag", "", "BattleTag used to label backups, e.g. Name#1234")
+	tag := fs.String("battletag", "", "BattleTag shown in `archivum games` and stored in backups, e.g. Name#1234")
 	pos, err := parse(fs, args)
 	if err != nil {
 		return err
@@ -377,7 +377,8 @@ func (a *app) restore(args []string) error {
 	game := fs.String("g", "", "game name")
 	char := fs.String("char", "", "restore only this character (Name or Realm/Name)")
 	addon := fs.String("addon", "", "restore only this addon's SavedVariables")
-	keepCfg := fs.Bool("keep-config", false, "keep the current Config.wtf (graphics, CVars)")
+	noConf := fs.Bool("no-conf", false, "keep this PC's game config (Config.wtf: graphics, sound; gamepad files)")
+	fs.BoolVar(noConf, "keep-config", false, "old name of --no-conf")
 	dry := fs.Bool("dry-run", false, "show what would change, change nothing")
 	yes := fs.Bool("yes", false, "do not ask for confirmation")
 	force := fs.Bool("force", false, "allow restoring a backup made for another flavor")
@@ -386,7 +387,7 @@ func (a *app) restore(args []string) error {
 		return err
 	}
 	if len(pos) != 1 {
-		return errors.New("usage: archivum restore <latest|undo|N|file> [--char Name] [--addon Name] [--keep-config] [--dry-run]")
+		return errors.New("usage: archivum restore <latest|undo|N|file> [--char Name] [--addon Name] [--no-conf] [--dry-run]")
 	}
 	s, err := a.service(*game)
 	if err != nil {
@@ -396,7 +397,7 @@ func (a *app) restore(args []string) error {
 	if err != nil {
 		return err
 	}
-	opt := backup.RestoreOptions{Char: *char, Addon: *addon, KeepConfig: *keepCfg, DryRun: true, Force: *force}
+	opt := backup.RestoreOptions{Char: *char, Addon: *addon, NoConf: *noConf, DryRun: true, Force: *force}
 	plan, err := s.Restore(e, opt)
 	if err != nil {
 		return err
@@ -415,6 +416,10 @@ func (a *app) restore(args []string) error {
 	if len(plan.Ignored) > 0 {
 		a.printf("Skipped: %d file(s) in the backup that aren't WoW config files (never restored):\n", len(plan.Ignored))
 		a.printList(plan.Ignored, 10)
+	}
+	if len(plan.AddonChanges) > 0 {
+		a.println("\nAddons this configuration expects, compared with Interface/AddOns:")
+		a.printAddonChanges(plan.AddonChanges)
 	}
 	if *dry {
 		a.println("Dry run: nothing changed.")
@@ -440,17 +445,61 @@ func (a *app) restore(args []string) error {
 	if res.PreRestore != nil {
 		a.printf("Previous state saved as %s\n  to go back: archivum restore undo\n", filepath.Base(res.PreRestore.Path))
 	}
-	if len(res.MissingAddons) > 0 {
-		a.printf("\nThis configuration expects %d addon(s) that are not installed:\n", len(res.MissingAddons))
-		for _, ad := range res.MissingAddons {
-			id := ""
-			if ad.CurseID != 0 {
-				id = fmt.Sprintf("  (CurseForge %d)", ad.CurseID)
-			}
-			a.printf("  %s %s%s\n", ad.Folder, ad.Version, id)
-		}
+	if n := len(res.AddonChanges); n > 0 {
+		a.printf("\nReminder: %d addon(s) above are missing or need an update; the restored settings for them only apply once they're installed.\n", n)
 	}
 	return nil
+}
+
+// printAddonChanges lists the result of addons.Check. Addons made of many
+// folders (DBM, ElvUI) share a CurseForge ID and version, so each such
+// group is printed once with its folder count.
+func (a *app) printAddonChanges(changes []addons.Change) {
+	type key struct {
+		status            addons.Status
+		curse             int
+		expected, current string
+	}
+	label := map[addons.Status]string{addons.Missing: "missing", addons.Outdated: "update", addons.Differs: "differs"}
+	seen := map[key]int{}
+	var order []key
+	first := map[key]addons.Change{}
+	for _, c := range changes {
+		cur := ""
+		if c.Installed != nil {
+			cur = c.Installed.Version
+		}
+		k := key{c.Status, c.Expected.CurseID, c.Expected.Version, cur}
+		if c.Expected.CurseID == 0 {
+			k.expected += "\x00" + c.Expected.Folder // never group addons without an ID
+		}
+		if seen[k] == 0 {
+			order = append(order, k)
+			first[k] = c
+		}
+		seen[k]++
+	}
+	for _, k := range order {
+		c := first[k]
+		name := c.Expected.Folder
+		if c.Expected.Title != "" && !strings.EqualFold(c.Expected.Title, c.Expected.Folder) {
+			name += " (" + c.Expected.Title + ")"
+		}
+		if n := seen[k]; n > 1 {
+			name += fmt.Sprintf(" +%d more folder(s)", n-1)
+		}
+		detail := ""
+		switch c.Status {
+		case addons.Missing:
+			detail = "not installed; backup had " + dash(c.Expected.Version)
+		default:
+			detail = fmt.Sprintf("installed %s, backup had %s", dash(c.Installed.Version), dash(c.Expected.Version))
+		}
+		if c.Expected.CurseID != 0 {
+			detail += fmt.Sprintf(" (CurseForge %d)", c.Expected.CurseID)
+		}
+		a.printf("  %-8s %s: %s\n", label[c.Status], name, detail)
+	}
 }
 
 func (a *app) confirm(prompt string) bool {
@@ -547,48 +596,27 @@ func (a *app) status(args []string) error {
 		a.printf("Last backup: %s (%s ago%s)\n", last.Name.Time.Local().Format("2006-01-02 15:04"), age, changed)
 	}
 
-	// Addon drift: compare WTF/archivum/addons.json (what this config was
-	// last saved with) to what's installed now.
+	// Addon drift: the addons the last backup expects vs what's installed.
 	installed, err := addons.Scan(in.AddOnsDir())
 	if err != nil {
 		return err
 	}
 	a.printf("Addons:   %d installed\n", len(installed))
-	if entries != nil && last != nil {
+	if last != nil {
 		if m, err := backup.ReadManifest(last.Path); err == nil {
-			missing, extra := diffAddons(m.Addons, installed)
-			if len(missing)+len(extra) > 0 {
-				a.printf("  since last backup: %d removed, %d added\n", len(missing), len(extra))
-				for _, x := range missing {
-					a.printf("    - %s\n", x)
-				}
+			changes, extra := addons.Check(m.Addons, installed)
+			if len(changes)+len(extra) > 0 {
+				a.printf("  compared with the last backup: %d missing or to update, %d new\n", len(changes), len(extra))
+				a.printAddonChanges(changes)
 				for _, x := range extra {
-					a.printf("    + %s\n", x)
+					a.printf("  %-8s %s %s\n", "new", x.Folder, x.Version)
 				}
+			} else {
+				a.println("  same addons and versions as the last backup")
 			}
 		}
 	}
 	return nil
-}
-
-func diffAddons(before, now []addons.Addon) (missing, extra []string) {
-	b := map[string]bool{}
-	for _, x := range before {
-		b[strings.ToLower(x.Folder)] = true
-	}
-	n := map[string]bool{}
-	for _, x := range now {
-		n[strings.ToLower(x.Folder)] = true
-		if !b[strings.ToLower(x.Folder)] {
-			extra = append(extra, x.Folder)
-		}
-	}
-	for _, x := range before {
-		if !n[strings.ToLower(x.Folder)] {
-			missing = append(missing, x.Folder)
-		}
-	}
-	return
 }
 
 func (a *app) addons(args []string) error {

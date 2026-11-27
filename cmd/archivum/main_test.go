@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"testing"
 
@@ -28,7 +29,7 @@ func TestEndToEnd(t *testing.T) {
 	if out := cli(t, "add", exe, "--battletag", "Aerona#1234"); !strings.Contains(out, "flavor:  forever") {
 		t.Fatal(out)
 	}
-	if out := cli(t, "backup", "--note", "baseline"); !strings.Contains(out, "forever_wtf_") || !strings.Contains(out, "_Aerona-1234.tar.gz") {
+	if out := cli(t, "backup", "--note", "baseline"); !regexp.MustCompile(`/forever_\d{4}-\d{2}-\d{2}_\d{6}Z\.tar\.gz\n`).MatchString(out) {
 		t.Fatal(out)
 	}
 	if out := cli(t, "backup"); !strings.Contains(out, "Nothing changed") {

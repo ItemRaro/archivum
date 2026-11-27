@@ -73,7 +73,7 @@ WTF/Account/300954433#1/91/Lylleen-Cappin/     ← one character ("91" is the re
 - The account folder name is assigned by Blizzard and is the same on every
   PC. archivum uses it to identify your backups across machines.
 - Battle.net doesn't store your BattleTag on disk, only the login email. If
-  you want backups labeled with it, pass `--battletag Name#1234` to
+  you want it recorded in your backups, pass `--battletag Name#1234` to
   `archivum add`.
 
 ## Detecting a running game

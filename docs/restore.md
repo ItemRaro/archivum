@@ -3,7 +3,7 @@
 > 🇧🇷 [Versão em português](pt-BR/restore.md)
 
 ```sh
-archivum restore <ref> [--char Name] [--addon Name] [--keep-config] [--dry-run] [--yes]
+archivum restore <ref> [--char Name] [--addon Name] [--no-conf] [--dry-run] [--yes]
 ```
 
 `<ref>` is `latest`, `undo`, a number from `archivum list`, or a file name or
@@ -14,7 +14,7 @@ path. See [usage](usage.md#picking-a-backup-ref).
 1. **Plan.** archivum reads the backup, works out the scope and prints what
    it will do:
    ```
-   Backup:  forever_wtf_2026-11-26_150124Z_300954433-1.tar.gz
+   Backup:  forever_2026-11-26_150124Z.tar.gz
             2026-11-26 12:01, build 1.60.1.71139, manual, "real data test"
    Scope:   entire WTF
    Changes: 334 file(s) written, 1 file(s) not in the backup will be removed
@@ -28,9 +28,8 @@ path. See [usage](usage.md#picking-a-backup-ref).
 4. **Safety backup.** The current WTF is saved as an
    `..._auto-prerestore.tar.gz` backup. If that fails, nothing is restored.
 5. **Restore.** See the scopes below.
-6. **Report.** archivum prints what was restored, the name of the safety
-   backup, and any addons the restored configuration expects that aren't
-   installed.
+6. **Report.** archivum prints what was restored and the name of the safety
+   backup.
 
 Changed your mind? `archivum restore undo` puts back the state from step 4.
 An undo is a restore like any other, so it takes its own safety backup, and
@@ -41,7 +40,7 @@ running `undo` again swaps back.
 | Command | What changes |
 | --- | --- |
 | `restore latest` | The whole WTF folder. Config files that aren't in the backup are removed; files of other types stay (see [file types](backups.md#file-types)). |
-| `restore latest --keep-config` | The same, but your current `Config.wtf` stays. |
+| `restore latest --no-conf` | The same, but this PC keeps its own game config: `Config.wtf` (graphics, resolution, sound) and the gamepad files. See [below](#keeping-this-pcs-game-config). |
 | `restore latest --char Lylleen-Cappin` | Only that character's folder, replaced as a whole. |
 | `restore latest --addon WeakAuras` | Only `WeakAuras.lua` / `.lua.bak` in every `SavedVariables` folder (account and all characters). Everything else is untouched. |
 | `restore latest --addon WeakAuras --char Lylleen-Cappin` | Only that addon's file for that character. |
@@ -50,6 +49,48 @@ running `undo` again swaps back.
 `Realm/Name` (`91/Lylleen-Cappin`) or `Account/Realm/Name`. Matching ignores
 case. If the name exists on two realms, archivum asks you to be more
 specific.
+
+## Keeping this PC's game config
+
+Some files in WTF belong to the PC, not to you. `--no-conf` leaves this PC's
+copies in place and doesn't restore the backup's:
+
+| File | Holds |
+| --- | --- |
+| `Config.wtf` (and the game's `Config.wtf.*` copies) | Graphics, resolution, window mode, sound devices, client CVars |
+| `GamePadConfig_*.json`, `gamecontrollerdb.txt` | Gamepad and controller setup |
+
+Everything else is restored as usual: addon settings, keybinds, macros,
+edit mode layouts, chat settings, and the `config-cache.wtf` files of the
+account and characters (Blizzard syncs those to your account, so they
+aren't tied to the PC). `--keep-config`, the name used in 0.1.x, still
+works.
+
+## Checking addons
+
+Every backup records which addons were installed and their versions (see
+[backups](backups.md#the-addon-list-inside-wtf)). When you restore, archivum compares
+that list with `Interface/AddOns` and shows the result in the plan, before
+you confirm (so `--dry-run` shows it too):
+
+```
+Addons this configuration expects, compared with Interface/AddOns:
+  missing  Auctionator: not installed; backup had 354 (CurseForge 21500)
+  update   Baganator: installed 860, backup had 869
+  differs  Plater: installed release, backup had beta
+```
+
+- **missing**: the backup's settings for it are restored, but they only take
+  effect once the addon is installed.
+- **update**: the installed version is older than the one the backup was made
+  with. Settings saved by a newer version may not load in an older one.
+- **differs**: the versions can't be ordered (e.g. `beta` and `release`).
+- Addons that are newer than in the backup, or that the backup didn't have,
+  are fine and not listed. Addons made of many folders (DBM, ElvUI) are
+  listed once.
+
+`archivum status` runs the same check against the last backup, and also lists
+addons installed since then.
 
 ## Why the folder is never half-written
 
@@ -102,16 +143,17 @@ Until sync arrives (see the [roadmap](roadmap.md)), copy a backup by hand:
 ```sh
 # on PC A
 archivum backup --note "to the laptop"
-# copy ~/.local/share/archivum/backups/forever/forever_wtf_...tar.gz to PC B, then on PC B:
-archivum restore ~/Downloads/forever_wtf_2026-11-26_173012Z_300954433-1.tar.gz --keep-config
+# copy ~/.local/share/archivum/backups/forever/forever_2026-...tar.gz to PC B, then on PC B:
+archivum restore ~/Downloads/forever_2026-11-26_173012Z.tar.gz --no-conf
 ```
 
-- `--keep-config` keeps PC B's own graphics and resolution settings, which
-  usually differ between a desktop and a laptop.
+- `--no-conf` keeps PC B's own graphics, resolution, sound and gamepad
+  settings, which usually differ between a desktop and a laptop.
 - The account folder in WTF is the same on every PC, so characters and
   account data land in the right place even when the game is installed in a
   different path.
-- If PC B lacks some addons, archivum lists them after the restore.
+- If PC B lacks some addons, or has older versions, archivum lists them
+  before you confirm.
 
 ## Restoring a different flavor
 

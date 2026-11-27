@@ -18,7 +18,7 @@ registrado, o `-g <jogo>` pode ser omitido em todos os comandos.
 | `latest` | O backup **manual** mais novo |
 | `undo` | O backup automático de pré-restauração mais novo, ou seja, o estado logo antes da sua última restauração |
 | `1`, `2`, … | O número mostrado por `archivum list` (1 = o mais novo, de qualquer tipo) |
-| nome de arquivo | Um arquivo da pasta de backups, ex.: `forever_wtf_2026-11-26_173012Z_300954433-1.tar.gz` |
+| nome de arquivo | Um arquivo da pasta de backups, ex.: `forever_2026-11-26_173012Z.tar.gz` |
 | caminho | Qualquer backup do archivum em qualquer lugar do disco, ex.: um copiado de outro PC |
 
 ## Jogos
@@ -30,7 +30,7 @@ Registra um jogo. Veja em [jogos e versões](games-and-flavors.md) como o exe
 
 | Opção | Significado |
 | --- | --- |
-| `--battletag Nome#1234` | Identifica os backups pela sua BattleTag em vez do número da conta. Use o mesmo valor em todos os PCs. |
+| `--battletag Nome#1234` | Sua BattleTag, mostrada no `archivum games` e guardada em todo backup. |
 | `--name N` | Nome local do jogo (padrão: a versão, ex.: `forever`) |
 | `--flavor F` | Substitui a versão detectada |
 
@@ -102,7 +102,7 @@ de segurança.
 | --- | --- |
 | `--char Nome` | Só este personagem. Aceita `Nome-Reino` como mostrado por `show`, `Reino/Nome` ou `Conta/Reino/Nome` |
 | `--addon Nome` | Só as SavedVariables deste addon (`Nome.lua` e `Nome.lua.bak`) |
-| `--keep-config` | Mantém o `Config.wtf` atual (gráficos, resolução, som) |
+| `--no-conf` | Mantém a configuração do jogo deste PC: o `Config.wtf` (gráficos, resolução, som) e os arquivos de controle. `--keep-config` é o nome antigo. |
 | `--dry-run` | Mostra o que mudaria e para |
 | `--yes` | Não pede confirmação (obrigatório quando não roda num terminal) |
 | `--force` | Permite restaurar um backup feito para outra versão do jogo |
@@ -119,8 +119,9 @@ Para um jogo, mostra:
 - se o jogo está aberto agora;
 - as contas e o número de personagens;
 - quando foi o último backup manual e se a WTF mudou desde então;
-- quantos addons estão instalados, e quais foram adicionados ou removidos
-  desde o último backup.
+- quantos addons estão instalados; quais addons o último backup espera que
+  faltam ou estão mais antigos agora; e quais foram instalados desde então.
+  Veja [verificando os addons](restore.md#verificando-os-addons).
 
 ### `archivum addons`
 

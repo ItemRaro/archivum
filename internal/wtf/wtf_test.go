@@ -61,3 +61,16 @@ func TestIsGameFile(t *testing.T) {
 		}
 	}
 }
+
+func TestIsMachineConfig(t *testing.T) {
+	for _, yes := range []string{"Config.wtf", "config.wtf", "Config.wtf.old", "GamePadConfig_Default.json", "gamecontrollerdb.txt"} {
+		if !IsMachineConfig(yes) {
+			t.Errorf("%q not machine config", yes)
+		}
+	}
+	for _, no := range []string{"Account/A/config-cache.wtf", "Account/A/Config.wtf", "config-cache.wtf", "SavedVariables/Blizzard_Console.lua", "Config.wtfx"} {
+		if IsMachineConfig(no) {
+			t.Errorf("%q is machine config", no)
+		}
+	}
+}
