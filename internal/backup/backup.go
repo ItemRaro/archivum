@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"os"
 	"path"
 	"path/filepath"
@@ -48,6 +49,7 @@ type Manifest struct {
 	Addons      []addons.Addon `json:"addons"`
 	WTFHash     string         `json:"wtf_hash"`
 	Files       int            `json:"files"`
+	Ignored     []string       `json:"ignored,omitempty"` // files of other types left out (see wtf.IsGameFile)
 	Machine     string         `json:"machine,omitempty"` // informational only
 }
 
@@ -191,7 +193,7 @@ func (e ErrUnchanged) Error() string {
 // Create snapshots WTF. Unless force is set, it refuses (ErrUnchanged) when
 // the newest backup already holds identical content.
 func (s *Service) Create(kind, note string, force bool) (Entry, *Manifest, error) {
-	wtfDir := s.Inst.WTFDir()
+	wtfDir := wtf.Resolve(s.Inst.WTFDir())
 	if st, err := os.Stat(wtfDir); err != nil || !st.IsDir() {
 		return Entry{}, nil, fmt.Errorf("no WTF folder at %s (has the game been started at least once?)", wtfDir)
 	}
@@ -229,7 +231,7 @@ func (s *Service) Create(kind, note string, force bool) (Entry, *Manifest, error
 	for _, c := range chars {
 		m.Characters = append(m.Characters, c.Account+"/"+c.ID())
 	}
-	m.Files, err = countFiles(wtfDir)
+	m.Files, m.Ignored, err = countFiles(wtfDir)
 	if err != nil {
 		return Entry{}, nil, err
 	}
@@ -248,11 +250,14 @@ func (s *Service) Create(kind, note string, force bool) (Entry, *Manifest, error
 	if err != nil {
 		return Entry{}, nil, err
 	}
-	if err := archive.Create(dst, data, wtfDir, "WTF", nil); err != nil {
+	if err := archive.Create(dst, data, wtfDir, "WTF", skipNonGame); err != nil {
 		return Entry{}, nil, err
 	}
 	return Entry{Path: dst, Name: name}, m, nil
 }
+
+// skipNonGame keeps files archivum doesn't manage out of archives.
+func skipNonGame(rel string, isDir bool) bool { return !isDir && !wtf.IsGameFile(rel) }
 
 // currentVersion re-reads .build.info so snapshots record the build that
 // actually wrote the files, not the one seen at registration.
@@ -271,15 +276,26 @@ func nonNil(s []string) []string {
 	return s
 }
 
-func countFiles(dir string) (int, error) {
-	n := 0
-	err := filepath.WalkDir(dir, func(_ string, d os.DirEntry, err error) error {
-		if err == nil && d.Type().IsRegular() {
-			n++
+// countFiles counts the game files under dir and lists the regular files of
+// other types, which backups leave out.
+func countFiles(dir string) (n int, ignored []string, err error) {
+	err = filepath.WalkDir(dir, func(p string, d os.DirEntry, err error) error {
+		if err != nil || !d.Type().IsRegular() {
+			return err
 		}
-		return err
+		rel, rerr := filepath.Rel(dir, p)
+		if rerr != nil {
+			return rerr
+		}
+		rel = filepath.ToSlash(rel)
+		if wtf.IsGameFile(rel) {
+			n++
+		} else {
+			ignored = append(ignored, rel)
+		}
+		return nil
 	})
-	return n, err
+	return n, ignored, err
 }
 
 // ReadManifest reads and decodes archivum.json from a backup.
@@ -377,6 +393,7 @@ type RestoreResult struct {
 	PreRestore    *Entry // safety snapshot taken first (nil if not needed)
 	Written       int
 	Removed       int
+	Ignored       []string // archive entries of other file types, never written
 	Scope         string
 	MissingAddons []addons.Addon // listed in the backup, not installed now
 }
@@ -396,12 +413,18 @@ func (s *Service) Restore(e Entry, opt RestoreOptions) (*RestoreResult, error) {
 		return nil, err
 	}
 	var rels []string
+	res := &RestoreResult{Manifest: m}
 	for _, f := range files {
-		if rel, ok := strings.CutPrefix(f.Name, "WTF/"); ok {
+		rel, ok := strings.CutPrefix(f.Name, "WTF/")
+		switch {
+		case !ok:
+			res.Ignored = append(res.Ignored, f.Name)
+		case wtf.IsGameFile(rel):
 			rels = append(rels, rel)
+		default:
+			res.Ignored = append(res.Ignored, rel)
 		}
 	}
-	res := &RestoreResult{Manifest: m}
 
 	// Work out the scope.
 	var charPrefix string
@@ -426,6 +449,9 @@ func (s *Service) Restore(e Entry, opt RestoreOptions) (*RestoreResult, error) {
 		}
 	}
 	selected := func(rel string) bool {
+		if !wtf.IsGameFile(rel) {
+			return false
+		}
 		if charPrefix != "" && !strings.HasPrefix(rel, charPrefix) {
 			return false
 		}
@@ -461,11 +487,11 @@ func (s *Service) Restore(e Entry, opt RestoreOptions) (*RestoreResult, error) {
 	}
 
 	// Replace a whole tree (full WTF or one character dir) or just files?
-	wtfDir := s.Inst.WTFDir()
+	wtfDir := wtf.Resolve(s.Inst.WTFDir())
 	replaceTree := opt.Addon == ""
 	treeRoot := wtfDir
 	if charPrefix != "" {
-		treeRoot = filepath.Join(wtfDir, filepath.FromSlash(strings.TrimSuffix(charPrefix, "/")))
+		treeRoot = wtf.Resolve(filepath.Join(wtfDir, filepath.FromSlash(strings.TrimSuffix(charPrefix, "/"))))
 	}
 	if replaceTree {
 		cur, err := listTree(treeRoot)
@@ -566,6 +592,11 @@ func (s *Service) swapTree(src, treeRoot, charPrefix string, selected func(strin
 			}
 		}
 	}
+	// Done after extraction, so nothing from the archive is ever written
+	// through a carried-over link.
+	if err := carryOver(treeRoot, stage); err != nil {
+		return fmt.Errorf("could not keep unmanaged files, WTF untouched: %w", err)
+	}
 	hadOld := false
 	if _, err := os.Stat(treeRoot); err == nil {
 		if err := os.Rename(treeRoot, old); err != nil {
@@ -587,6 +618,68 @@ func (s *Service) swapTree(src, treeRoot, charPrefix string, selected func(strin
 	return nil
 }
 
+// carryOver copies what archivum doesn't manage from the current tree into
+// the staging folder, so replacing a folder never deletes it: files of
+// other types (see wtf.IsGameFile) and symlinks the user made. Entries the
+// backup already provides win.
+func carryOver(treeRoot, stage string) error {
+	err := filepath.WalkDir(treeRoot, func(p string, d os.DirEntry, err error) error {
+		if errors.Is(err, os.ErrNotExist) && p == treeRoot {
+			return filepath.SkipAll
+		}
+		if err != nil || p == treeRoot || d.IsDir() {
+			return err
+		}
+		rel, err := filepath.Rel(treeRoot, p)
+		if err != nil {
+			return err
+		}
+		symlink := d.Type()&os.ModeSymlink != 0
+		if !symlink && (!d.Type().IsRegular() || wtf.IsGameFile(filepath.ToSlash(rel))) {
+			return nil
+		}
+		dst := filepath.Join(stage, rel)
+		if _, err := os.Lstat(dst); err == nil {
+			return nil
+		}
+		if err := os.MkdirAll(filepath.Dir(dst), 0o755); err != nil {
+			return err
+		}
+		if symlink {
+			target, err := os.Readlink(p)
+			if err != nil {
+				return err
+			}
+			return os.Symlink(target, dst)
+		}
+		return copyFile(p, dst)
+	})
+	return err
+}
+
+func copyFile(src, dst string) (err error) {
+	in, err := os.Open(src)
+	if err != nil {
+		return err
+	}
+	defer func() { err = errors.Join(err, in.Close()) }()
+	st, err := in.Stat()
+	if err != nil {
+		return err
+	}
+	out, err := os.OpenFile(dst, os.O_WRONLY|os.O_CREATE|os.O_EXCL, st.Mode().Perm())
+	if err != nil {
+		return err
+	}
+	_, err = io.Copy(out, in)
+	err = errors.Join(err, out.Close())
+	if err == nil {
+		_ = os.Chtimes(dst, st.ModTime(), st.ModTime())
+	}
+	return err
+}
+
+// listTree lists the game files under root (what a restore replaces).
 func listTree(root string) ([]string, error) {
 	var out []string
 	err := filepath.WalkDir(root, func(p string, d os.DirEntry, err error) error {
@@ -598,7 +691,9 @@ func listTree(root string) ([]string, error) {
 		}
 		if d.Type().IsRegular() {
 			rel, _ := filepath.Rel(root, p)
-			out = append(out, filepath.ToSlash(rel))
+			if rel = filepath.ToSlash(rel); wtf.IsGameFile(rel) {
+				out = append(out, rel)
+			}
 		}
 		return nil
 	})

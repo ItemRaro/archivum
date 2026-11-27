@@ -47,3 +47,17 @@ func TestCharactersFromPaths(t *testing.T) {
 		t.Error("partial name must not match")
 	}
 }
+
+func TestIsGameFile(t *testing.T) {
+	for _, ok := range []string{"Config.wtf", "Account/A/SavedVariables/X.lua", "Account/A/SavedVariables/X.lua.bak",
+		"Account/A/macros-cache.txt", "Account/A/cache.md5", "Config.wtf.old", "archivum/addons.json", "X.LUA"} {
+		if !IsGameFile(ok) {
+			t.Errorf("%q rejected", ok)
+		}
+	}
+	for _, bad := range []string{"run.sh", "payload.exe", "x.dll", "notes.md", "noext", "Account/A/x.lua.exe"} {
+		if IsGameFile(bad) {
+			t.Errorf("%q accepted", bad)
+		}
+	}
+}

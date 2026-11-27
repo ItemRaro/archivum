@@ -40,7 +40,7 @@ running `undo` again swaps back.
 
 | Command | What changes |
 | --- | --- |
-| `restore latest` | The whole WTF folder. Files that aren't in the backup are removed. |
+| `restore latest` | The whole WTF folder. Config files that aren't in the backup are removed; files of other types stay (see [file types](backups.md#file-types)). |
 | `restore latest --keep-config` | The same, but your current `Config.wtf` stays. |
 | `restore latest --char Lylleen-Cappin` | Only that character's folder, replaced as a whole. |
 | `restore latest --addon WeakAuras` | Only `WeakAuras.lua` / `.lua.bak` in every `SavedVariables` folder (account and all characters). Everything else is untouched. |
@@ -67,9 +67,33 @@ WTF is untouched. If the second rename fails, the old folder is put back.
 Per-addon restores replace each file atomically (write to a temp file, then
 rename).
 
-The archive itself is checked as well. Entries with absolute paths, drive
-letters or `..` are rejected, and links and device files are never created.
-A malicious or damaged archive can't write outside WTF.
+Files archivum doesn't manage, and symlinks you created inside WTF, are
+copied into the staging folder too, so replacing the folder never deletes
+them. If `WTF` itself is a symlink, the real folder is replaced and the
+link stays.
+
+## Untrusted archives
+
+Every archive is treated as untrusted, because with sync it may come from
+another machine or a server. Before the first file is written, the whole
+archive is checked:
+
+- Paths: absolute paths, drive letters, `..`, `:` and control characters
+  are rejected.
+- Size: at most 512 MB per file, 4 GB in total and 200,000 entries, so a
+  damaged or hostile archive (a "zip bomb") can't fill the disk.
+- Any problem stops the restore with WTF untouched.
+
+While writing:
+
+- Only WoW config file types are written (see
+  [file types](backups.md#file-types)). Anything else is skipped and listed.
+- Links and device files are never created.
+- Permissions from the archive are ignored: files are written as `0644` and
+  folders as `0755`, so nothing executable or setuid can be planted.
+
+A malicious or damaged archive can't write outside WTF or drop anything but
+config files into it.
 
 ## Moving your configuration to another PC
 

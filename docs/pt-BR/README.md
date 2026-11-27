@@ -17,7 +17,7 @@ quando você troca de PC.
 - Toda restauração faz um backup de segurança antes, e
   `archivum restore undo` desfaz.
 
-Status: **0.1.0**, backup e restauração locais. A sincronização entre
+Status: **0.1.1**, backup e restauração locais. A sincronização entre
 máquinas e a instalação/atualização de addons via CurseForge vêm a seguir (veja
 o [roadmap](roadmap.md)).
 

@@ -4,7 +4,8 @@
 
 ## What is backed up
 
-The whole `WTF` folder of one flavor, exactly as it is on disk:
+The `WTF` folder of one flavor, as it is on disk. Only WoW config file
+types are included (see [file types](#file-types)):
 
 | Path in WTF | Contents |
 | --- | --- |
@@ -18,6 +19,21 @@ The whole `WTF` folder of one flavor, exactly as it is on disk:
 The addons themselves (`Interface/AddOns`, often around 1 GB) are **not**
 backed up. They can always be downloaded again, while WTF (usually under
 10 MB) is what you can't get back.
+
+### File types
+
+archivum only backs up and restores the file types WoW keeps in WTF:
+`.lua` and `.bak` (SavedVariables), `.txt`, `.wtf` and `.md5` (Blizzard's
+caches, keybinds, macros, layouts), `.old` (the game's rotated copies) and
+`.json` (archivum's own `addons.json`). Matching ignores case.
+
+Anything else in WTF (your own notes, files from other tools) is left out
+of the backup, listed by `archivum backup` and `archivum show`, and left
+where it is when you restore. A restore never deletes it.
+
+The same rule protects you from archives you didn't make yourself: a backup
+that carries a script or an executable restores only the config files, and
+archivum lists what it skipped.
 
 ## File name
 
@@ -50,7 +66,7 @@ A standard gzip-compressed tar archive. It opens in Ark, File Roller,
 
 ```
 archivum.json   ← metadata, always the first entry
-WTF/            ← the folder, with original timestamps and permissions
+WTF/            ← the folder, with original timestamps
 ```
 
 Gzip was chosen over zstd/xz on purpose. WTF is text and compresses about 8:1

@@ -4,7 +4,8 @@
 
 ## O que entra no backup
 
-A pasta `WTF` inteira de uma versão do jogo, exatamente como está no disco:
+A pasta `WTF` de uma versão do jogo, como está no disco. Só entram os tipos
+de arquivo de configuração do WoW (veja [tipos de arquivo](#tipos-de-arquivo)):
 
 | Caminho na WTF | Conteúdo |
 | --- | --- |
@@ -18,6 +19,23 @@ A pasta `WTF` inteira de uma versão do jogo, exatamente como está no disco:
 Os addons em si (`Interface/AddOns`, muitas vezes por volta de 1 GB) **não**
 entram. Eles sempre podem ser baixados de novo, enquanto a WTF (normalmente
 menos de 10 MB) é o que não tem como recuperar.
+
+### Tipos de arquivo
+
+O archivum só faz backup e restaura os tipos de arquivo que o WoW guarda na
+WTF: `.lua` e `.bak` (SavedVariables), `.txt`, `.wtf` e `.md5` (caches,
+atalhos, macros e layouts da Blizzard), `.old` (as cópias que o próprio jogo
+rotaciona) e `.json` (o `addons.json` do archivum). Maiúsculas e minúsculas
+não importam.
+
+Qualquer outra coisa na WTF (suas anotações, arquivos de outras ferramentas)
+fica fora do backup, aparece listada no `archivum backup` e no
+`archivum show`, e fica onde está quando você restaura. A restauração nunca
+apaga esses arquivos.
+
+A mesma regra protege você de backups que não foram feitos por você: um
+backup que traz um script ou um executável só restaura os arquivos de
+configuração, e o archivum lista o que pulou.
 
 ## Nome do arquivo
 
@@ -50,7 +68,7 @@ Explorer do Windows ou com `tar xzf`:
 
 ```
 archivum.json   ← metadados, sempre a primeira entrada
-WTF/            ← a pasta, com datas e permissões originais
+WTF/            ← a pasta, com as datas originais
 ```
 
 Gzip foi escolhido em vez de zstd/xz de propósito. A WTF é texto e compacta

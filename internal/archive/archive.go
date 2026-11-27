@@ -23,10 +23,59 @@ import (
 // ManifestName is the metadata entry at the root of every archive.
 const ManifestName = "archivum.json"
 
+// Limits applied to every archive that is read. A real WTF is around 10 MB
+// in a few hundred files; heavy Retail setups reach a few hundred MB. The
+// limits are far above that, but they stop a damaged or hostile archive
+// (a "zip bomb") from filling the disk or exhausting memory. Variables only
+// so tests can lower them.
+var (
+	maxFileSize     int64 = 512 << 20 // one file, unpacked
+	maxTotalSize    int64 = 4 << 30   // all files together, unpacked
+	maxEntries            = 200_000   // files + folders
+	maxManifestSize int64 = 1 << 20
+)
+
+// Files are always written as 0644 and folders as 0755, whatever the
+// archive says: permissions from an archive (setuid, executable bits,
+// world-writable) are never trusted.
+const (
+	fileMode = 0o644
+	dirMode  = 0o755
+)
+
+// limiter enforces the limits above while an archive is read.
+type limiter struct {
+	entries int
+	total   int64
+}
+
+func (l *limiter) check(hdr *tar.Header) error {
+	l.entries++
+	if l.entries > maxEntries {
+		return fmt.Errorf("archive has more than %d entries; refusing to read it", maxEntries)
+	}
+	if hdr.Typeflag != tar.TypeReg {
+		return nil
+	}
+	if hdr.Size < 0 || hdr.Size > maxFileSize {
+		return fmt.Errorf("%q is %d bytes, above the %d MB per-file limit; refusing to read the archive", hdr.Name, hdr.Size, maxFileSize>>20)
+	}
+	l.total += hdr.Size
+	if l.total > maxTotalSize {
+		return fmt.Errorf("archive unpacks to more than %d GB; refusing to read it", maxTotalSize>>30)
+	}
+	return nil
+}
+
 // Create writes dst atomically. srcDir is stored under prefix (e.g. "WTF").
 // skip, when non-nil, receives slash paths relative to srcDir and excludes
 // matching files/dirs.
 func Create(dst string, manifest []byte, srcDir, prefix string, skip func(rel string, isDir bool) bool) (err error) {
+	// Walk the real folder when srcDir is a symlink; WalkDir does not
+	// descend into a symlinked root.
+	if real, rerr := filepath.EvalSymlinks(srcDir); rerr == nil {
+		srcDir = real
+	}
 	if err := os.MkdirAll(filepath.Dir(dst), 0o755); err != nil {
 		return err
 	}
@@ -157,6 +206,7 @@ func ReadManifest(src string) (data []byte, err error) {
 		return nil, err
 	}
 	defer func() { err = errors.Join(err, closeFn()) }()
+	var lim limiter
 	for {
 		hdr, err := tr.Next()
 		if err == io.EOF {
@@ -165,8 +215,14 @@ func ReadManifest(src string) (data []byte, err error) {
 		if err != nil {
 			return nil, err
 		}
+		if err := lim.check(hdr); err != nil {
+			return nil, err
+		}
 		if hdr.Name == ManifestName {
-			return io.ReadAll(io.LimitReader(tr, 64<<20))
+			if hdr.Size > maxManifestSize {
+				return nil, fmt.Errorf("%s: %s is larger than %d KB", src, ManifestName, maxManifestSize>>10)
+			}
+			return io.ReadAll(io.LimitReader(tr, maxManifestSize))
 		}
 	}
 }
@@ -185,6 +241,7 @@ func List(src string) (entries []Entry, err error) {
 	}
 	defer func() { err = errors.Join(err, closeFn()) }()
 	var out []Entry
+	var lim limiter
 	for {
 		hdr, err := tr.Next()
 		if err == io.EOF {
@@ -193,17 +250,34 @@ func List(src string) (entries []Entry, err error) {
 		if err != nil {
 			return nil, err
 		}
-		if hdr.Typeflag == tar.TypeReg && hdr.Name != ManifestName {
-			out = append(out, Entry{Name: hdr.Name, Size: hdr.Size})
+		if err := lim.check(hdr); err != nil {
+			return nil, err
+		}
+		if hdr.Name == ManifestName {
+			continue
+		}
+		name, err := SafeRel(hdr.Name)
+		if err != nil {
+			return nil, err
+		}
+		if hdr.Typeflag == tar.TypeReg {
+			out = append(out, Entry{Name: name, Size: hdr.Size})
 		}
 	}
 }
 
 // SafeRel validates an archive path and returns it cleaned. It rejects
-// absolute paths, drive letters and any ".." component.
+// absolute paths, drive letters, backslashes, ".." components, colons
+// (Windows drive letters and alternate data streams) and control
+// characters.
 func SafeRel(name string) (string, error) {
-	if name == "" || strings.Contains(name, "\\") || strings.HasPrefix(name, "/") ||
-		(len(name) > 1 && name[1] == ':') {
+	bad := name == "" || strings.ContainsAny(name, `\:`) || strings.HasPrefix(name, "/")
+	for _, r := range name {
+		if r < 0x20 || r == 0x7f {
+			bad = true
+		}
+	}
+	if bad {
 		return "", fmt.Errorf("unsafe path in archive: %q", name)
 	}
 	for _, part := range strings.Split(strings.TrimSuffix(name, "/"), "/") {
@@ -217,18 +291,30 @@ func SafeRel(name string) (string, error) {
 // Extract writes selected files to dstRoot. mapFn receives each cleaned
 // archive path and returns the destination slash path relative to dstRoot,
 // or ok=false to skip it. Existing files are replaced atomically.
+//
+// The whole archive is validated (paths and limits) before anything is
+// written, so a bad entry near the end can't leave a partial extraction
+// behind. Links and device files are never created, and permissions from
+// the archive are ignored (files 0644, folders 0755).
 func Extract(src, dstRoot string, mapFn func(name string) (string, bool)) (n int, err error) {
+	if _, err := List(src); err != nil {
+		return 0, err
+	}
 	tr, closeFn, err := open(src)
 	if err != nil {
 		return 0, err
 	}
 	defer func() { err = errors.Join(err, closeFn()) }()
+	var lim limiter
 	for {
 		hdr, err := tr.Next()
 		if err == io.EOF {
 			return n, nil
 		}
 		if err != nil {
+			return n, err
+		}
+		if err := lim.check(hdr); err != nil {
 			return n, err
 		}
 		if hdr.Name == ManifestName {
@@ -252,14 +338,14 @@ func Extract(src, dstRoot string, mapFn func(name string) (string, bool)) (n int
 		}
 		switch hdr.Typeflag {
 		case tar.TypeDir:
-			if err := os.MkdirAll(dst, 0o755); err != nil {
+			if err := os.MkdirAll(dst, dirMode); err != nil {
 				return n, err
 			}
 			// Timestamps are cosmetic; some filesystems (vfat, network
 			// mounts) refuse them, and that must not fail a restore.
 			_ = os.Chtimes(dst, hdr.ModTime, hdr.ModTime)
 		case tar.TypeReg:
-			if err := writeFile(dst, tr, fs.FileMode(hdr.Mode).Perm()|0o600, hdr.ModTime); err != nil {
+			if err := writeFile(dst, tr, fileMode, hdr.ModTime); err != nil {
 				return n, err
 			}
 			n++
@@ -275,7 +361,7 @@ func within(root, p string) bool {
 }
 
 func writeFile(dst string, r io.Reader, mode fs.FileMode, mtime time.Time) (err error) {
-	if err := os.MkdirAll(filepath.Dir(dst), 0o755); err != nil {
+	if err := os.MkdirAll(filepath.Dir(dst), dirMode); err != nil {
 		return err
 	}
 	f, err := os.CreateTemp(filepath.Dir(dst), ".archivum-*.part")

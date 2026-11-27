@@ -140,6 +140,17 @@ func (a *app) print(v ...any) {
 	}
 }
 
+// printList prints up to limit items indented, then how many were left out.
+func (a *app) printList(items []string, limit int) {
+	for i, it := range items {
+		if i == limit {
+			a.printf("    ... and %d more\n", len(items)-limit)
+			return
+		}
+		a.printf("    %s\n", it)
+	}
+}
+
 // parse lets flags appear before or after positional arguments.
 func parse(fs *flag.FlagSet, args []string) ([]string, error) {
 	fs.SetOutput(io.Discard)
@@ -265,6 +276,10 @@ func (a *app) backup(args []string) error {
 	st, _ := os.Stat(e.Path)
 	a.printf("Saved %s\n  %d files, %d characters, %d addons, %s\n", e.Path, m.Files,
 		len(m.Characters), len(m.Addons), size(st))
+	if len(m.Ignored) > 0 {
+		a.printf("  left out %d file(s) that aren't WoW config files:\n", len(m.Ignored))
+		a.printList(m.Ignored, 10)
+	}
 	if dropped, err := s.Prune(a.cfg.KeepManual, a.cfg.KeepAuto, false); err == nil && len(dropped) > 0 {
 		a.printf("  pruned %d old backup(s) (keeping %d manual, %d automatic)\n", len(dropped), a.cfg.KeepManual, a.cfg.KeepAuto)
 	}
@@ -342,6 +357,10 @@ func (a *app) show(args []string) error {
 	a.printf("Game:       %s, build %s\n", m.Flavor, dash(m.GameVersion))
 	a.printf("Accounts:   %s\n", strings.Join(m.Accounts, ", "))
 	a.printf("Files:      %d\n", m.Files)
+	if len(m.Ignored) > 0 {
+		a.printf("Left out:   %d file(s) that aren't WoW config files\n", len(m.Ignored))
+		a.printList(m.Ignored, 10)
+	}
 	a.printf("Characters: %d\n", len(m.Characters))
 	for _, c := range m.Characters {
 		a.printf("  %s\n", c)
@@ -393,6 +412,10 @@ func (a *app) restore(args []string) error {
 		a.printf(", %d file(s) not in the backup will be removed", plan.Removed)
 	}
 	a.println()
+	if len(plan.Ignored) > 0 {
+		a.printf("Skipped: %d file(s) in the backup that aren't WoW config files (never restored):\n", len(plan.Ignored))
+		a.printList(plan.Ignored, 10)
+	}
 	if *dry {
 		a.println("Dry run: nothing changed.")
 		return nil

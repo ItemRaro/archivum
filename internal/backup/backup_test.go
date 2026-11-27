@@ -4,9 +4,11 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 
+	"shiva.ddns.net/aerona-bot/archivum/internal/archive"
 	"shiva.ddns.net/aerona-bot/archivum/internal/config"
 	"shiva.ddns.net/aerona-bot/archivum/internal/gameinstall"
 	"shiva.ddns.net/aerona-bot/archivum/internal/testutil"
@@ -299,5 +301,112 @@ func TestResolveAndPrune(t *testing.T) {
 	list, _ = s.List()
 	if len(list) != 3 {
 		t.Fatalf("left %d", len(list))
+	}
+}
+
+// Files of other types are never backed up and never deleted by a restore.
+func TestNonGameFilesStayOutAndInPlace(t *testing.T) {
+	s := newService(t)
+	write(t, s, "Account/300954433#1/notes.md", "my notes")
+	write(t, s, "run.sh", "#!/bin/sh")
+	e, m, err := s.Create(KindManual, "", false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(m.Ignored) != 2 {
+		t.Fatalf("ignored %v", m.Ignored)
+	}
+	files, err := archive.List(e.Path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, f := range files {
+		if strings.HasSuffix(f.Name, ".md") || strings.HasSuffix(f.Name, ".sh") {
+			t.Fatalf("%s was backed up", f.Name)
+		}
+	}
+	plan, err := s.Restore(e, RestoreOptions{DryRun: true})
+	if err != nil || plan.Removed != 0 {
+		t.Fatalf("plan %+v err %v", plan, err)
+	}
+	if _, err := s.Restore(e, RestoreOptions{}); err != nil {
+		t.Fatal(err)
+	}
+	if read(t, s, "Account/300954433#1/notes.md") != "my notes" || read(t, s, "run.sh") != "#!/bin/sh" {
+		t.Fatal("a full restore deleted files archivum doesn't manage")
+	}
+}
+
+// An archive that carries other file types (edited by hand or by an
+// attacker) restores only the game files and reports the rest.
+func TestRestoreSkipsNonGameFilesFromArchive(t *testing.T) {
+	s := newService(t)
+	write(t, s, "Account/300954433#1/payload.exe", "MZ evil")
+	data := []byte(`{"format":1,"flavor":"forever","kind":"manual"}`)
+	evil := filepath.Join(s.Dir(), "forever_wtf_2026-11-26_150000Z_300954433-1.tar.gz")
+	if err := archive.Create(evil, data, s.Inst.WTFDir(), "WTF", nil); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Remove(filepath.Join(s.Inst.WTFDir(), "Account", "300954433#1", "payload.exe")); err != nil {
+		t.Fatal(err)
+	}
+	e, err := s.Resolve(evil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	res, err := s.Restore(e, RestoreOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(res.Ignored) != 1 || res.Ignored[0] != "Account/300954433#1/payload.exe" {
+		t.Fatalf("ignored %v", res.Ignored)
+	}
+	if read(t, s, "Account/300954433#1/payload.exe") != "<missing>" {
+		t.Fatal("non-game file was restored")
+	}
+	if read(t, s, acctAuct) != "AUCTIONATOR_V1" {
+		t.Fatal("game files not restored")
+	}
+}
+
+// A symlinked WTF (shared between installs) is backed up through the link,
+// and a restore replaces the real folder while keeping the link and any
+// links inside it.
+func TestSymlinkedWTF(t *testing.T) {
+	s := newService(t)
+	wtfDir := s.Inst.WTFDir()
+	real := filepath.Join(t.TempDir(), "shared-WTF")
+	if err := os.Rename(wtfDir, real); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink(real, wtfDir); err != nil {
+		t.Fatal(err)
+	}
+	elsewhere := t.TempDir()
+	if err := os.Symlink(elsewhere, filepath.Join(real, "Account", "300954433#1", "shared")); err != nil {
+		t.Fatal(err)
+	}
+	e, m, err := s.Create(KindManual, "", false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if m.Files < 9 {
+		t.Fatalf("backup through the link has only %d files", m.Files)
+	}
+	write(t, s, acctAuct, "BROKEN")
+	if _, err := s.Restore(e, RestoreOptions{}); err != nil {
+		t.Fatal(err)
+	}
+	if st, err := os.Lstat(wtfDir); err != nil || st.Mode()&os.ModeSymlink == 0 {
+		t.Fatal("the WTF symlink was replaced by a folder")
+	}
+	if read(t, s, acctAuct) != "AUCTIONATOR_V1" {
+		t.Fatal("not restored")
+	}
+	if target, err := os.Readlink(filepath.Join(real, "Account", "300954433#1", "shared")); err != nil || target != elsewhere {
+		t.Fatalf("inner link lost: %q %v", target, err)
+	}
+	if left, _ := filepath.Glob(filepath.Join(filepath.Dir(real), ".archivum-*")); len(left) != 0 {
+		t.Fatalf("staging left behind: %v", left)
 	}
 }

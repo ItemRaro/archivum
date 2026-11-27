@@ -128,9 +128,39 @@ func IsAddonSV(rel, addon string) bool {
 	return strings.EqualFold(file, addon+".lua") || strings.EqualFold(file, addon+".lua.bak")
 }
 
-// Hash returns a content hash over every regular file under wtfDir except
-// archivum's own folder. Used to detect whether two snapshots differ.
+// gameExts are the file types the game (and archivum) keep in WTF:
+// SavedVariables (.lua, .lua.bak), Blizzard caches and layouts (.txt, .wtf,
+// .md5), the game's own rotated copies (.old) and archivum's addons.json.
+var gameExts = map[string]bool{
+	".lua": true, ".bak": true, ".old": true, ".txt": true,
+	".wtf": true, ".md5": true, ".json": true,
+}
+
+// IsGameFile reports whether rel (a slash path relative to WTF) is a file
+// type archivum manages. Anything else is never backed up, never written
+// by a restore, and left in place when a restore replaces a folder. This
+// keeps a tampered or hand-edited archive from planting other kinds of
+// files (scripts, executables) in WTF.
+func IsGameFile(rel string) bool {
+	return gameExts[strings.ToLower(path.Ext(rel))]
+}
+
+// Resolve follows a symlinked WTF (or character) folder to its real
+// location, so walking and swapping act on the real folder and the link
+// itself is preserved. It returns dir unchanged when it can't be resolved
+// (e.g. it doesn't exist yet).
+func Resolve(dir string) string {
+	if real, err := filepath.EvalSymlinks(dir); err == nil {
+		return real
+	}
+	return dir
+}
+
+// Hash returns a content hash over every game file (see IsGameFile) under
+// wtfDir except archivum's own folder. Used to detect whether two
+// snapshots differ.
 func Hash(wtfDir string) (string, error) {
+	wtfDir = Resolve(wtfDir)
 	h := sha256.New()
 	err := filepath.WalkDir(wtfDir, func(p string, d fs.DirEntry, err error) error {
 		if err != nil {
@@ -144,7 +174,7 @@ func Hash(wtfDir string) (string, error) {
 			}
 			return nil
 		}
-		if !d.Type().IsRegular() {
+		if !d.Type().IsRegular() || !IsGameFile(rel) {
 			return nil
 		}
 		f, err := os.Open(p)

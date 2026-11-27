@@ -16,7 +16,7 @@ another PC.
 - Every restore takes a safety backup first, and `archivum restore undo`
   goes back.
 
-Status: **0.1.0**, local backup and restore. Sync between machines and addon
+Status: **0.1.1**, local backup and restore. Sync between machines and addon
 install/update through CurseForge are next (see the [roadmap](docs/roadmap.md)).
 
 ## Install

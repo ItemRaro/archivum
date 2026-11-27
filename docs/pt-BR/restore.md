@@ -42,7 +42,7 @@ de segurança, e rodar `undo` de novo volta para o outro estado.
 
 | Comando | O que muda |
 | --- | --- |
-| `restore latest` | A pasta WTF inteira. Arquivos que não estão no backup são removidos. |
+| `restore latest` | A pasta WTF inteira. Arquivos de configuração que não estão no backup são removidos; arquivos de outros tipos ficam (veja [tipos de arquivo](backups.md#tipos-de-arquivo)). |
 | `restore latest --keep-config` | O mesmo, mas o seu `Config.wtf` atual fica. |
 | `restore latest --char Lylleen-Cappin` | Só a pasta desse personagem, substituída por inteiro. |
 | `restore latest --addon WeakAuras` | Só `WeakAuras.lua` / `.lua.bak` em todas as pastas `SavedVariables` (conta e todos os personagens). Todo o resto fica intacto. |
@@ -70,10 +70,35 @@ para o lugar.
 Restaurações de um addon substituem cada arquivo de forma atômica (grava num
 arquivo temporário e renomeia).
 
-O próprio arquivo de backup também é verificado. Entradas com caminho
-absoluto, letra de unidade ou `..` são recusadas, e links e arquivos de
-dispositivo nunca são criados. Um arquivo malicioso ou corrompido não
-consegue gravar fora da WTF.
+Arquivos que o archivum não gerencia, e links simbólicos que você criou
+dentro da WTF, também são copiados para a pasta temporária, então substituir
+a pasta nunca os apaga. Se a própria `WTF` for um link simbólico, a pasta
+real é substituída e o link continua.
+
+## Backups não confiáveis
+
+Todo backup é tratado como não confiável, porque com a sincronização ele pode
+vir de outra máquina ou de um servidor. Antes de o primeiro arquivo ser
+gravado, o backup inteiro é verificado:
+
+- Caminhos: caminhos absolutos, letras de unidade, `..`, `:` e caracteres de
+  controle são recusados.
+- Tamanho: no máximo 512 MB por arquivo, 4 GB no total e 200.000 entradas,
+  para que um arquivo corrompido ou malicioso (uma "bomba zip") não consiga
+  lotar o disco.
+- Qualquer problema interrompe a restauração com a WTF intacta.
+
+Durante a gravação:
+
+- Só os tipos de arquivo de configuração do WoW são gravados (veja
+  [tipos de arquivo](backups.md#tipos-de-arquivo)). O resto é pulado e
+  listado.
+- Links e arquivos de dispositivo nunca são criados.
+- As permissões do backup são ignoradas: arquivos são gravados como `0644` e
+  pastas como `0755`, então nada executável ou setuid pode ser plantado.
+
+Um backup malicioso ou corrompido não consegue gravar fora da WTF nem colocar
+nela nada além de arquivos de configuração.
 
 ## Levando sua configuração para outro PC
 

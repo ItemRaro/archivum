@@ -9,6 +9,42 @@ e o projeto usa [Versionamento Semântico](https://semver.org/lang/pt-BR/spec/v2
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-11-27
+
+Reforço de segurança do backup e da restauração antes da chegada da
+sincronização. A partir de agora, backups podem vir de outra máquina ou de
+um servidor, então o archivum trata todo arquivo de backup como não
+confiável.
+
+### Segurança
+- Só os tipos de arquivo de configuração do WoW entram no backup e na
+  restauração: `.lua`, `.bak`, `.old`, `.txt`, `.wtf`, `.md5`, `.json`.
+  Qualquer outra coisa dentro de um backup (scripts, executáveis) nunca é
+  gravada, e a restauração lista o que pulou.
+- Limites de tamanho em todo backup lido (512 MB por arquivo, 4 GB no
+  total, 200.000 entradas), para que um arquivo corrompido ou malicioso não
+  consiga lotar o disco.
+- O backup inteiro é validado antes de o primeiro arquivo ser gravado. Uma
+  entrada ruim em qualquer ponto interrompe a restauração com a WTF intacta.
+- As permissões guardadas no backup são ignoradas. Arquivos são sempre
+  gravados como `0644` e pastas como `0755`, então uma restauração não
+  consegue criar arquivos executáveis ou setuid.
+- Caminhos com `:` (fluxos alternativos do Windows) ou caracteres de
+  controle são recusados, além de `..`, caminhos absolutos e letras de
+  unidade.
+
+### Corrigido
+- Uma restauração completa ou de um personagem não apaga mais arquivos que o
+  archivum não gerencia (suas anotações, arquivos de outras ferramentas) nem
+  links simbólicos que você criou dentro da WTF. Eles ficam onde estão.
+- Uma pasta `WTF` que é um link simbólico (compartilhada entre instalações)
+  agora entra no backup através do link. Antes, o backup saía vazio. A
+  restauração substitui a pasta real e mantém o link.
+
+### Alterado
+- `archivum backup` e `archivum show` listam os arquivos que ficaram de fora
+  por não serem arquivos de configuração do WoW.
+
 ## [0.1.0] - 2026-11-26
 
 Primeira versão: backup e restauração locais da pasta WTF.
@@ -38,5 +74,6 @@ Primeira versão: backup e restauração locais da pasta WTF.
 - Documentação em inglês e português, e CI que gera binários estáticos para
   Linux (amd64, arm64) e Windows.
 
-[Unreleased]: https://shiva.ddns.net/aerona-bot/archivum/-/compare/v0.1.0...main
+[Unreleased]: https://shiva.ddns.net/aerona-bot/archivum/-/compare/v0.1.1...main
+[0.1.1]: https://shiva.ddns.net/aerona-bot/archivum/-/releases/v0.1.1
 [0.1.0]: https://shiva.ddns.net/aerona-bot/archivum/-/releases/v0.1.0
