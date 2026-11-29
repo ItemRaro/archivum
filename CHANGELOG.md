@@ -9,6 +9,12 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+- Design of sync between machines in [docs/sync.md](docs/sync.md) (draft),
+  and its storage layer: a synced-folder backend with a checksum record per
+  backup, so a half-synced or tampered backup is never offered. No sync
+  commands yet.
+
 ## [0.3.0] - 2026-11-29
 
 ### Added

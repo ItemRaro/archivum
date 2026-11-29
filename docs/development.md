@@ -14,6 +14,7 @@ internal/wtf/          WTF layout: accounts, characters, SavedVariables, content
 internal/addons/       .toc parsing, addon scan
 internal/archive/      .tar.gz writing/reading, safe extraction
 internal/backup/       backup naming, create/list/resolve/restore/prune
+internal/remote/       sync backends (synced folder), checksum records
 internal/proc/         "is the game running" (Linux /proc, Wine-aware)
 internal/testutil/     fake WoW installs for tests
 docs/                  English docs; docs/pt-BR/ holds the Portuguese ones

@@ -19,7 +19,7 @@ configurações de addons lá, sem copiar arquivos na mão. A configuração dev
 ser tão fácil quanto entrar no Google Drive, porque o archivum vai ser
 público.
 
-Plano:
+Plano (detalhes em [sync.md](sync.md)):
 
 - **Destinos de armazenamento atrás de uma única interface** (listar, enviar,
   baixar, apagar), mais um manifesto remoto com checksums, para que um

@@ -140,6 +140,7 @@ or a file name or path. With more than one game registered, choose one with
   supported flavors
 - [Backups](docs/backups.md): file format, naming, what's inside, retention
 - [Restoring](docs/restore.md): scopes, safety rules, moving to another PC
+- [Sync](docs/sync.md): design of sync between machines (in progress)
 - [Roadmap](docs/roadmap.md): cloud sync and CurseForge plans
 - [Development](docs/development.md): code layout, tests, CI, releases
 - [Changelog](CHANGELOG.md)

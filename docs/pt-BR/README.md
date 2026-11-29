@@ -143,6 +143,7 @@ escolha qual com `-g <nome>`.
   versões suportadas
 - [Backups](backups.md): formato, nome dos arquivos, conteúdo, retenção
 - [Restauração](restore.md): escopos, regras de segurança, levar para outro PC
+- [Sincronização](sync.md): design da sincronização entre máquinas (em andamento)
 - [Roadmap](roadmap.md): planos de sincronização e CurseForge
 - [Desenvolvimento](development.md): estrutura do código, testes, CI, releases
 - [Changelog](CHANGELOG.md)

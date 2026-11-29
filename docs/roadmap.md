@@ -17,7 +17,7 @@ Goal: play on the desktop, pick up the laptop, and find the same addon
 settings there, without copying files by hand. Setup should be as easy as
 signing in to Google Drive, because archivum will be public.
 
-Planned design:
+Planned design (details in [sync.md](sync.md)):
 
 - **Storage backends behind one interface** (list, upload, download,
   delete), plus a remote manifest with checksums so a half-synced file is

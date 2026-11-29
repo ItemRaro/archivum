@@ -9,6 +9,12 @@ e o projeto usa [Versionamento Semântico](https://semver.org/lang/pt-BR/spec/v2
 
 ## [Unreleased]
 
+### Adicionado
+- Design da sincronização entre máquinas em [sync.md](sync.md) (rascunho) e
+  a camada de armazenamento: um backend de pasta sincronizada com um registro
+  de checksum por backup, para que um backup sincronizado pela metade ou
+  adulterado nunca seja oferecido. Ainda sem comandos de sincronização.
+
 ## [0.3.0] - 2026-11-29
 
 ### Adicionado
