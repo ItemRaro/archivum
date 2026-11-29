@@ -13,6 +13,8 @@ import (
 	"sort"
 	"strings"
 	"time"
+
+	"shiva.ddns.net/aerona-bot/archivum/internal/backup"
 )
 
 // RecordSuffix is appended to a backup file name to get its checksum record.
@@ -109,7 +111,19 @@ func (f *Folder) List(ctx context.Context, flavor string) ([]Object, error) {
 		}
 		out = append(out, r.Object)
 	}
-	sort.Slice(out, func(i, j int) bool { return out[i].Key < out[j].Key })
+	// Oldest first by backup time (key order would put 0.1.x names last).
+	at := func(o Object) time.Time {
+		_, name, _ := SplitKey(o.Key)
+		n, _ := backup.ParseName(name)
+		return n.Time
+	}
+	sort.Slice(out, func(i, j int) bool {
+		ti, tj := at(out[i]), at(out[j])
+		if !ti.Equal(tj) {
+			return ti.Before(tj)
+		}
+		return out[i].Key < out[j].Key
+	})
 	return out, nil
 }
 

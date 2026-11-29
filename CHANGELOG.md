@@ -9,17 +9,26 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-11-29
+
+Sync between machines, first backend: a synced folder.
+
 ### Added
+- `archivum sync`: compares this PC and the remote with the last sync and
+  pushes (only this PC changed), pulls and restores with `--no-conf` after
+  showing the plan (only the remote changed), or stops and shows both sides
+  (both changed; choose with `--keep local|remote`). Graphics-only changes
+  to `Config.wtf` don't count. Never restores without confirmation (or
+  `--yes`).
 - `archivum remote [show | set folder <path> | off]`, `archivum push` and
-  `archivum pull`: the first sync commands. Use a folder kept in sync by
-  Syncthing, a cloud drive app or a NAS share as the remote, upload manual
-  backups to it and download other machines' backups. Every backup gets a
-  checksum record; a backup still syncing, damaged or tampered with is
-  never offered or kept. Pull never restores. See [docs/sync.md](docs/sync.md).
+  `archivum pull`: use a folder kept in sync by Syncthing, a cloud drive
+  app or a NAS share as the remote, upload manual backups to it and download
+  other machines' backups. Every backup gets a checksum record; a backup
+  still syncing, damaged or tampered with is never offered or kept. Pull
+  never restores. See [docs/sync.md](docs/sync.md).
 - `status`, `list` and `backup` note when the remote has a newer backup.
   `remote show` shows the backup this PC last synced with (kept in
   `state.json` next to the config).
-- Design of sync between machines in [docs/sync.md](docs/sync.md).
 
 ## [0.3.0] - 2026-11-29
 
@@ -125,7 +134,8 @@ First release: local backup and restore of the WTF folder.
 - Documentation in English and Portuguese, and CI that builds static
   binaries for Linux (amd64, arm64) and Windows.
 
-[Unreleased]: https://shiva.ddns.net/aerona-bot/archivum/-/compare/v0.3.0...main
+[Unreleased]: https://shiva.ddns.net/aerona-bot/archivum/-/compare/v0.4.0...main
+[0.4.0]: https://shiva.ddns.net/aerona-bot/archivum/-/releases/v0.4.0
 [0.3.0]: https://shiva.ddns.net/aerona-bot/archivum/-/releases/v0.3.0
 [0.2.0]: https://shiva.ddns.net/aerona-bot/archivum/-/releases/v0.2.0
 [0.1.1]: https://shiva.ddns.net/aerona-bot/archivum/-/releases/v0.1.1

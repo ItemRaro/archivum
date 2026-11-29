@@ -19,7 +19,8 @@ configurações de addons lá, sem copiar arquivos na mão. A configuração dev
 ser tão fácil quanto entrar no Google Drive, porque o archivum vai ser
 público.
 
-Plano (detalhes em [sync.md](sync.md)):
+Plano (detalhes em [sync.md](sync.md)). **Saiu na 0.4.0:** o backend de
+pasta sincronizada com `remote`, `push`, `pull` e `sync`.
 
 - **Destinos de armazenamento atrás de uma única interface** (listar, enviar,
   baixar, apagar), mais um manifesto remoto com checksums, para que um

@@ -269,26 +269,43 @@ func (a *app) pull(args []string) error {
 		return err
 	}
 	_, name, _ := remote.SplitKey(o.Key)
-	dst := filepath.Join(s.Dir(), name)
-	if _, err := os.Stat(dst); err == nil {
+	dst, fresh, err := a.fetch(ctx, b, s, o)
+	if err != nil {
+		return err
+	}
+	if !fresh {
 		a.printf("%s is already here: %s\n", name, dst)
 		return nil
+	}
+	a.printf("Pulled %s (from %s, %s)\n  saved as %s\n  to apply it: archivum restore %s --dry-run\n",
+		name, dash(o.Machine), humanSize(o.Size), dst, name)
+	return nil
+}
+
+// fetch downloads o into the local backup folder unless it is already
+// there. It returns the local path and whether it was downloaded now.
+func (a *app) fetch(ctx context.Context, b remote.Backend, s *backup.Service, o remote.Object) (string, bool, error) {
+	_, name, err := remote.SplitKey(o.Key)
+	if err != nil {
+		return "", false, err
+	}
+	dst := filepath.Join(s.Dir(), name)
+	if _, err := os.Stat(dst); err == nil {
+		return dst, false, nil
 	}
 	// Download under a name List() ignores, check the archive, then move
 	// it into place, so a bad download never shows up as a backup.
 	tmp := filepath.Join(s.Dir(), ".incoming-"+name)
 	if _, err := b.Get(ctx, o.Key, tmp); err != nil {
-		return err
+		return "", false, err
 	}
 	if err := checkPulled(tmp, s.Inst.Flavor); err != nil {
-		return errors.Join(fmt.Errorf("%s: %w (not kept)", name, err), os.Remove(tmp))
+		return "", false, errors.Join(fmt.Errorf("%s: %w (not kept)", name, err), os.Remove(tmp))
 	}
 	if err := os.Rename(tmp, dst); err != nil {
-		return errors.Join(err, os.Remove(tmp))
+		return "", false, errors.Join(err, os.Remove(tmp))
 	}
-	a.printf("Pulled %s (from %s, %s)\n  saved as %s\n  to apply it: archivum restore %s --dry-run\n",
-		name, dash(o.Machine), humanSize(o.Size), dst, name)
-	return nil
+	return dst, true, nil
 }
 
 // pickRemote resolves latest (default), N (1 = newest) or a file name.

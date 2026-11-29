@@ -17,10 +17,11 @@ quando você troca de PC.
 - Toda restauração faz um backup de segurança antes, e
   `archivum restore undo` desfaz.
 
-Status: **0.3.0**, backup e restauração locais, pela linha de comando ou por
-uma interface web simples. A sincronização entre
-máquinas e a instalação/atualização de addons via CurseForge vêm a seguir (veja
-o [roadmap](roadmap.md)).
+Status: **0.4.0**, backup e restauração locais, pela linha de comando ou por
+uma interface web simples, e sincronização entre máquinas por uma pasta
+sincronizada (Syncthing, app de nuvem, compartilhamento de NAS). O nosso
+servidor de sincronização e a instalação/atualização de addons via
+CurseForge vêm a seguir (veja o [roadmap](roadmap.md)).
 
 ## Instalação
 
@@ -114,6 +115,21 @@ abre uma página local no navegador onde você encontra e registra o jogo
 Windows), faz backup, vê o plano e executa uma restauração, e apaga backups
 antigos. Ela só escuta em `127.0.0.1`. Veja [ui.md](ui.md).
 
+### As mesmas configurações em todo PC: `archivum sync`
+
+Aponte todos os PCs para a mesma pasta sincronizada uma vez e rode
+`archivum sync` depois de jogar e antes de jogar em outro PC:
+
+```sh
+archivum remote set folder ~/Sync/archivum
+archivum sync
+```
+
+Ele envia quando só este PC mudou, baixa e restaura (com o plano, uma
+confirmação e um backup de segurança, mantendo as configurações gráficas
+deste PC) quando só o outro lado mudou, e para e pergunta quando os dois
+mudaram. Veja [sync.md](sync.md).
+
 ## Comandos
 
 | Comando | O que faz |
@@ -128,6 +144,9 @@ antigos. Ela só escuta em `127.0.0.1`. Veja [ui.md](ui.md).
 | `archivum addons` | Addons instalados, com versão e ID da CurseForge |
 | `archivum config` | Mostra ou muda a pasta de backups e a retenção |
 | `archivum ui` | Interface web local para tudo isso (`--port`, `--no-browser`) |
+| `archivum remote` | Mostra ou define o remoto de sincronização (`set folder <caminho>`, `off`) |
+| `archivum push` / `pull` | Envia um backup / baixa um (nunca restaura) |
+| `archivum sync` | Envia ou baixa, conforme o lado que mudou (`--keep local\|remote`, `--yes`) |
 
 `<ref>` pode ser `latest`, `undo`, um número de `archivum list` (1 = o mais
 novo), ou um nome ou caminho de arquivo. Com mais de um jogo registrado,
@@ -143,7 +162,7 @@ escolha qual com `-g <nome>`.
   versões suportadas
 - [Backups](backups.md): formato, nome dos arquivos, conteúdo, retenção
 - [Restauração](restore.md): escopos, regras de segurança, levar para outro PC
-- [Sincronização](sync.md): design da sincronização entre máquinas (em andamento)
+- [Sincronização](sync.md): sincronização entre máquinas, como ela decide, o que viaja
 - [Roadmap](roadmap.md): planos de sincronização e CurseForge
 - [Desenvolvimento](development.md): estrutura do código, testes, CI, releases
 - [Changelog](CHANGELOG.md)

@@ -2,11 +2,11 @@
 
 > 🇧🇷 [Versão em português](pt-BR/sync.md)
 
-> **Status:** in progress. Shipped: the storage layer (`internal/remote`,
-> synced-folder backend), the `remote`, `push` and `pull` commands
-> ([usage](usage.md#sync-early)), new-backup notices and the base in
-> `state.json`. Still planned: `archivum sync` and `launch`. This page is
-> updated as they ship.
+> **Status:** the synced-folder backend works end to end: `remote`,
+> `push`, `pull` and `sync` ([usage](usage.md#sync-early)), new-backup
+> notices and the base in `state.json`. Still planned: `archivum launch`,
+> `archivum watch`, `sync_config_wtf`, the archivum-cloudsync backend.
+> This page is updated as they ship.
 
 The goal from the [roadmap](roadmap.md#phase-2-sync-between-machines):
 play on one PC, sit down at another, and get the same addon settings
@@ -108,7 +108,7 @@ before upload; the server only ever sees ciphertext.
 
 ## Commands
 
-`remote`, `push` and `pull` are available now; `sync` is planned.
+`remote`, `push`, `pull` and `sync` are available now.
 
 | Command | What it does |
 | --- | --- |
@@ -136,8 +136,10 @@ remote is not the base.
 | no | yes | Download the remote backup and show its restore plan. Restoring needs your confirmation (or `archivum restore`). |
 | yes | yes | **Diverged.** Shows both sides (time, machine, characters) and stops. `sync --keep local` pushes this PC's state, `sync --keep remote` downloads and restores the remote one (with the usual safety backup). |
 
-It never restores without asking. `archivum launch` (planned) runs the same
-check before starting the game and pushes after it exits.
+It never restores without asking. A PC that never synced, with backups
+already on the remote, counts as diverged: you choose with `--keep`.
+`archivum launch` (planned) runs the same check before starting the game
+and pushes after it exits.
 
 ### Per-machine state
 

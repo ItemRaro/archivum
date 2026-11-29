@@ -138,8 +138,22 @@ a backup still syncing or damaged is refused. It doesn't restore: run
 a backup newer than every local one. After a `push` (of a backup that
 matches WTF) or a full restore of a backup that's on the remote, archivum
 remembers it as this PC's sync base (`state.json`, next to the config;
-shown by `remote show` as "synced with"). The coming `archivum sync` uses
-it to tell which side changed.
+shown by `remote show` as "synced with"). `archivum sync` uses it to tell
+which side changed.
+
+### `archivum sync [-g game] [--keep local|remote] [--yes]`
+
+Compares this PC and the remote with the sync base and does the one safe
+thing ([table](sync.md#what-archivum-sync-decides)): nothing changed → "Up
+to date"; only this PC changed → back up (or reuse an identical backup)
+and push; only the remote changed → pull the newest backup and run the
+normal restore with `--no-conf` (plan, confirmation unless `--yes`, safety
+backup). Changes to `Config.wtf` and the gamepad files alone don't count.
+
+If both sides changed, or this PC never synced and the remote already has
+backups, it changes nothing, shows both sides and exits with an error.
+Run it again with `--keep local` (push this PC's state) or `--keep remote`
+(restore the remote one here; `archivum restore undo` goes back).
 
 ## Information
 

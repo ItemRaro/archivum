@@ -142,8 +142,22 @@ remoto tem um backup mais novo que todos os locais. Depois de um `push` (de
 um backup igual à WTF) ou de uma restauração completa de um backup que está
 no remoto, o archivum guarda esse backup como a base de sincronização deste
 PC (`state.json`, ao lado da configuração; o `remote show` mostra como
-"synced with"). O futuro `archivum sync` usa isso para saber qual lado
-mudou.
+"synced with"). O `archivum sync` usa isso para saber qual lado mudou.
+
+### `archivum sync [-g jogo] [--keep local|remote] [--yes]`
+
+Compara este PC e o remoto com a base de sincronização e faz a única coisa
+segura ([tabela](sync.md#o-que-o-archivum-sync-decide)): nada mudou → "Up
+to date"; só este PC mudou → faz backup (ou reaproveita um backup igual) e
+envia; só o remoto mudou → baixa o backup mais novo e roda a restauração
+normal com `--no-conf` (plano, confirmação a não ser com `--yes`, backup de
+segurança). Mudanças só no `Config.wtf` e nos arquivos de gamepad não
+contam.
+
+Se os dois lados mudaram, ou se este PC nunca sincronizou e o remoto já
+tem backups, ele não muda nada, mostra os dois lados e sai com erro. Rode
+de novo com `--keep local` (envia o estado deste PC) ou `--keep remote`
+(restaura o remoto aqui; `archivum restore undo` desfaz).
 
 ## Informações
 

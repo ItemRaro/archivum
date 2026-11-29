@@ -2,11 +2,11 @@
 
 > 🇺🇸 [English version](../sync.md)
 
-> **Status:** em andamento. Já existe: a camada de armazenamento
-> (`internal/remote`, backend de pasta sincronizada), os comandos
-> `remote`, `push` e `pull` ([uso](usage.md#sincronização-início)), os
+> **Status:** o backend de pasta sincronizada funciona de ponta a ponta:
+> `remote`, `push`, `pull` e `sync` ([uso](usage.md#sincronização-início)),
 > avisos de backup novo e a base em `state.json`. Ainda planejado:
-> `archivum sync` e `launch`. Esta página é atualizada conforme eles saem.
+> `archivum launch`, `archivum watch`, `sync_config_wtf`, o backend
+> archivum-cloudsync. Esta página é atualizada conforme eles saem.
 
 O objetivo do [roadmap](roadmap.md#fase-2-sincronização-entre-máquinas):
 jogar num PC, sentar em outro e encontrar lá as mesmas configurações de
@@ -113,7 +113,7 @@ antes do envio; o servidor só vê dados cifrados.
 
 ## Comandos
 
-`remote`, `push` e `pull` já existem; `sync` está planejado.
+`remote`, `push`, `pull` e `sync` já existem.
 
 | Comando | O que faz |
 | --- | --- |
@@ -141,8 +141,10 @@ novo no remoto não é a base.
 | não | sim | Baixa o backup remoto e mostra o plano de restauração. Restaurar precisa da sua confirmação (ou de `archivum restore`). |
 | sim | sim | **Divergiu.** Mostra os dois lados (hora, máquina, personagens) e para. `sync --keep local` envia o estado deste PC, `sync --keep remote` baixa e restaura o remoto (com o backup de segurança de sempre). |
 
-Ele nunca restaura sem perguntar. O `archivum launch` (planejado) faz a
-mesma checagem antes de abrir o jogo e envia depois que ele fecha.
+Ele nunca restaura sem perguntar. Um PC que nunca sincronizou, com backups
+já no remoto, conta como divergência: você escolhe com `--keep`. O
+`archivum launch` (planejado) faz a mesma checagem antes de abrir o jogo e
+envia depois que ele fecha.
 
 ### Estado por máquina
 

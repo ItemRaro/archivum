@@ -9,18 +9,25 @@ e o projeto usa [Versionamento Semântico](https://semver.org/lang/pt-BR/spec/v2
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-11-29
+
+Sincronização entre máquinas, primeiro backend: uma pasta sincronizada.
+
 ### Adicionado
+- `archivum sync`: compara este PC e o remoto com a última sincronização e
+  envia (só este PC mudou), baixa e restaura com `--no-conf` depois de
+  mostrar o plano (só o remoto mudou), ou para e mostra os dois lados (os
+  dois mudaram; escolha com `--keep local|remote`). Mudanças só gráficas no
+  `Config.wtf` não contam. Nunca restaura sem confirmação (ou `--yes`).
 - `archivum remote [show | set folder <caminho> | off]`, `archivum push` e
-  `archivum pull`: os primeiros comandos de sincronização. Use como remoto
-  uma pasta mantida pelo Syncthing, por um app de nuvem ou por um
-  compartilhamento de NAS, envie backups manuais para ela e baixe os backups
-  das outras máquinas. Cada backup ganha um registro de checksum; um backup
-  ainda sincronizando, danificado ou adulterado nunca é oferecido nem
-  mantido. O pull nunca restaura. Veja [sync.md](sync.md).
+  `archivum pull`: use como remoto uma pasta mantida pelo Syncthing, por um
+  app de nuvem ou por um compartilhamento de NAS, envie backups manuais para
+  ela e baixe os backups das outras máquinas. Cada backup ganha um registro
+  de checksum; um backup ainda sincronizando, danificado ou adulterado nunca
+  é oferecido nem mantido. O pull nunca restaura. Veja [sync.md](sync.md).
 - `status`, `list` e `backup` avisam quando o remoto tem um backup mais
   novo. O `remote show` mostra o backup com que este PC sincronizou por
   último (guardado em `state.json`, ao lado da configuração).
-- Design da sincronização entre máquinas em [sync.md](sync.md).
 
 ## [0.3.0] - 2026-11-29
 
@@ -129,7 +136,8 @@ Primeira versão: backup e restauração locais da pasta WTF.
 - Documentação em inglês e português, e CI que gera binários estáticos para
   Linux (amd64, arm64) e Windows.
 
-[Unreleased]: https://shiva.ddns.net/aerona-bot/archivum/-/compare/v0.3.0...main
+[Unreleased]: https://shiva.ddns.net/aerona-bot/archivum/-/compare/v0.4.0...main
+[0.4.0]: https://shiva.ddns.net/aerona-bot/archivum/-/releases/v0.4.0
 [0.3.0]: https://shiva.ddns.net/aerona-bot/archivum/-/releases/v0.3.0
 [0.2.0]: https://shiva.ddns.net/aerona-bot/archivum/-/releases/v0.2.0
 [0.1.1]: https://shiva.ddns.net/aerona-bot/archivum/-/releases/v0.1.1

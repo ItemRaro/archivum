@@ -16,8 +16,9 @@ another PC.
 - Every restore takes a safety backup first, and `archivum restore undo`
   goes back.
 
-Status: **0.3.0**, local backup and restore, from the command line or a
-simple web UI. Sync between machines and addon
+Status: **0.4.0**, local backup and restore, from the command line or a
+simple web UI, and sync between machines through a synced folder
+(Syncthing, a cloud drive app, a NAS share). Our own sync server and addon
 install/update through CurseForge are next (see the [roadmap](docs/roadmap.md)).
 
 ## Install
@@ -111,6 +112,21 @@ opens a local page in your browser where you can find and register the game
 folders), back up, preview and run a restore, and delete old backups. It
 only listens on `127.0.0.1`. See [docs/ui.md](docs/ui.md).
 
+### Same settings on every PC: `archivum sync`
+
+Point every PC at the same synced folder once, then run `archivum sync`
+after playing and before playing on another PC:
+
+```sh
+archivum remote set folder ~/Sync/archivum
+archivum sync
+```
+
+It pushes when only this PC changed, pulls and restores (with the plan,
+a confirmation and a safety backup, keeping this PC's graphics settings)
+when only the other side changed, and stops and asks when both did. See
+[docs/sync.md](docs/sync.md).
+
 ## Commands
 
 | Command | What it does |
@@ -125,6 +141,9 @@ only listens on `127.0.0.1`. See [docs/ui.md](docs/ui.md).
 | `archivum addons` | Installed addons with version and CurseForge ID |
 | `archivum config` | Show or change the backup folder and retention |
 | `archivum ui` | Local web UI for all of the above (`--port`, `--no-browser`) |
+| `archivum remote` | Show or set the sync remote (`set folder <path>`, `off`) |
+| `archivum push` / `pull` | Upload a backup / download one (never restores) |
+| `archivum sync` | Push or pull, whichever side changed (`--keep local\|remote`, `--yes`) |
 
 `<ref>` can be `latest`, `undo`, a number from `archivum list` (1 = newest),
 or a file name or path. With more than one game registered, choose one with
@@ -140,7 +159,7 @@ or a file name or path. With more than one game registered, choose one with
   supported flavors
 - [Backups](docs/backups.md): file format, naming, what's inside, retention
 - [Restoring](docs/restore.md): scopes, safety rules, moving to another PC
-- [Sync](docs/sync.md): design of sync between machines (in progress)
+- [Sync](docs/sync.md): sync between machines, how it decides, what travels
 - [Roadmap](docs/roadmap.md): cloud sync and CurseForge plans
 - [Development](docs/development.md): code layout, tests, CI, releases
 - [Changelog](CHANGELOG.md)

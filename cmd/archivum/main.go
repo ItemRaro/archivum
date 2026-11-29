@@ -48,6 +48,8 @@ Usage:
   archivum push    [-g game] [ref]    upload a manual backup (default: latest)
   archivum pull    [-g game] [latest|N|file]   download a remote backup
                                       (never restores; see docs/sync.md)
+  archivum sync    [-g game] [--keep local|remote] [--yes]
+                                      push or pull, whichever side changed
   archivum version
 
 <ref> is: latest (newest manual backup), undo (state before the last
@@ -131,6 +133,8 @@ func (a *app) dispatch(args []string) error {
 		return a.push(rest)
 	case "pull":
 		return a.pull(rest)
+	case "sync":
+		return a.syncCmd(rest)
 	}
 	return fmt.Errorf("unknown command %q (see: archivum help)", cmd)
 }
