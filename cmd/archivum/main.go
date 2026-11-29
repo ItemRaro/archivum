@@ -43,6 +43,11 @@ Usage:
   archivum addons  [-g game]          installed addons (from .toc files)
   archivum config  [backup-dir <path> | keep <N> | keep-auto <N>]
   archivum ui      [--port N] [--no-browser]   local web UI (127.0.0.1)
+
+  archivum remote  [show | set folder <path> | off]   sync remote (synced folder)
+  archivum push    [-g game] [ref]    upload a manual backup (default: latest)
+  archivum pull    [-g game] [latest|N|file]   download a remote backup
+                                      (never restores; see docs/sync.md)
   archivum version
 
 <ref> is: latest (newest manual backup), undo (state before the last
@@ -120,6 +125,12 @@ func (a *app) dispatch(args []string) error {
 		return a.config(rest)
 	case "ui":
 		return a.ui(rest)
+	case "remote":
+		return a.remote(rest)
+	case "push":
+		return a.push(rest)
+	case "pull":
+		return a.pull(rest)
 	}
 	return fmt.Errorf("unknown command %q (see: archivum help)", cmd)
 }
@@ -731,12 +742,16 @@ func size(st os.FileInfo) string {
 	if st == nil {
 		return "?"
 	}
-	n := float64(st.Size())
+	return humanSize(st.Size())
+}
+
+func humanSize(b int64) string {
+	n := float64(b)
 	switch {
 	case n >= 1<<20:
 		return fmt.Sprintf("%.1f MB", n/(1<<20))
 	case n >= 1<<10:
 		return fmt.Sprintf("%.0f KB", n/(1<<10))
 	}
-	return fmt.Sprintf("%d B", st.Size())
+	return fmt.Sprintf("%d B", b)
 }

@@ -106,6 +106,34 @@ rules.
 
 `--char` and `--addon` can be combined.
 
+## Sync (early)
+
+The first sync commands. They move backups between this PC and a
+**remote**; they never change WTF. See [sync.md](sync.md) for the design
+and what's still to come (`archivum sync`, `launch`).
+
+### `archivum remote [show | set folder <path> | off]`
+
+`set folder` uses a folder kept in sync by something else (Syncthing, a
+cloud drive app, a NAS share) as the remote; it must exist. `show` (the
+default) lists the remote's backups per game, newest first, with the
+machine that uploaded each one and whether it's already here. `off`
+forgets the remote (nothing on it is deleted).
+
+### `archivum push [-g game] [ref]`
+
+Uploads a manual backup (default: `latest`) with its checksum record.
+Already-uploaded backups are skipped. Safety backups are never pushed.
+
+### `archivum pull [-g game] [latest|N|file]`
+
+Downloads a remote backup (default: the newest; `N` as numbered by
+`remote show`) into the local backup folder. The size and SHA-256 are
+checked against the record and the archive is validated before it's kept;
+a backup still syncing or damaged is refused. It doesn't restore: run
+`archivum restore <file> --dry-run` to see what would change, and add
+`--no-conf` to keep this PC's graphics settings.
+
 ## Information
 
 ### `archivum status`

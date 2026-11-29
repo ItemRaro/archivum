@@ -2,10 +2,11 @@
 
 > 🇧🇷 [Versão em português](pt-BR/sync.md)
 
-> **Status:** draft. Nothing here is a command yet. The storage layer
-> (`internal/remote`, synced-folder backend) exists and is tested; the
-> commands below are the plan for the next releases. This page is updated
-> as they ship.
+> **Status:** in progress. Shipped: the storage layer (`internal/remote`,
+> synced-folder backend) and the `remote`, `push` and `pull` commands
+> ([usage](usage.md#sync-early)). Still planned: `archivum sync`, the base
+> in `state.json`, new-backup notices and `launch`. This page is updated as
+> they ship.
 
 The goal from the [roadmap](roadmap.md#phase-2-sync-between-machines):
 play on one PC, sit down at another, and get the same addon settings
@@ -105,7 +106,9 @@ before upload; the server only ever sees ciphertext.
   **not** applied when restoring a backup made on another machine, unless
   you turn on `sync_config_wtf` in the config.
 
-## Planned commands
+## Commands
+
+`remote`, `push` and `pull` are available now; `sync` is planned.
 
 | Command | What it does |
 | --- | --- |

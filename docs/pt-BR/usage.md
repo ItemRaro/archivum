@@ -109,6 +109,34 @@ de segurança.
 
 `--char` e `--addon` podem ser combinados.
 
+## Sincronização (início)
+
+Os primeiros comandos de sincronização. Eles levam backups entre este PC
+e um **remoto**; nunca mexem na WTF. Veja [sync.md](sync.md) para o
+design e o que ainda vem (`archivum sync`, `launch`).
+
+### `archivum remote [show | set folder <caminho> | off]`
+
+`set folder` usa como remoto uma pasta que outro programa mantém
+sincronizada (Syncthing, app de nuvem, compartilhamento de NAS); ela
+precisa existir. `show` (o padrão) lista os backups do remoto por jogo, do
+mais novo para o mais antigo, com a máquina que enviou cada um e se ele já
+está aqui. `off` esquece o remoto (nada nele é apagado).
+
+### `archivum push [-g jogo] [ref]`
+
+Envia um backup manual (padrão: `latest`) com o seu registro de checksum.
+Backups já enviados são pulados. Backups de segurança nunca são enviados.
+
+### `archivum pull [-g jogo] [latest|N|arquivo]`
+
+Baixa um backup do remoto (padrão: o mais novo; `N` conforme a numeração
+do `remote show`) para a pasta de backups local. O tamanho e o SHA-256 são
+conferidos com o registro e o arquivo é validado antes de ser mantido; um
+backup ainda sincronizando ou danificado é recusado. Não restaura: rode
+`archivum restore <arquivo> --dry-run` para ver o que mudaria, e use
+`--no-conf` para manter as configurações gráficas deste PC.
+
 ## Informações
 
 ### `archivum status`

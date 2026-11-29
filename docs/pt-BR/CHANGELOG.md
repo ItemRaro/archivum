@@ -10,10 +10,14 @@ e o projeto usa [Versionamento Semântico](https://semver.org/lang/pt-BR/spec/v2
 ## [Unreleased]
 
 ### Adicionado
-- Design da sincronização entre máquinas em [sync.md](sync.md) (rascunho) e
-  a camada de armazenamento: um backend de pasta sincronizada com um registro
-  de checksum por backup, para que um backup sincronizado pela metade ou
-  adulterado nunca seja oferecido. Ainda sem comandos de sincronização.
+- `archivum remote [show | set folder <caminho> | off]`, `archivum push` e
+  `archivum pull`: os primeiros comandos de sincronização. Use como remoto
+  uma pasta mantida pelo Syncthing, por um app de nuvem ou por um
+  compartilhamento de NAS, envie backups manuais para ela e baixe os backups
+  das outras máquinas. Cada backup ganha um registro de checksum; um backup
+  ainda sincronizando, danificado ou adulterado nunca é oferecido nem
+  mantido. O pull nunca restaura. Veja [sync.md](sync.md).
+- Design da sincronização entre máquinas em [sync.md](sync.md).
 
 ## [0.3.0] - 2026-11-29
 

@@ -24,8 +24,16 @@ type Config struct {
 	KeepManual int                   `json:"keep_manual"`
 	KeepAuto   int                   `json:"keep_auto"`
 	Installs   []gameinstall.Install `json:"installs"`
+	Remote     *Remote               `json:"remote,omitempty"`
 
 	path string
+}
+
+// Remote is where backups are synced (see docs/sync.md). Type is "folder"
+// for now; Path is the synced folder.
+type Remote struct {
+	Type string `json:"type"`
+	Path string `json:"path,omitempty"`
 }
 
 // DefaultPath returns the config file location, honoring ARCHIVUM_CONFIG.

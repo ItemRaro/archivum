@@ -2,10 +2,11 @@
 
 > 🇺🇸 [English version](../sync.md)
 
-> **Status:** rascunho. Nada aqui é comando ainda. A camada de
-> armazenamento (`internal/remote`, backend de pasta sincronizada) existe e
-> tem testes; os comandos abaixo são o plano das próximas versões. Esta
-> página é atualizada conforme eles saem.
+> **Status:** em andamento. Já existe: a camada de armazenamento
+> (`internal/remote`, backend de pasta sincronizada) e os comandos
+> `remote`, `push` e `pull` ([uso](usage.md#sincronização-início)). Ainda
+> planejado: `archivum sync`, a base em `state.json`, avisos de backup novo
+> e `launch`. Esta página é atualizada conforme eles saem.
 
 O objetivo do [roadmap](roadmap.md#fase-2-sincronização-entre-máquinas):
 jogar num PC, sentar em outro e encontrar lá as mesmas configurações de
@@ -110,7 +111,9 @@ antes do envio; o servidor só vê dados cifrados.
   mas **não** são aplicados ao restaurar um backup feito em outra máquina,
   a não ser que você ligue `sync_config_wtf` na configuração.
 
-## Comandos planejados
+## Comandos
+
+`remote`, `push` e `pull` já existem; `sync` está planejado.
 
 | Comando | O que faz |
 | --- | --- |

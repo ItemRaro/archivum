@@ -10,10 +10,13 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ## [Unreleased]
 
 ### Added
-- Design of sync between machines in [docs/sync.md](docs/sync.md) (draft),
-  and its storage layer: a synced-folder backend with a checksum record per
-  backup, so a half-synced or tampered backup is never offered. No sync
-  commands yet.
+- `archivum remote [show | set folder <path> | off]`, `archivum push` and
+  `archivum pull`: the first sync commands. Use a folder kept in sync by
+  Syncthing, a cloud drive app or a NAS share as the remote, upload manual
+  backups to it and download other machines' backups. Every backup gets a
+  checksum record; a backup still syncing, damaged or tampered with is
+  never offered or kept. Pull never restores. See [docs/sync.md](docs/sync.md).
+- Design of sync between machines in [docs/sync.md](docs/sync.md).
 
 ## [0.3.0] - 2026-11-29
 
