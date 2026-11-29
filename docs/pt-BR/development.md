@@ -6,7 +6,9 @@
 
 ```
 cmd/archivum/          CLI: só leitura de argumentos e saída
-internal/gameinstall/  exe → detecção da versão, leitor do .build.info
+cmd/archivum/ui.go     `archivum ui`: net/http + html/template, roda os comandos da CLI no mesmo processo
+cmd/archivum/ui/       modelos das páginas e CSS embutidos (sem JavaScript)
+internal/gameinstall/  exe → detecção da versão, leitor do .build.info, busca de instalações
 internal/config/       configuração da máquina (JSON)
 internal/wtf/          estrutura da WTF: contas, personagens, SavedVariables, hash do conteúdo
 internal/addons/       leitura de .toc, varredura de addons

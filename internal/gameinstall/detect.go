@@ -108,11 +108,15 @@ func Detect(exe, flavorOverride string) (Install, error) {
 
 func pickRow(rows []map[string]string, expected string) map[string]string {
 	if expected != "" {
+		// A known flavor folder only takes its own product's row: with
+		// _retail_ next to _forever_ and a .build.info listing only wowf,
+		// _retail_ must not be reported as "forever".
 		for _, r := range rows {
 			if r["Product"] == expected {
 				return r
 			}
 		}
+		return nil
 	}
 	if len(rows) == 1 {
 		return rows[0]

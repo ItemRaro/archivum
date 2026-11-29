@@ -142,6 +142,12 @@ atuais.
 | `archivum config keep <N>` | Backups manuais mantidos por jogo |
 | `archivum config keep-auto <N>` | Backups automáticos mantidos por jogo |
 
+### `archivum ui`
+
+Inicia a interface web local e a abre no navegador. `--port N` escolhe a
+porta (padrão: uma livre aleatória), `--no-browser` só mostra o link.
+Detalhes em [Interface web](ui.md).
+
 ### `archivum version`
 
 Mostra a versão.

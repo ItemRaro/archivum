@@ -1,0 +1,37 @@
+{{template "head" .}}
+{{$csrf := .CSRF}}{{$d := .Data}}
+<section>
+<h2>Games</h2>
+{{if $d.Cfg.Installs}}<table>
+<tr><th>Name</th><th>Flavor</th><th>Build</th><th>Executable</th><th></th></tr>
+{{range $d.Cfg.Installs}}<tr><td><a href="/game?g={{.Name}}">{{.Name}}</a></td><td>{{.Flavor}}</td><td>{{.Version}}</td><td class="path">{{.Exe}}</td>
+<td><form method="post" action="/forget">{{template "csrf" $csrf}}<input type="hidden" name="g" value="{{.Name}}"><button class="danger" type="submit" title="Files and backups are not touched">Forget</button></form></td></tr>{{end}}
+</table>{{else}}<p>No game registered yet.</p>{{end}}
+
+<h3>Add a game</h3>
+<form method="post" action="/detect" class="row">{{template "csrf" $csrf}}
+<label>Game folder or Wow.exe <input type="text" name="path" value="{{$d.Path}}" size="70" placeholder="e.g. ~/Games/battlenet/drive_c/Program Files (x86)/World of Warcraft"></label>
+<button type="submit">Detect</button>
+</form>
+<p class="hint">Leave it empty to search the usual places (Windows default, Wine, Lutris, Bottles and Steam prefixes). A Wine prefix, the World of Warcraft folder, a flavor folder like <code>_retail_</code> or the exe itself all work.</p>
+{{if $d.Searched}}
+{{if $d.Candidates}}<table>
+<tr><th>Executable</th><th>Flavor</th><th>Build</th><th></th></tr>
+{{range $d.Candidates}}<tr><td class="path">{{.Exe}}</td><td>{{.Flavor}}</td><td>{{.Version}}</td>
+<td>{{if .Registered}}registered as {{.Registered}}{{else if .Err}}<span class="warn">{{.Err}}</span>{{else}}<form method="post" action="/add">{{template "csrf" $csrf}}<input type="hidden" name="exe" value="{{.Exe}}"><button type="submit">Add</button></form>{{end}}</td></tr>{{end}}
+</table>{{else}}<div class="msg err">No WoW executable found.</div>{{end}}
+<details><summary>Searched {{len $d.Locations}} folder(s)</summary><ul>{{range $d.Locations}}<li class="path">{{.}}</li>{{end}}</ul></details>
+{{end}}
+</section>
+
+<section>
+<h2>Backups</h2>
+<form method="post" action="/settings" class="grid">{{template "csrf" $csrf}}
+<label>Backup folder <input type="text" name="backup_dir" value="{{$d.Cfg.BackupDir}}" size="70"></label>
+<label>Manual backups to keep per game <input type="number" name="keep" min="1" value="{{$d.Cfg.KeepManual}}"></label>
+<label>Automatic backups to keep per game <input type="number" name="keep_auto" min="1" value="{{$d.Cfg.KeepAuto}}"></label>
+<button type="submit">Save</button>
+</form>
+<p class="hint">Config file: <span class="path">{{$d.Cfg.Path}}</span></p>
+</section>
+{{template "foot"}}

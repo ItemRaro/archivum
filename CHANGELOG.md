@@ -9,6 +9,25 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-11-29
+
+### Added
+- `archivum ui`: a simple local web UI. Find and register the game
+  (**Detect** searches the usual Windows, macOS, Wine, Lutris, Bottles,
+  Steam/Proton and `/srv/games` folders, or a folder you type), set the
+  backup folder and retention, see each game's status, back up with a note,
+  preview a restore (same text as `--dry-run`) and run it, with or without
+  `--no-conf`, and delete backups. Backup and restore are blocked while the
+  game is running. It listens on 127.0.0.1 only, needs the per-run link,
+  checks Host, CSRF and same-origin on every form, and has no JavaScript.
+  See [docs/ui.md](docs/ui.md).
+
+### Fixed
+- A flavor folder whose product is missing from `.build.info` (for example a
+  leftover `_retail_` next to `_forever_` when `.build.info` only lists
+  `wowf`) is no longer reported as the other flavor; its flavor comes from
+  the folder name.
+
 ## [0.2.0] - 2026-11-27
 
 Changes from the first days of real use.
@@ -94,7 +113,8 @@ First release: local backup and restore of the WTF folder.
 - Documentation in English and Portuguese, and CI that builds static
   binaries for Linux (amd64, arm64) and Windows.
 
-[Unreleased]: https://shiva.ddns.net/aerona-bot/archivum/-/compare/v0.2.0...main
+[Unreleased]: https://shiva.ddns.net/aerona-bot/archivum/-/compare/v0.3.0...main
+[0.3.0]: https://shiva.ddns.net/aerona-bot/archivum/-/releases/v0.3.0
 [0.2.0]: https://shiva.ddns.net/aerona-bot/archivum/-/releases/v0.2.0
 [0.1.1]: https://shiva.ddns.net/aerona-bot/archivum/-/releases/v0.1.1
 [0.1.0]: https://shiva.ddns.net/aerona-bot/archivum/-/releases/v0.1.0

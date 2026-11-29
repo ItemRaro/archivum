@@ -1,0 +1,25 @@
+{{template "head" .}}
+{{$csrf := .CSRF}}{{$d := .Data}}
+{{if $d.Running}}<div class="msg warn">The game is running (pid {{$d.PID}}). Backup and restore are blocked until you quit it: WoW writes your settings on exit.</div>{{end}}
+<section>
+<h2>Status</h2>
+<pre>{{$d.Status}}</pre>
+</section>
+<section>
+<h2>Back up now</h2>
+<form method="post" action="/backup" class="row">{{template "csrf" $csrf}}
+<input type="hidden" name="g" value="{{$d.Name}}">
+<label>Note <input type="text" name="note" size="40" maxlength="200" placeholder="optional"></label>
+<button type="submit"{{if $d.Running}} disabled{{end}}>Back up now</button>
+</form>
+</section>
+<section>
+<h2>Backups</h2>
+{{if $d.Backups}}<table>
+<tr><th>#</th><th>Date (local)</th><th>Kind</th><th>Build</th><th>Size</th><th>Note</th><th></th></tr>
+{{range $d.Backups}}<tr><td>{{.N}}</td><td>{{.Date}}</td><td>{{.Kind}}</td><td>{{.Build}}</td><td>{{.Size}}</td><td>{{.Note}}</td>
+<td class="actions"><form method="get" action="/restore"><input type="hidden" name="g" value="{{$d.Name}}"><input type="hidden" name="f" value="{{.File}}"><label class="inline"><input type="checkbox" name="noconf" value="1"> keep this PC's Config.wtf</label> <button type="submit">Restore...</button></form>
+<form method="get" action="/delete"><input type="hidden" name="g" value="{{$d.Name}}"><input type="hidden" name="f" value="{{.File}}"><button class="danger" type="submit">Delete...</button></form></td></tr>{{end}}
+</table>{{else}}<p>No backups yet.</p>{{end}}
+</section>
+{{template "foot"}}

@@ -16,7 +16,8 @@ another PC.
 - Every restore takes a safety backup first, and `archivum restore undo`
   goes back.
 
-Status: **0.2.0**, local backup and restore. Sync between machines and addon
+Status: **0.3.0**, local backup and restore, from the command line or a
+simple web UI. Sync between machines and addon
 install/update through CurseForge are next (see the [roadmap](docs/roadmap.md)).
 
 ## Install
@@ -99,6 +100,17 @@ archivum restore undo                        # back to the state before the last
 
 Add `--dry-run` to see what a restore would change without touching anything.
 
+### Prefer clicking? `archivum ui`
+
+```sh
+archivum ui
+```
+
+opens a local page in your browser where you can find and register the game
+(**Detect** searches the usual Wine, Lutris, Bottles, Steam and Windows
+folders), back up, preview and run a restore, and delete old backups. It
+only listens on `127.0.0.1`. See [docs/ui.md](docs/ui.md).
+
 ## Commands
 
 | Command | What it does |
@@ -112,6 +124,7 @@ Add `--dry-run` to see what a restore would change without touching anything.
 | `archivum status` | Paths, whether the game is running, last backup, missing or outdated addons |
 | `archivum addons` | Installed addons with version and CurseForge ID |
 | `archivum config` | Show or change the backup folder and retention |
+| `archivum ui` | Local web UI for all of the above (`--port`, `--no-browser`) |
 
 `<ref>` can be `latest`, `undo`, a number from `archivum list` (1 = newest),
 or a file name or path. With more than one game registered, choose one with
@@ -122,6 +135,7 @@ or a file name or path. With more than one game registered, choose one with
 - [Installation](docs/installation.md): downloads, checksums, building,
   config locations, uninstalling
 - [Usage](docs/usage.md): every command and flag
+- [Web UI](docs/ui.md): `archivum ui`, its pages and how it is secured
 - [Games and flavors](docs/games-and-flavors.md): how the exe is detected,
   supported flavors
 - [Backups](docs/backups.md): file format, naming, what's inside, retention

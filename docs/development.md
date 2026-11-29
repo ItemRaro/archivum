@@ -6,7 +6,9 @@
 
 ```
 cmd/archivum/          CLI: argument parsing and output only
-internal/gameinstall/  exe → flavor detection, .build.info parser
+cmd/archivum/ui.go     `archivum ui`: net/http + html/template, runs the CLI commands in-process
+cmd/archivum/ui/       embedded page templates and CSS (no JavaScript)
+internal/gameinstall/  exe → flavor detection, .build.info parser, finding installs
 internal/config/       per-machine config (JSON)
 internal/wtf/          WTF layout: accounts, characters, SavedVariables, content hash
 internal/addons/       .toc parsing, addon scan

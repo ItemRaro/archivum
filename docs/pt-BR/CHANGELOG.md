@@ -9,6 +9,25 @@ e o projeto usa [Versionamento Semântico](https://semver.org/lang/pt-BR/spec/v2
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-11-29
+
+### Adicionado
+- `archivum ui`: uma interface web local simples. Encontre e registre o
+  jogo (**Detect** procura nas pastas de sempre do Windows, macOS, Wine,
+  Lutris, Bottles, Steam/Proton e `/srv/games`, ou numa pasta que você
+  digitar), defina a pasta de backups e a retenção, veja o status de cada
+  jogo, faça backup com uma nota, veja o plano de uma restauração (o mesmo
+  texto do `--dry-run`) e execute, com ou sem `--no-conf`, e apague backups.
+  Backup e restauração ficam bloqueados com o jogo aberto. Ela só escuta em
+  127.0.0.1, exige o link da execução, confere Host, CSRF e mesma origem em
+  todo formulário, e não tem JavaScript. Veja [ui.md](ui.md).
+
+### Corrigido
+- Uma pasta de versão cujo produto não está no `.build.info` (por exemplo
+  um `_retail_` que sobrou ao lado do `_forever_` quando o `.build.info` só
+  lista `wowf`) não é mais reconhecida como a outra versão; a versão vem do
+  nome da pasta.
+
 ## [0.2.0] - 2026-11-27
 
 Mudanças vindas dos primeiros dias de uso real.
@@ -97,7 +116,8 @@ Primeira versão: backup e restauração locais da pasta WTF.
 - Documentação em inglês e português, e CI que gera binários estáticos para
   Linux (amd64, arm64) e Windows.
 
-[Unreleased]: https://shiva.ddns.net/aerona-bot/archivum/-/compare/v0.2.0...main
+[Unreleased]: https://shiva.ddns.net/aerona-bot/archivum/-/compare/v0.3.0...main
+[0.3.0]: https://shiva.ddns.net/aerona-bot/archivum/-/releases/v0.3.0
 [0.2.0]: https://shiva.ddns.net/aerona-bot/archivum/-/releases/v0.2.0
 [0.1.1]: https://shiva.ddns.net/aerona-bot/archivum/-/releases/v0.1.1
 [0.1.0]: https://shiva.ddns.net/aerona-bot/archivum/-/releases/v0.1.0

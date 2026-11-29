@@ -42,6 +42,7 @@ Usage:
   archivum status  [-g game]          paths, last backup, addon drift
   archivum addons  [-g game]          installed addons (from .toc files)
   archivum config  [backup-dir <path> | keep <N> | keep-auto <N>]
+  archivum ui      [--port N] [--no-browser]   local web UI (127.0.0.1)
   archivum version
 
 <ref> is: latest (newest manual backup), undo (state before the last
@@ -117,6 +118,8 @@ func (a *app) dispatch(args []string) error {
 		return a.addons(rest)
 	case "config":
 		return a.config(rest)
+	case "ui":
+		return a.ui(rest)
 	}
 	return fmt.Errorf("unknown command %q (see: archivum help)", cmd)
 }
@@ -402,25 +405,7 @@ func (a *app) restore(args []string) error {
 	if err != nil {
 		return err
 	}
-	m := plan.Manifest
-	a.printf("Backup:  %s\n         %s, build %s, %s", filepath.Base(e.Path),
-		m.Created.Local().Format("2006-01-02 15:04"), dash(m.GameVersion), m.Kind)
-	if m.Note != "" {
-		a.printf(", %q", m.Note)
-	}
-	a.printf("\nScope:   %s\nChanges: %d file(s) written", plan.Scope, plan.Written)
-	if plan.Removed > 0 {
-		a.printf(", %d file(s) not in the backup will be removed", plan.Removed)
-	}
-	a.println()
-	if len(plan.Ignored) > 0 {
-		a.printf("Skipped: %d file(s) in the backup that aren't WoW config files (never restored):\n", len(plan.Ignored))
-		a.printList(plan.Ignored, 10)
-	}
-	if len(plan.AddonChanges) > 0 {
-		a.println("\nAddons this configuration expects, compared with Interface/AddOns:")
-		a.printAddonChanges(plan.AddonChanges)
-	}
+	a.printPlan(e, plan)
 	if *dry {
 		a.println("Dry run: nothing changed.")
 		return nil
@@ -449,6 +434,30 @@ func (a *app) restore(args []string) error {
 		a.printf("\nReminder: %d addon(s) above are missing or need an update; the restored settings for them only apply once they're installed.\n", n)
 	}
 	return nil
+}
+
+// printPlan prints a restore plan (the dry-run result), shared by the CLI
+// and the web UI.
+func (a *app) printPlan(e backup.Entry, plan *backup.RestoreResult) {
+	m := plan.Manifest
+	a.printf("Backup:  %s\n         %s, build %s, %s", filepath.Base(e.Path),
+		m.Created.Local().Format("2006-01-02 15:04"), dash(m.GameVersion), m.Kind)
+	if m.Note != "" {
+		a.printf(", %q", m.Note)
+	}
+	a.printf("\nScope:   %s\nChanges: %d file(s) written", plan.Scope, plan.Written)
+	if plan.Removed > 0 {
+		a.printf(", %d file(s) not in the backup will be removed", plan.Removed)
+	}
+	a.println()
+	if len(plan.Ignored) > 0 {
+		a.printf("Skipped: %d file(s) in the backup that aren't WoW config files (never restored):\n", len(plan.Ignored))
+		a.printList(plan.Ignored, 10)
+	}
+	if len(plan.AddonChanges) > 0 {
+		a.println("\nAddons this configuration expects, compared with Interface/AddOns:")
+		a.printAddonChanges(plan.AddonChanges)
+	}
 }
 
 // printAddonChanges lists the result of addons.Check. Addons made of many

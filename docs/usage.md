@@ -138,6 +138,12 @@ With no arguments, shows the config file path and the current settings.
 | `archivum config keep <N>` | Manual backups kept per game |
 | `archivum config keep-auto <N>` | Automatic backups kept per game |
 
+### `archivum ui`
+
+Starts the local web UI and opens it in the browser. `--port N` picks the
+port (default: a random free one), `--no-browser` only prints the link.
+Details in [Web UI](ui.md).
+
 ### `archivum version`
 
 Prints the version.

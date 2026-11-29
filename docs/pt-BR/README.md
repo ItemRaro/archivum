@@ -17,7 +17,8 @@ quando você troca de PC.
 - Toda restauração faz um backup de segurança antes, e
   `archivum restore undo` desfaz.
 
-Status: **0.2.0**, backup e restauração locais. A sincronização entre
+Status: **0.3.0**, backup e restauração locais, pela linha de comando ou por
+uma interface web simples. A sincronização entre
 máquinas e a instalação/atualização de addons via CurseForge vêm a seguir (veja
 o [roadmap](roadmap.md)).
 
@@ -102,6 +103,17 @@ archivum restore undo                        # volta ao estado de antes da últi
 Acrescente `--dry-run` para ver o que uma restauração mudaria, sem mexer em
 nada.
 
+### Prefere clicar? `archivum ui`
+
+```sh
+archivum ui
+```
+
+abre uma página local no navegador onde você encontra e registra o jogo
+(**Detect** procura nas pastas de sempre do Wine, Lutris, Bottles, Steam e
+Windows), faz backup, vê o plano e executa uma restauração, e apaga backups
+antigos. Ela só escuta em `127.0.0.1`. Veja [ui.md](ui.md).
+
 ## Comandos
 
 | Comando | O que faz |
@@ -115,6 +127,7 @@ nada.
 | `archivum status` | Caminhos, se o jogo está aberto, último backup, addons faltando ou desatualizados |
 | `archivum addons` | Addons instalados, com versão e ID da CurseForge |
 | `archivum config` | Mostra ou muda a pasta de backups e a retenção |
+| `archivum ui` | Interface web local para tudo isso (`--port`, `--no-browser`) |
 
 `<ref>` pode ser `latest`, `undo`, um número de `archivum list` (1 = o mais
 novo), ou um nome ou caminho de arquivo. Com mais de um jogo registrado,
@@ -125,6 +138,7 @@ escolha qual com `-g <nome>`.
 - [Instalação](installation.md): downloads, checksums, compilação,
   onde ficam os arquivos, desinstalação
 - [Uso](usage.md): todos os comandos e opções
+- [Interface web](ui.md): o `archivum ui`, suas páginas e como é protegida
 - [Jogos e versões](games-and-flavors.md): como o exe é detectado,
   versões suportadas
 - [Backups](backups.md): formato, nome dos arquivos, conteúdo, retenção

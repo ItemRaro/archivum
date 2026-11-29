@@ -1,0 +1,9 @@
+{{template "head" .}}
+{{$d := .Data}}
+<p>Delete <strong class="path">{{$d.File}}</strong> of {{$d.Game}}? This cannot be undone.</p>
+<form method="post" action="/delete" class="row">{{template "csrf" .CSRF}}
+<input type="hidden" name="g" value="{{$d.Game}}"><input type="hidden" name="f" value="{{$d.File}}">
+<button class="danger" type="submit">Delete</button>
+<a href="/game?g={{$d.Game}}">Cancel</a>
+</form>
+{{template "foot"}}
