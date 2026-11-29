@@ -8,11 +8,14 @@ import (
 	"os"
 	"path/filepath"
 	"strconv"
+	"time"
 
 	"shiva.ddns.net/aerona-bot/archivum/internal/archive"
 	"shiva.ddns.net/aerona-bot/archivum/internal/backup"
 	"shiva.ddns.net/aerona-bot/archivum/internal/config"
 	"shiva.ddns.net/aerona-bot/archivum/internal/remote"
+	"shiva.ddns.net/aerona-bot/archivum/internal/syncstate"
+	"shiva.ddns.net/aerona-bot/archivum/internal/wtf"
 )
 
 // backend opens the configured remote.
@@ -79,6 +82,12 @@ func (a *app) remoteShow() error {
 			return err
 		}
 		a.printf("\n%s (%s): %d backup(s)\n", inst.Name, inst.Flavor, len(objs))
+		if st, err := syncstate.Load(syncstate.PathFor(a.cfg.Path())); err == nil {
+			if base, ok := st.Get(inst.Flavor); ok {
+				_, name, _ := remote.SplitKey(base.Key)
+				a.printf("synced with: %s (%s)\n", name, base.At.Local().Format("2006-01-02 15:04"))
+			}
+		}
 		if len(objs) == 0 {
 			continue
 		}
@@ -98,6 +107,75 @@ func (a *app) remoteShow() error {
 		a.printTable(t)
 	}
 	return nil
+}
+
+// remoteNotice prints one line when the remote has a backup of this game
+// newer than every local one and not downloaded yet. Remote errors are
+// not shown here (the remote may be offline); `remote show` reports them.
+func (a *app) remoteNotice(s *backup.Service) {
+	if a.cfg.Remote == nil {
+		return
+	}
+	b, err := a.backend()
+	if err != nil {
+		return
+	}
+	objs, err := b.List(context.Background(), s.Inst.Flavor)
+	if err != nil || len(objs) == 0 {
+		return
+	}
+	o := objs[len(objs)-1]
+	_, name, _ := remote.SplitKey(o.Key)
+	n, _ := backup.ParseName(name)
+	if _, err := os.Stat(filepath.Join(s.Dir(), name)); err == nil {
+		return
+	}
+	entries, _ := s.List()
+	for _, e := range entries {
+		if e.Name.Kind == backup.KindManual && !e.Name.Time.Before(n.Time) {
+			return
+		}
+	}
+	a.printf("\nnote: the remote has a newer backup (%s, from %s). Get it with: archivum pull\n",
+		n.Time.Local().Format("2006-01-02 15:04"), dash(o.Machine))
+}
+
+// baseAfterRestore records e as the sync base when it is on the remote.
+// Best effort: the restore already succeeded, so errors only print a note.
+func (a *app) baseAfterRestore(s *backup.Service, e backup.Entry) {
+	if a.cfg.Remote == nil {
+		return
+	}
+	b, err := a.backend()
+	if err != nil {
+		return
+	}
+	key := remote.Key(s.Inst.Flavor, filepath.Base(e.Path))
+	objs, err := b.List(context.Background(), s.Inst.Flavor)
+	if err != nil {
+		return
+	}
+	for _, o := range objs {
+		if o.Key == key {
+			if err := a.recordBase(s, key); err != nil {
+				a.printf("note: could not record the sync base: %v\n", err)
+			}
+			return
+		}
+	}
+}
+
+// recordBase remembers that this PC's WTF matches remote backup key.
+func (a *app) recordBase(s *backup.Service, key string) error {
+	h, err := wtf.SyncHash(s.Inst.WTFDir())
+	if err != nil {
+		return err
+	}
+	st, err := syncstate.Load(syncstate.PathFor(a.cfg.Path()))
+	if err != nil {
+		return err
+	}
+	return st.Set(s.Inst.Flavor, syncstate.Base{Key: key, SyncHash: h, At: time.Now().UTC()})
 }
 
 func (a *app) push(args []string) error {
@@ -135,17 +213,27 @@ func (a *app) push(args []string) error {
 	if err != nil {
 		return err
 	}
+	pushed := false
 	for _, o := range objs {
 		if o.Key == key {
 			a.printf("%s is already on the remote.\n", filepath.Base(e.Path))
-			return nil
+			pushed = true
 		}
 	}
-	o, err := b.Put(ctx, key, e.Path, machineName())
-	if err != nil {
-		return err
+	if !pushed {
+		o, err := b.Put(ctx, key, e.Path, machineName())
+		if err != nil {
+			return err
+		}
+		a.printf("Pushed %s (%s, sha256 %s…)\n", filepath.Base(e.Path), humanSize(o.Size), o.SHA256[:12])
 	}
-	a.printf("Pushed %s (%s, sha256 %s…)\n", filepath.Base(e.Path), humanSize(o.Size), o.SHA256[:12])
+	// The pushed backup is this PC's sync base only if WTF still holds
+	// exactly what it contains.
+	if m, err := backup.ReadManifest(e.Path); err == nil {
+		if h, err := wtf.Hash(s.Inst.WTFDir()); err == nil && h == m.WTFHash {
+			return a.recordBase(s, key)
+		}
+	}
 	return nil
 }
 

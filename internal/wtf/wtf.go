@@ -176,7 +176,16 @@ func Resolve(dir string) string {
 // Hash returns a content hash over every game file (see IsGameFile) under
 // wtfDir except archivum's own folder. Used to detect whether two
 // snapshots differ.
-func Hash(wtfDir string) (string, error) {
+func Hash(wtfDir string) (string, error) { return hashFiles(wtfDir, IsGameFile) }
+
+// SyncHash is Hash without the machine config files (IsMachineConfig).
+// Sync uses it to tell whether the player's settings changed: new graphics
+// settings on one PC are not a reason to sync.
+func SyncHash(wtfDir string) (string, error) {
+	return hashFiles(wtfDir, func(rel string) bool { return IsGameFile(rel) && !IsMachineConfig(rel) })
+}
+
+func hashFiles(wtfDir string, include func(rel string) bool) (string, error) {
 	wtfDir = Resolve(wtfDir)
 	h := sha256.New()
 	err := filepath.WalkDir(wtfDir, func(p string, d fs.DirEntry, err error) error {
@@ -191,7 +200,7 @@ func Hash(wtfDir string) (string, error) {
 			}
 			return nil
 		}
-		if !d.Type().IsRegular() || !IsGameFile(rel) {
+		if !d.Type().IsRegular() || !include(rel) {
 			return nil
 		}
 		f, err := os.Open(p)

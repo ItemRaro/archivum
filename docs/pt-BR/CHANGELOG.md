@@ -17,6 +17,9 @@ e o projeto usa [Versionamento Semântico](https://semver.org/lang/pt-BR/spec/v2
   das outras máquinas. Cada backup ganha um registro de checksum; um backup
   ainda sincronizando, danificado ou adulterado nunca é oferecido nem
   mantido. O pull nunca restaura. Veja [sync.md](sync.md).
+- `status`, `list` e `backup` avisam quando o remoto tem um backup mais
+  novo. O `remote show` mostra o backup com que este PC sincronizou por
+  último (guardado em `state.json`, ao lado da configuração).
 - Design da sincronização entre máquinas em [sync.md](sync.md).
 
 ## [0.3.0] - 2026-11-29

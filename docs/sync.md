@@ -3,10 +3,10 @@
 > 🇧🇷 [Versão em português](pt-BR/sync.md)
 
 > **Status:** in progress. Shipped: the storage layer (`internal/remote`,
-> synced-folder backend) and the `remote`, `push` and `pull` commands
-> ([usage](usage.md#sync-early)). Still planned: `archivum sync`, the base
-> in `state.json`, new-backup notices and `launch`. This page is updated as
-> they ship.
+> synced-folder backend), the `remote`, `push` and `pull` commands
+> ([usage](usage.md#sync-early)), new-backup notices and the base in
+> `state.json`. Still planned: `archivum sync` and `launch`. This page is
+> updated as they ship.
 
 The goal from the [roadmap](roadmap.md#phase-2-sync-between-machines):
 play on one PC, sit down at another, and get the same addon settings
@@ -123,9 +123,11 @@ newer than this machine's base.
 
 ### What `archivum sync` decides
 
-"Local changed" means the WTF folder differs from the base (same
-`wtf_hash` check that makes `backup` say "unchanged"). "Remote changed"
-means the newest backup on the remote is not the base.
+"Local changed" means the WTF folder differs from the base: archivum
+compares a hash of the game files, without `Config.wtf` and the other
+per-machine files, with the one stored in the base (new graphics settings
+are not a reason to sync). "Remote changed" means the newest backup on the
+remote is not the base.
 
 | Local changed | Remote changed | Result |
 | --- | --- | --- |
@@ -140,5 +142,7 @@ check before starting the game and pushes after it exits.
 ### Per-machine state
 
 The base lives next to the config, in `state.json`: per flavor, the key
-and `wtf_hash` of the last backup synced. It's per machine and never
+of the last backup synced and that hash of WTF right after the sync. It's
+recorded after a `push` of a backup that matches WTF and after a full
+restore of a backup that's on the remote. It's per machine and never
 travels.

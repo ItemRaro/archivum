@@ -15,6 +15,7 @@ internal/addons/       leitura de .toc, varredura de addons
 internal/archive/      gravação/leitura de .tar.gz, extração segura
 internal/backup/       nomes de backup, criar/listar/resolver/restaurar/limpar
 internal/remote/       backends de sincronização (pasta sincronizada), registros de checksum
+internal/syncstate/    base de sincronização da máquina (state.json)
 internal/proc/         "o jogo está aberto?" (/proc do Linux, entende Wine)
 internal/testutil/     instalações falsas do WoW para os testes
 docs/                  documentação em inglês; docs/pt-BR/ tem a versão em português

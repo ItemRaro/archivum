@@ -282,6 +282,7 @@ func (a *app) backup(args []string) error {
 	if errors.As(err, &unchanged) {
 		a.printf("Nothing changed since the last backup (%s). Use --force to save another copy.\n",
 			filepath.Base(unchanged.Existing.Path))
+		a.remoteNotice(s)
 		return nil
 	}
 	if err != nil {
@@ -297,6 +298,7 @@ func (a *app) backup(args []string) error {
 	if dropped, err := s.Prune(a.cfg.KeepManual, a.cfg.KeepAuto, false); err == nil && len(dropped) > 0 {
 		a.printf("  pruned %d old backup(s) (keeping %d manual, %d automatic)\n", len(dropped), a.cfg.KeepManual, a.cfg.KeepAuto)
 	}
+	a.remoteNotice(s)
 	return nil
 }
 
@@ -316,6 +318,7 @@ func (a *app) list(args []string) error {
 	}
 	if len(entries) == 0 {
 		a.printf("No backups yet in %s. Run: archivum backup\n", s.Dir())
+		a.remoteNotice(s)
 		return nil
 	}
 	t := table{{"#", "DATE (local)", "KIND", "BUILD", "SIZE", "NOTE"}}
@@ -335,6 +338,7 @@ func (a *app) list(args []string) error {
 	}
 	a.printTable(t)
 	a.printf("\nFolder: %s\n", s.Dir())
+	a.remoteNotice(s)
 	return nil
 }
 
@@ -443,6 +447,10 @@ func (a *app) restore(args []string) error {
 	}
 	if n := len(res.AddonChanges); n > 0 {
 		a.printf("\nReminder: %d addon(s) above are missing or need an update; the restored settings for them only apply once they're installed.\n", n)
+	}
+	// A full restore of a backup that is on the remote makes it the sync base.
+	if opt.Char == "" && opt.Addon == "" {
+		a.baseAfterRestore(s, e)
 	}
 	return nil
 }
@@ -615,6 +623,10 @@ func (a *app) status(args []string) error {
 		}
 		a.printf("Last backup: %s (%s ago%s)\n", last.Name.Time.Local().Format("2006-01-02 15:04"), age, changed)
 	}
+	if a.cfg.Remote != nil {
+		a.printf("Remote:   %s %s\n", a.cfg.Remote.Type, a.cfg.Remote.Path)
+	}
+	a.remoteNotice(s)
 
 	// Addon drift: the addons the last backup expects vs what's installed.
 	installed, err := addons.Scan(in.AddOnsDir())

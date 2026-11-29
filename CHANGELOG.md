@@ -16,6 +16,9 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   backups to it and download other machines' backups. Every backup gets a
   checksum record; a backup still syncing, damaged or tampered with is
   never offered or kept. Pull never restores. See [docs/sync.md](docs/sync.md).
+- `status`, `list` and `backup` note when the remote has a newer backup.
+  `remote show` shows the backup this PC last synced with (kept in
+  `state.json` next to the config).
 - Design of sync between machines in [docs/sync.md](docs/sync.md).
 
 ## [0.3.0] - 2026-11-29

@@ -134,6 +134,13 @@ a backup still syncing or damaged is refused. It doesn't restore: run
 `archivum restore <file> --dry-run` to see what would change, and add
 `--no-conf` to keep this PC's graphics settings.
 
+`status`, `list` and `backup` end with a one-line note when the remote has
+a backup newer than every local one. After a `push` (of a backup that
+matches WTF) or a full restore of a backup that's on the remote, archivum
+remembers it as this PC's sync base (`state.json`, next to the config;
+shown by `remote show` as "synced with"). The coming `archivum sync` uses
+it to tell which side changed.
+
 ## Information
 
 ### `archivum status`

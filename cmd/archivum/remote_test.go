@@ -44,12 +44,16 @@ func TestPushPullTwoMachines(t *testing.T) {
 	if out := cli(t, "push"); !strings.Contains(out, "already on the remote") {
 		t.Fatal(out)
 	}
-	if out := cli(t, "remote", "show"); !strings.Contains(out, "1 backup(s)") || !strings.Contains(out, "yes") {
+	if out := cli(t, "remote", "show"); !strings.Contains(out, "1 backup(s)") || !strings.Contains(out, "yes") ||
+		!strings.Contains(out, "synced with: forever_") {
 		t.Fatal(out)
 	}
 
 	b := setup()
 	cli(t, "remote", "set", "folder", shared)
+	if out := cli(t, "list"); !strings.Contains(out, "remote has a newer backup") {
+		t.Fatalf("no new-backup notice:\n%s", out)
+	}
 	if out := cli(t, "remote", "show"); !strings.Contains(out, "1 backup(s)") || !strings.Contains(out, " no") {
 		t.Fatal(out)
 	}
@@ -66,6 +70,12 @@ func TestPushPullTwoMachines(t *testing.T) {
 	cli(t, "restore", "latest", "--yes")
 	if got, _ := os.ReadFile(sv(b)); string(got) != "FROM_A" {
 		t.Fatalf("after restore on B: %q", got)
+	}
+	if out := cli(t, "remote", "show"); !strings.Contains(out, "synced with: forever_") {
+		t.Fatalf("no base after restore on B:\n%s", out)
+	}
+	if out := cli(t, "status"); strings.Contains(out, "newer backup") || !strings.Contains(out, "Remote:   folder") {
+		t.Fatal(out)
 	}
 
 	// A corrupted remote backup is refused and leaves nothing behind.

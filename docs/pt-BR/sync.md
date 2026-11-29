@@ -3,10 +3,10 @@
 > 🇺🇸 [English version](../sync.md)
 
 > **Status:** em andamento. Já existe: a camada de armazenamento
-> (`internal/remote`, backend de pasta sincronizada) e os comandos
-> `remote`, `push` e `pull` ([uso](usage.md#sincronização-início)). Ainda
-> planejado: `archivum sync`, a base em `state.json`, avisos de backup novo
-> e `launch`. Esta página é atualizada conforme eles saem.
+> (`internal/remote`, backend de pasta sincronizada), os comandos
+> `remote`, `push` e `pull` ([uso](usage.md#sincronização-início)), os
+> avisos de backup novo e a base em `state.json`. Ainda planejado:
+> `archivum sync` e `launch`. Esta página é atualizada conforme eles saem.
 
 O objetivo do [roadmap](roadmap.md#fase-2-sincronização-entre-máquinas):
 jogar num PC, sentar em outro e encontrar lá as mesmas configurações de
@@ -128,9 +128,11 @@ backup mais novo que a base desta máquina.
 
 ### O que o `archivum sync` decide
 
-"Local mudou" quer dizer que a pasta WTF é diferente da base (a mesma
-checagem de `wtf_hash` que faz o `backup` dizer "unchanged"). "Remoto
-mudou" quer dizer que o backup mais novo no remoto não é a base.
+"Local mudou" quer dizer que a pasta WTF é diferente da base: o archivum
+compara um hash dos arquivos do jogo, sem o `Config.wtf` e os outros
+arquivos por máquina, com o guardado na base (configuração gráfica nova
+não é motivo para sincronizar). "Remoto mudou" quer dizer que o backup mais
+novo no remoto não é a base.
 
 | Local mudou | Remoto mudou | Resultado |
 | --- | --- | --- |
@@ -145,4 +147,7 @@ mesma checagem antes de abrir o jogo e envia depois que ele fecha.
 ### Estado por máquina
 
 A base fica ao lado da configuração, em `state.json`: por flavor, a chave
-e o `wtf_hash` do último backup sincronizado. É por máquina e nunca viaja.
+do último backup sincronizado e esse hash da WTF logo depois da
+sincronização. Ela é gravada depois de um `push` de um backup igual à WTF
+e depois de uma restauração completa de um backup que está no remoto. É
+por máquina e nunca viaja.

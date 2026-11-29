@@ -137,6 +137,14 @@ backup ainda sincronizando ou danificado é recusado. Não restaura: rode
 `archivum restore <arquivo> --dry-run` para ver o que mudaria, e use
 `--no-conf` para manter as configurações gráficas deste PC.
 
+`status`, `list` e `backup` terminam com um aviso de uma linha quando o
+remoto tem um backup mais novo que todos os locais. Depois de um `push` (de
+um backup igual à WTF) ou de uma restauração completa de um backup que está
+no remoto, o archivum guarda esse backup como a base de sincronização deste
+PC (`state.json`, ao lado da configuração; o `remote show` mostra como
+"synced with"). O futuro `archivum sync` usa isso para saber qual lado
+mudou.
+
 ## Informações
 
 ### `archivum status`
