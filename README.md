@@ -17,7 +17,7 @@ another PC.
 - Every restore takes a safety backup first, and `archivum restore undo`
   goes back.
 
-Status: **0.5.0**, local backup and restore from a desktop window or the
+Status: **0.5.1**, local backup and restore from a desktop window or the
 command line, and sync between machines through a synced folder
 (Syncthing, a cloud drive app, a NAS share). Our own sync server and addon
 install/update through CurseForge are next (see the [roadmap](docs/roadmap.md)).

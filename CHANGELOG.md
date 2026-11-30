@@ -9,9 +9,17 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.5.1] - 2026-11-30
+
+First published release of the desktop window: the `v0.5.0` tag pipeline
+failed in CI (lint timed out loading the cgo packages), so 0.5.0 never got
+binaries. No program changes since 0.5.0.
+
 ### Changed
 - CI builds the Linux and Windows binaries in two parallel jobs; the
   release job writes `SHA256SUMS`.
+- CI lint job: its own cache (including the golangci-lint cache) and a
+  longer timeout.
 
 ## [0.5.0] - 2026-11-30
 
@@ -174,8 +182,9 @@ First release: local backup and restore of the WTF folder.
 - Documentation in English and Portuguese, and CI that builds static
   binaries for Linux (amd64, arm64) and Windows.
 
-[Unreleased]: https://shiva.ddns.net/aerona-bot/archivum/-/compare/v0.5.0...main
-[0.5.0]: https://shiva.ddns.net/aerona-bot/archivum/-/releases/v0.5.0
+[Unreleased]: https://shiva.ddns.net/aerona-bot/archivum/-/compare/v0.5.1...main
+[0.5.1]: https://shiva.ddns.net/aerona-bot/archivum/-/releases/v0.5.1
+[0.5.0]: https://shiva.ddns.net/aerona-bot/archivum/-/tags/v0.5.0
 [0.4.0]: https://shiva.ddns.net/aerona-bot/archivum/-/releases/v0.4.0
 [0.3.0]: https://shiva.ddns.net/aerona-bot/archivum/-/releases/v0.3.0
 [0.2.0]: https://shiva.ddns.net/aerona-bot/archivum/-/releases/v0.2.0

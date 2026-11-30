@@ -9,9 +9,17 @@ e o projeto usa [Versionamento Semântico](https://semver.org/lang/pt-BR/spec/v2
 
 ## [Unreleased]
 
+## [0.5.1] - 2026-11-30
+
+Primeira versão publicada da janela do programa: o pipeline da tag `v0.5.0`
+falhou no CI (o lint estourou o tempo carregando os pacotes cgo), então a
+0.5.0 nunca recebeu binários. Nenhuma mudança no programa desde a 0.5.0.
+
 ### Alterado
 - O CI compila os binários de Linux e Windows em dois jobs paralelos; o job
   de release gera o `SHA256SUMS`.
+- Job de lint do CI: cache próprio (incluindo o cache do golangci-lint) e
+  tempo limite maior.
 
 ## [0.5.0] - 2026-11-30
 
@@ -176,8 +184,9 @@ Primeira versão: backup e restauração locais da pasta WTF.
 - Documentação em inglês e português, e CI que gera binários estáticos para
   Linux (amd64, arm64) e Windows.
 
-[Unreleased]: https://shiva.ddns.net/aerona-bot/archivum/-/compare/v0.5.0...main
-[0.5.0]: https://shiva.ddns.net/aerona-bot/archivum/-/releases/v0.5.0
+[Unreleased]: https://shiva.ddns.net/aerona-bot/archivum/-/compare/v0.5.1...main
+[0.5.1]: https://shiva.ddns.net/aerona-bot/archivum/-/releases/v0.5.1
+[0.5.0]: https://shiva.ddns.net/aerona-bot/archivum/-/tags/v0.5.0
 [0.4.0]: https://shiva.ddns.net/aerona-bot/archivum/-/releases/v0.4.0
 [0.3.0]: https://shiva.ddns.net/aerona-bot/archivum/-/releases/v0.3.0
 [0.2.0]: https://shiva.ddns.net/aerona-bot/archivum/-/releases/v0.2.0
