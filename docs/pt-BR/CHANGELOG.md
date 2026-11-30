@@ -9,6 +9,10 @@ e o projeto usa [Versionamento Semântico](https://semver.org/lang/pt-BR/spec/v2
 
 ## [Unreleased]
 
+### Alterado
+- O CI compila os binários de Linux e Windows em dois jobs paralelos; o job
+  de release gera o `SHA256SUMS`.
+
 ## [0.5.0] - 2026-11-30
 
 Uma janela de programa: rode `archivum` e clique.

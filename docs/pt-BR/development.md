@@ -98,8 +98,8 @@ O `.gitlab-ci.yml` roda em merge requests, na `main` e em tags de versão:
 | --- | --- |
 | check | `fmt` (gofmt), `vet`, `lint` (golangci-lint) |
 | test | `go test -race` com cobertura |
-| build | linux/amd64 e windows/amd64 (MinGW, `-H windowsgui`) + `SHA256SUMS` |
-| release | só em tags: envia os binários para o registro de pacotes e cria a release no GitLab |
+| build | `build:linux` (linux/amd64) e `build:windows` (MinGW, `-H windowsgui`) em paralelo |
+| release | só em tags: gera o `SHA256SUMS`, envia os binários para o registro de pacotes e cria a release no GitLab |
 
 Todo job que compila instala antes o gcc e os headers de
 OpenGL/X11/Wayland (`apt-get` na imagem do Go, `apk` na do golangci-lint).

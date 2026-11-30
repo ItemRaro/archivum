@@ -96,8 +96,8 @@ diff -r /tmp/pristine "$WTF" && echo identical
 | --- | --- |
 | check | `fmt` (gofmt), `vet`, `lint` (golangci-lint) |
 | test | `go test -race` with coverage |
-| build | linux/amd64 and windows/amd64 (MinGW, `-H windowsgui`) + `SHA256SUMS` |
-| release | tags only: upload the binaries to the package registry, create the GitLab release |
+| build | `build:linux` (linux/amd64) and `build:windows` (MinGW, `-H windowsgui`) in parallel |
+| release | tags only: write `SHA256SUMS`, upload the binaries to the package registry, create the GitLab release |
 
 Every job that compiles installs gcc and the OpenGL/X11/Wayland headers
 first (`apt-get` in the Go image, `apk` in the golangci-lint image).

@@ -9,6 +9,10 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Changed
+- CI builds the Linux and Windows binaries in two parallel jobs; the
+  release job writes `SHA256SUMS`.
+
 ## [0.5.0] - 2026-11-30
 
 A desktop window: run `archivum` and click.
