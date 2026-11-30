@@ -179,6 +179,15 @@ Lista os addons instalados, lidos dos arquivos `.toc`: pasta, versão, ID do
 projeto na CurseForge (quando o autor informa) e título. Pastas `Blizzard_*`
 são ignoradas.
 
+`--compare <latest|N|arquivo>` compara a lista de addons de um backup com o
+que está instalado: quantos faltam, quantos precisam de atualização e quantos
+estão ok, e depois a lista (addons de várias pastas aparecem uma vez só).
+Útil depois de reinstalar o jogo, antes ou depois de restaurar:
+
+```sh
+archivum addons --compare latest
+```
+
 ## Configurações
 
 ### `archivum config`

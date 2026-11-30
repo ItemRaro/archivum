@@ -175,6 +175,15 @@ Lists installed addons, read from their `.toc` files: folder, version,
 CurseForge project ID (when the author included one) and title. `Blizzard_*`
 folders are skipped.
 
+`--compare <latest|N|file>` compares a backup's addon list with what is
+installed: how many are missing, need an update or are fine, then the list
+(addons made of many folders are shown once). Handy after reinstalling the
+game, before or after restoring:
+
+```sh
+archivum addons --compare latest
+```
+
 ## Settings
 
 ### `archivum config`

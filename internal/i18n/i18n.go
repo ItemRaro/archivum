@@ -37,14 +37,6 @@ func FromLocale(loc string) string {
 	return EN
 }
 
-// Name is the language's own name, shown on the language button.
-func Name(lang string) string {
-	if lang == PT {
-		return "Português (BR)"
-	}
-	return "English"
-}
-
 // T returns the text for key in lang, formatted with args. A missing key
 // returns the key itself (the test makes sure that never ships).
 func T(lang, key string, args ...any) string {
@@ -97,13 +89,28 @@ var catalog = map[string]text{
 	"backup_now":       {"Back up now", "Fazer backup agora"},
 	"refresh":          {"Refresh", "Atualizar"},
 	"backups":          {"Backups", "Backups"},
-	"no_backups":       {"No backups yet.", "Nenhum backup ainda."},
-	"status":           {"Status", "Status"},
-	"kind_manual":      {"manual", "manual"},
-	"kind_auto":        {"auto:%s", "auto:%s"},
-	"blocked_title":    {"Game is running", "O jogo está aberto"},
-	"blocked_backup":   {"The game is running (pid %d). Quit it first so WoW has written your latest settings.", "O jogo está aberto (pid %d). Feche-o antes, para o WoW gravar suas configurações mais recentes."},
-	"blocked_restore":  {"The game is running (pid %d). Quit it first: WoW rewrites WTF on exit and would undo the restore.", "O jogo está aberto (pid %d). Feche-o antes: o WoW regrava a WTF ao sair e desfaria a restauração."},
+	"tab_backups":      {"Backups", "Backups"},
+	"tab_addons":       {"Addons", "Addons"},
+
+	"addons_compare_with":   {"Compare with backup:", "Comparar com o backup:"},
+	"addons_dir":            {"Installed addons folder: %s", "Pasta de addons instalados: %s"},
+	"addons_none_in_backup": {"This backup has no addon list.", "Este backup não tem lista de addons."},
+	"addons_summary":        {"Missing: %d   To update: %d   Installed: %d   Not in this backup: %d", "Faltando: %d   Para atualizar: %d   Instalados: %d   Fora deste backup: %d"},
+	"addons_missing":        {"Missing (%d): in the backup, not installed", "Faltando (%d): estão no backup, não instalados"},
+	"addons_update":         {"To update (%d): installed version / backup version", "Para atualizar (%d): versão instalada / versão do backup"},
+	"addons_ok":             {"Installed (%d)", "Instalados (%d)"},
+	"addons_extra":          {"Installed, not in this backup (%d)", "Instalados, fora deste backup (%d)"},
+	"addons_versions":       {"%s / %s", "%s / %s"},
+	"addons_folders":        {"(%d folders)", "(%d pastas)"},
+	"addons_get":            {"CurseForge page", "Página no CurseForge"},
+	"addons_search":         {"Search on CurseForge", "Buscar no CurseForge"},
+	"no_backups":            {"No backups yet.", "Nenhum backup ainda."},
+	"status":                {"Status", "Status"},
+	"kind_manual":           {"manual", "manual"},
+	"kind_auto":             {"auto:%s", "auto:%s"},
+	"blocked_title":         {"Game is running", "O jogo está aberto"},
+	"blocked_backup":        {"The game is running (pid %d). Quit it first so WoW has written your latest settings.", "O jogo está aberto (pid %d). Feche-o antes, para o WoW gravar suas configurações mais recentes."},
+	"blocked_restore":       {"The game is running (pid %d). Quit it first: WoW rewrites WTF on exit and would undo the restore.", "O jogo está aberto (pid %d). Feche-o antes: o WoW regrava a WTF ao sair e desfaria a restauração."},
 
 	"restore":         {"Restore", "Restaurar"},
 	"restore_preview": {"Restore preview", "Prévia da restauração"},

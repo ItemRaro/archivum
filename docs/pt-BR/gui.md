@@ -21,8 +21,9 @@ vez se parecer travado.
 
 ## Idioma
 
-O botão com uma bandeira no canto superior direito mostra o idioma atual.
-Clique nele para alternar entre **English** e **Português (BR)**. A janela
+O botão de bandeira no canto superior direito mostra o idioma PARA O QUAL
+o clique muda: a bandeira dos EUA com a janela em português, a do Brasil
+com a janela em inglês. A janela
 muda na hora, sem reiniciar, e a escolha fica salva no `archivum.json`.
 Enquanto você não escolher, o archivum segue o idioma do sistema (qualquer
 locale em português dá pt-BR, todo o resto inglês). Pelo terminal:
@@ -51,6 +52,25 @@ para **Configurações**.
 - **Status** à direita: a saída do `archivum status` (caminhos, último
   backup, se a WTF mudou desde então, addons faltando ou desatualizados).
 - **Atualizar** recarrega a página.
+
+A página tem duas abas: **Backups** (a lista acima) e **Addons**.
+
+### Aba Addons
+
+Escolha um backup (o mais novo já vem selecionado) e a aba compara os addons
+que ele tinha com a pasta `Interface/AddOns` desta instalação:
+
+- **Faltando**: estão no backup, não estão instalados. Cada um tem um link
+  para a página na CurseForge (ou uma busca na CurseForge quando o `.toc` do
+  addon não tem o ID do projeto).
+- **Para atualizar**: versão instalada / versão do backup, quando a
+  instalada é mais antiga ou não dá para comparar.
+- **Instalados**: já estão lá, na mesma versão ou mais nova.
+- **Instalados, fora deste backup**.
+
+Addons de várias pastas (DBM, ElvUI...) aparecem uma vez só, com o número de
+pastas. Use depois de reinstalar o jogo para ver o que instalar antes de
+restaurar. Igual a `archivum addons --compare`.
 
 **Restaurar** primeiro mostra o plano, o mesmo texto do `archivum restore
 --dry-run`, num diálogo. Marque **Manter o Config.wtf deste PC** para

@@ -42,7 +42,9 @@ Usage:
   archivum prune   [-g game] [--keep N] [--keep-auto N] [--dry-run]
 
   archivum status  [-g game]          paths, last backup, addon drift
-  archivum addons  [-g game]          installed addons (from .toc files)
+  archivum addons  [-g game] [--compare latest|N|file]
+                                      installed addons (from .toc files), or
+                                      what a backup's addons need here
   archivum config  [backup-dir <path> | keep <N> | keep-auto <N> | language en|pt-BR|auto]
   archivum ui      [--port N] [--no-browser]   local web UI (deprecated: use the window)
 
@@ -666,6 +668,7 @@ func (a *app) status(args []string) error {
 func (a *app) addons(args []string) error {
 	fs := flag.NewFlagSet("addons", flag.ContinueOnError)
 	game := fs.String("g", "", "game name")
+	compare := fs.String("compare", "", "compare with a backup: latest, N or file")
 	if _, err := parse(fs, args); err != nil {
 		return err
 	}
@@ -677,6 +680,9 @@ func (a *app) addons(args []string) error {
 	if err != nil {
 		return err
 	}
+	if *compare != "" {
+		return a.compareAddons(s, *compare, list)
+	}
 	t := table{{"FOLDER", "VERSION", "CURSEFORGE", "TITLE"}}
 	for _, ad := range list {
 		id := "-"
@@ -687,6 +693,37 @@ func (a *app) addons(args []string) error {
 	}
 	a.printTable(t)
 	a.printf("\n%d addons in %s\n", len(list), s.Inst.AddOnsDir())
+	return nil
+}
+
+// compareAddons prints what a backup's addon list needs on this install:
+// missing, to update, and installed addons the backup didn't have.
+func (a *app) compareAddons(s *backup.Service, ref string, installed []addons.Addon) error {
+	e, err := s.Resolve(ref)
+	if err != nil {
+		return err
+	}
+	m, err := backup.ReadManifest(e.Path)
+	if err != nil {
+		return err
+	}
+	changes, extra := addons.Check(m.Addons, installed)
+	missing := 0
+	for _, c := range changes {
+		if c.Status == addons.Missing {
+			missing++
+		}
+	}
+	a.printf("Backup %s lists %d addon folder(s); %d installed in %s\n", filepath.Base(e.Path), len(m.Addons), len(installed), s.Inst.AddOnsDir())
+	a.printf("Missing: %d   To update/differs: %d   OK: %d   Not in the backup: %d\n",
+		missing, len(changes)-missing, len(m.Addons)-len(changes), len(extra))
+	if len(changes) > 0 {
+		a.println()
+		a.printAddonChanges(changes)
+	}
+	for _, x := range extra {
+		a.printf("  %-8s %s %s\n", "new", x.Folder, dash(x.Version))
+	}
 	return nil
 }
 

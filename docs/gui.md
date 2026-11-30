@@ -21,8 +21,9 @@ looks stuck.
 
 ## Language
 
-The button with a flag in the top-right corner shows the current language.
-Click it to switch between **English** and **Português (BR)**. The window
+The flag button in the top-right corner shows the language a click
+switches TO: the Brazilian flag while the window is in English, the US flag
+while it is in Portuguese. The window
 changes right away, no restart, and the choice is saved in `archivum.json`.
 Until you pick one, archivum follows the system language (any Portuguese
 locale gives pt-BR, everything else English). From a terminal:
@@ -49,6 +50,25 @@ the page sends you to **Settings**.
 - **Status** on the right: the output of `archivum status` (paths, last
   backup, whether WTF changed since, missing or outdated addons).
 - **Refresh** reloads the page.
+
+The page has two tabs: **Backups** (the list above) and **Addons**.
+
+### Addons tab
+
+Pick a backup (the newest is selected) and the tab compares the addons it
+had with the `Interface/AddOns` folder of this install:
+
+- **Missing**: in the backup, not installed. Each has a link to its
+  CurseForge page (or a CurseForge search when the addon's `.toc` has no
+  project ID).
+- **To update**: installed version / backup version, when the installed one
+  is older or can't be compared.
+- **Installed**: already there, same or newer version.
+- **Installed, not in this backup**.
+
+Addons made of many folders (DBM, ElvUI...) are shown once, with the folder
+count. Use it after reinstalling the game to see what to install before
+restoring. Same as `archivum addons --compare`.
 
 **Restore** first shows the plan, the same text as `archivum restore
 --dry-run`, in a dialog. Tick **Keep this PC's Config.wtf** to keep this

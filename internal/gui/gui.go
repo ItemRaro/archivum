@@ -64,6 +64,9 @@ type GUI struct {
 	searched   bool
 	locations  []string
 
+	gameTab      int    // selected tab on PageGame (backups, addons)
+	addonsBackup string // backup file the addons tab compares with ("" = newest)
+
 	// async runs f off the UI thread; tests replace it to run inline.
 	async func(f func())
 	// busy is the modal progress dialog while a command runs.
@@ -114,6 +117,9 @@ func (g *GUI) SetLang(l string) {
 
 // Show switches to a page (game = install name for PageGame).
 func (g *GUI) Show(page, game string) {
+	if game != g.game {
+		g.gameTab, g.addonsBackup = 0, ""
+	}
 	g.page, g.game = page, game
 	g.candidates, g.searched, g.locations = nil, false, nil
 	if page == PageGame {
@@ -146,7 +152,8 @@ func (g *GUI) header() fyne.CanvasObject {
 	if g.lang == i18n.PT {
 		other = i18n.EN
 	}
-	flag := widget.NewButtonWithIcon(i18n.Name(g.lang), flagIcon(g.lang), func() { g.SetLang(other) })
+	// The flag shows the language a click switches TO (icon only).
+	flag := widget.NewButtonWithIcon("", flagIcon(other), func() { g.SetLang(other) })
 	return container.NewVBox(
 		container.NewHBox(title, games, settings, layout.NewSpacer(), flag),
 		widget.NewSeparator(),
@@ -330,7 +337,13 @@ func (g *GUI) gamePage() fyne.CanvasObject {
 		nil, nil, nil, container.NewScroll(statusLabel))
 	split := container.NewHSplit(container.NewVScroll(list), statusBox)
 	split.Offset = 0.55
-	return container.NewBorder(top, nil, nil, nil, split)
+	tabs := container.NewAppTabs(
+		container.NewTabItemWithIcon(g.t("tab_backups"), theme.HistoryIcon(), split),
+		container.NewTabItemWithIcon(g.t("tab_addons"), theme.ListIcon(), g.addonsTab(svc, entries)),
+	)
+	tabs.SelectIndex(g.gameTab)
+	tabs.OnSelected = func(*container.TabItem) { g.gameTab = tabs.SelectedIndex() }
+	return container.NewBorder(top, nil, nil, nil, tabs)
 }
 
 func (g *GUI) backupRow(svc *backup.Service, e backup.Entry, n int) fyne.CanvasObject {

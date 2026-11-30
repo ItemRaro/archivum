@@ -18,7 +18,7 @@ quando você troca de PC.
 - Toda restauração faz um backup de segurança antes, e
   `archivum restore undo` desfaz.
 
-Status: **0.5.1**, backup e restauração locais por uma janela ou pela linha
+Status: **0.5.2**, backup e restauração locais por uma janela ou pela linha
 de comando, e sincronização entre máquinas por uma pasta
 sincronizada (Syncthing, app de nuvem, compartilhamento de NAS). O nosso
 servidor de sincronização e a instalação/atualização de addons via

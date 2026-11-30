@@ -9,6 +9,20 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.5.2] - 2026-11-30
+
+### Added
+- **Addons** tab on a game's page: pick a backup and see which of its
+  addons are missing (with a CurseForge link), need an update, are already
+  installed, or are installed but not in the backup. Multi-folder addons are
+  shown once. For reinstalling the game.
+- `archivum addons --compare <latest|N|file>`: the same comparison from a
+  terminal.
+
+### Changed
+- The language button shows only a flag, and it is the flag of the language
+  a click switches to (it used to show the current one, with its name).
+
 ## [0.5.1] - 2026-11-30
 
 First published release of the desktop window: the `v0.5.0` tag pipeline
@@ -182,7 +196,8 @@ First release: local backup and restore of the WTF folder.
 - Documentation in English and Portuguese, and CI that builds static
   binaries for Linux (amd64, arm64) and Windows.
 
-[Unreleased]: https://shiva.ddns.net/aerona-bot/archivum/-/compare/v0.5.1...main
+[Unreleased]: https://shiva.ddns.net/aerona-bot/archivum/-/compare/v0.5.2...main
+[0.5.2]: https://shiva.ddns.net/aerona-bot/archivum/-/releases/v0.5.2
 [0.5.1]: https://shiva.ddns.net/aerona-bot/archivum/-/releases/v0.5.1
 [0.5.0]: https://shiva.ddns.net/aerona-bot/archivum/-/tags/v0.5.0
 [0.4.0]: https://shiva.ddns.net/aerona-bot/archivum/-/releases/v0.4.0
