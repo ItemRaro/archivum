@@ -59,12 +59,20 @@ lint:
   image: golangci/golangci-lint:latest-alpine
   variables:
     GOLANGCI_LINT_CACHE: $CI_PROJECT_DIR/.cache/golangci-lint
+  # Own cache: the alpine (musl) build cache is useless to the glibc jobs
+  # and vice versa, and parallel jobs would overwrite each other's upload.
+  # Loading packages compiles the cgo GLFW/GL code; on a cold cache this
+  # takes longer than 5 minutes on the shared runners.
+  cache:
+    key: lint-$CI_COMMIT_REF_SLUG
+    paths: [.go/pkg/mod/, .cache/go-build/, .cache/golangci-lint/]
+  timeout: 30m
   before_script:
     - apk add --no-cache gcc musl-dev mesa-dev libx11-dev libxcursor-dev libxrandr-dev
         libxinerama-dev libxi-dev libxxf86vm-dev wayland-dev libxkbcommon-dev
         wayland-protocols >/dev/null
   script:
-    - golangci-lint run --timeout=5m ./...
+    - golangci-lint run --timeout=20m ./...
 
 test:
   stage: test
