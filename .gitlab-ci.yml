@@ -4,11 +4,12 @@
 # Stages:
 #   check   - gofmt, go vet, golangci-lint
 #   test    - unit tests with race detector + coverage
-#   build   - static binaries for linux/amd64, linux/arm64, windows/amd64
+#   build   - the desktop binary (Fyne GUI + CLI) for linux/amd64 and
+#             windows/amd64 (MinGW cross compiler, -H windowsgui)
 #   release - on a vX.Y.Z tag: upload binaries + create the GitLab release
 #
-# Pure Go, CGO disabled for builds: the binary must stay a single static
-# file that runs on any distro (and on Windows).
+# Fyne needs cgo + OpenGL/X11/Wayland headers in every job that compiles
+# (vet, lint, test, build). Local equivalent: scripts/dev.Dockerfile.
 image: golang:1.27.1-bookworm
 
 variables:
@@ -16,7 +17,7 @@ variables:
   GOMODCACHE: $CI_PROJECT_DIR/.go/pkg/mod
   GOCACHE: $CI_PROJECT_DIR/.cache/go-build
   GOFLAGS: -mod=readonly
-  CGO_ENABLED: "0"
+  CGO_ENABLED: "1"
   PACKAGE_URL: ${CI_API_V4_URL}/projects/${CI_PROJECT_ID}/packages/generic/archivum
 
 stages: [check, test, build, release]
@@ -27,6 +28,12 @@ default:
 cache:
   key: go-$CI_COMMIT_REF_SLUG
   paths: [.go/pkg/mod/, .cache/go-build/]
+
+.gui-deps: &gui-deps
+  - apt-get update -qq
+  - DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends
+      gcc libc6-dev libgl1-mesa-dev xorg-dev libwayland-dev libxkbcommon-dev
+      wayland-protocols gcc-mingw-w64-x86-64 >/dev/null
 
 workflow:
   rules:
@@ -41,6 +48,7 @@ fmt:
 
 vet:
   stage: check
+  before_script: *gui-deps
   script:
     - go vet ./...
 
@@ -49,13 +57,16 @@ lint:
   image: golangci/golangci-lint:latest-alpine
   variables:
     GOLANGCI_LINT_CACHE: $CI_PROJECT_DIR/.cache/golangci-lint
+  before_script:
+    - apk add --no-cache gcc musl-dev mesa-dev libx11-dev libxcursor-dev libxrandr-dev
+        libxinerama-dev libxi-dev libxxf86vm-dev wayland-dev libxkbcommon-dev
+        wayland-protocols >/dev/null
   script:
     - golangci-lint run --timeout=5m ./...
 
 test:
   stage: test
-  variables:
-    CGO_ENABLED: "1" # the race detector needs cgo
+  before_script: *gui-deps
   script:
     - go test -race -covermode=atomic -coverprofile=coverage.out ./...
     - go tool cover -func=coverage.out | tail -1
@@ -67,18 +78,18 @@ test:
 
 build:
   stage: build
+  before_script: *gui-deps
   script:
     - |
       if [ -n "${CI_COMMIT_TAG:-}" ]; then VERSION="${CI_COMMIT_TAG#v}"
       else VERSION="$(cat VERSION)-dev+${CI_COMMIT_SHORT_SHA}"; fi
       echo "version: $VERSION"
       mkdir -p dist
-      for target in linux/amd64 linux/arm64 windows/amd64; do
-        os="${target%/*}"; arch="${target#*/}"; ext=""
-        if [ "$os" = windows ]; then ext=".exe"; fi
-        GOOS=$os GOARCH=$arch go build -trimpath -ldflags "-s -w -X main.version=$VERSION" \
-          -o "dist/archivum-${os}-${arch}${ext}" ./cmd/archivum
-      done
+      flags="-s -w -X main.version=$VERSION"
+      GOOS=linux GOARCH=amd64 go build -trimpath -ldflags "$flags" \
+        -o dist/archivum-linux-amd64 ./cmd/archivum
+      GOOS=windows GOARCH=amd64 CC=x86_64-w64-mingw32-gcc go build -trimpath \
+        -ldflags "$flags -H windowsgui" -o dist/archivum-windows-amd64.exe ./cmd/archivum
       (cd dist && sha256sum archivum-* > SHA256SUMS)
       ls -l dist
   artifacts:

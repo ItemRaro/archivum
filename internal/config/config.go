@@ -25,6 +25,8 @@ type Config struct {
 	KeepAuto   int                   `json:"keep_auto"`
 	Installs   []gameinstall.Install `json:"installs"`
 	Remote     *Remote               `json:"remote,omitempty"`
+	// Language of the desktop window: "en" or "pt-BR"; empty = system locale.
+	Language string `json:"language,omitempty"`
 
 	path string
 }

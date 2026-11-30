@@ -1,0 +1,136 @@
+// Package i18n is the string catalog of the desktop window: English and
+// Brazilian Portuguese. Every key must exist in both (see i18n_test.go).
+package i18n
+
+import (
+	"fmt"
+	"sort"
+	"strings"
+)
+
+// Supported languages.
+const (
+	EN = "en"
+	PT = "pt-BR"
+)
+
+// Parse normalizes a user-given language. "auto" and "" mean "follow the
+// system locale" and return "".
+func Parse(s string) (string, bool) {
+	switch l := strings.ToLower(strings.ReplaceAll(strings.TrimSpace(s), "_", "-")); {
+	case l == "" || l == "auto":
+		return "", true
+	case l == "en" || strings.HasPrefix(l, "en-"):
+		return EN, true
+	case l == "pt" || strings.HasPrefix(l, "pt-"):
+		return PT, true
+	}
+	return "", false
+}
+
+// FromLocale maps a system locale ("pt-BR", "pt_PT.UTF-8", "en-US") to a
+// supported language: any Portuguese -> pt-BR, everything else -> en.
+func FromLocale(loc string) string {
+	if strings.HasPrefix(strings.ToLower(loc), "pt") {
+		return PT
+	}
+	return EN
+}
+
+// Name is the language's own name, shown on the language button.
+func Name(lang string) string {
+	if lang == PT {
+		return "Português (BR)"
+	}
+	return "English"
+}
+
+// T returns the text for key in lang, formatted with args. A missing key
+// returns the key itself (the test makes sure that never ships).
+func T(lang, key string, args ...any) string {
+	m, ok := catalog[key]
+	if !ok {
+		return key
+	}
+	s := m.en
+	if lang == PT {
+		s = m.pt
+	}
+	if len(args) > 0 {
+		return fmt.Sprintf(s, args...)
+	}
+	return s
+}
+
+// Keys lists all catalog keys (sorted).
+func Keys() []string {
+	keys := make([]string, 0, len(catalog))
+	for k := range catalog {
+		keys = append(keys, k)
+	}
+	sort.Strings(keys)
+	return keys
+}
+
+type text struct{ en, pt string }
+
+var catalog = map[string]text{
+	"nav_games":    {"Games", "Jogos"},
+	"nav_settings": {"Settings", "Configurações"},
+	"output":       {"Output", "Saída"},
+	"output_error": {"Output (error)", "Saída (erro)"},
+	"output_empty": {"Results of your actions appear here.", "Os resultados das suas ações aparecem aqui."},
+	"error_prefix": {"error: ", "erro: "},
+	"working":      {"Working, please wait...", "Trabalhando, aguarde..."},
+	"loading":      {"Loading...", "Carregando..."},
+
+	"no_games":         {"No game registered yet.", "Nenhum jogo cadastrado ainda."},
+	"no_games_hint":    {"Open Settings and add your Wow.exe (or let archivum find it).", "Abra Configurações e adicione o seu Wow.exe (ou deixe o archivum encontrar)."},
+	"never":            {"never", "nunca"},
+	"game_running":     {"game running (pid %d)", "jogo aberto (pid %d)"},
+	"game_not_running": {"game not running", "jogo fechado"},
+	"game_summary":     {"Backups: %d   Last manual backup: %s   (%s)", "Backups: %d   Último backup manual: %s   (%s)"},
+	"game_sub":         {"%s, build %s", "%s, build %s"},
+	"open":             {"Open", "Abrir"},
+
+	"note_placeholder": {"Note for this backup (optional)", "Nota para este backup (opcional)"},
+	"backup_now":       {"Back up now", "Fazer backup agora"},
+	"refresh":          {"Refresh", "Atualizar"},
+	"backups":          {"Backups", "Backups"},
+	"no_backups":       {"No backups yet.", "Nenhum backup ainda."},
+	"status":           {"Status", "Status"},
+	"kind_manual":      {"manual", "manual"},
+	"kind_auto":        {"auto:%s", "auto:%s"},
+	"blocked_title":    {"Game is running", "O jogo está aberto"},
+	"blocked_backup":   {"The game is running (pid %d). Quit it first so WoW has written your latest settings.", "O jogo está aberto (pid %d). Feche-o antes, para o WoW gravar suas configurações mais recentes."},
+	"blocked_restore":  {"The game is running (pid %d). Quit it first: WoW rewrites WTF on exit and would undo the restore.", "O jogo está aberto (pid %d). Feche-o antes: o WoW regrava a WTF ao sair e desfaria a restauração."},
+
+	"restore":         {"Restore", "Restaurar"},
+	"restore_preview": {"Restore preview", "Prévia da restauração"},
+	"restore_ask":     {"Restore %s? This is what will change:", "Restaurar %s? Isto é o que vai mudar:"},
+	"restore_confirm": {"Restore now", "Restaurar agora"},
+	"keep_conf":       {"Keep this PC's Config.wtf (graphics, sound, keybind mode)", "Manter o Config.wtf deste PC (gráficos, som, modo de teclas)"},
+	"cancel":          {"Cancel", "Cancelar"},
+	"delete_title":    {"Delete backup", "Apagar backup"},
+	"delete":          {"Delete", "Apagar"},
+	"delete_ask":      {"Delete %s? This cannot be undone.", "Apagar %s? Isso não pode ser desfeito."},
+	"deleted":         {"Deleted %s", "%s apagado"},
+
+	"registered_games": {"Registered games", "Jogos cadastrados"},
+	"forget":           {"Forget", "Esquecer"},
+	"forget_ask":       {"Forget %s? Only archivum's registration is removed; game files and backups stay.", "Esquecer %s? Só o cadastro no archivum é removido; arquivos do jogo e backups ficam."},
+	"add_game":         {"Add a game", "Adicionar um jogo"},
+	"add_game_hint":    {"Path to Wow.exe (or the World of Warcraft folder for Find).", "Caminho do Wow.exe (ou da pasta World of Warcraft para Procurar)."},
+	"path_placeholder": {".../World of Warcraft/_retail_/Wow.exe", ".../World of Warcraft/_retail_/Wow.exe"},
+	"browse":           {"Browse...", "Procurar arquivo..."},
+	"add":              {"Add", "Adicionar"},
+	"detect":           {"Find", "Procurar"},
+	"searched_in":      {"Searched in:\n%s", "Procurado em:\n%s"},
+	"nothing_found":    {"No game found there. Type the path and press Find again.", "Nenhum jogo encontrado. Digite o caminho e clique em Procurar de novo."},
+	"registered_as":    {"already registered as %q", "já cadastrado como %q"},
+	"backup_dir":       {"Backup folder", "Pasta de backups"},
+	"keep":             {"Keep manual", "Manter manuais"},
+	"keep_auto":        {"Keep automatic", "Manter automáticos"},
+	"save":             {"Save", "Salvar"},
+	"nothing_changed":  {"Nothing changed.", "Nada mudou."},
+}

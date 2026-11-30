@@ -18,6 +18,7 @@ import (
 	"shiva.ddns.net/aerona-bot/archivum/internal/backup"
 	"shiva.ddns.net/aerona-bot/archivum/internal/config"
 	"shiva.ddns.net/aerona-bot/archivum/internal/gameinstall"
+	"shiva.ddns.net/aerona-bot/archivum/internal/i18n"
 	"shiva.ddns.net/aerona-bot/archivum/internal/proc"
 	"shiva.ddns.net/aerona-bot/archivum/internal/wtf"
 )
@@ -28,6 +29,7 @@ var version = "dev"
 const usage = `archivum - the WoW Addon & Config Manager
 
 Usage:
+  archivum                            open the desktop window (same as: archivum gui)
   archivum add <path/to/Wow.exe> [--name N] [--flavor F] [--battletag Name#1234]
   archivum games                      list registered games
   archivum forget <name>              unregister a game (files untouched)
@@ -41,8 +43,8 @@ Usage:
 
   archivum status  [-g game]          paths, last backup, addon drift
   archivum addons  [-g game]          installed addons (from .toc files)
-  archivum config  [backup-dir <path> | keep <N> | keep-auto <N>]
-  archivum ui      [--port N] [--no-browser]   local web UI (127.0.0.1)
+  archivum config  [backup-dir <path> | keep <N> | keep-auto <N> | language en|pt-BR|auto]
+  archivum ui      [--port N] [--no-browser]   local web UI (deprecated: use the window)
 
   archivum remote  [show | set folder <path> | off]   sync remote (synced folder)
   archivum push    [-g game] [ref]    upload a manual backup (default: latest)
@@ -59,7 +61,13 @@ restore), a number from "archivum list" (1 = newest), or a file name/path.
 `
 
 func main() {
-	if err := run(os.Args[1:], os.Stdout, os.Stdin); err != nil {
+	args := os.Args[1:]
+	if len(args) == 0 || (len(args) == 1 && args[0] == "gui") {
+		runGUI()
+		return
+	}
+	attachConsole()
+	if err := run(args, os.Stdout, os.Stdin); err != nil {
 		fmt.Fprintln(os.Stderr, "archivum:", err)
 		os.Exit(1)
 	}
@@ -684,14 +692,20 @@ func (a *app) addons(args []string) error {
 
 func (a *app) config(args []string) error {
 	if len(args) == 0 {
-		a.printf("config file: %s\nbackup-dir:  %s\nkeep:        %d manual backups per game\nkeep-auto:   %d automatic backups per game\n",
-			a.cfg.Path(), a.cfg.BackupDir, a.cfg.KeepManual, a.cfg.KeepAuto)
+		a.printf("config file: %s\nbackup-dir:  %s\nkeep:        %d manual backups per game\nkeep-auto:   %d automatic backups per game\nlanguage:    %s\n",
+			a.cfg.Path(), a.cfg.BackupDir, a.cfg.KeepManual, a.cfg.KeepAuto, dashAuto(a.cfg.Language))
 		return nil
 	}
 	if len(args) != 2 {
-		return errors.New("usage: archivum config [backup-dir <path> | keep <N> | keep-auto <N>]")
+		return errors.New("usage: archivum config [backup-dir <path> | keep <N> | keep-auto <N> | language en|pt-BR|auto]")
 	}
 	switch args[0] {
+	case "language":
+		l, ok := i18n.Parse(args[1])
+		if !ok {
+			return errors.New("language must be en, pt-BR or auto (system locale)")
+		}
+		a.cfg.Language = l
 	case "backup-dir":
 		abs, err := filepath.Abs(args[1])
 		if err != nil {
@@ -745,6 +759,13 @@ func (a *app) printTable(t table) {
 		b.WriteString("\n")
 	}
 	a.print(b.String())
+}
+
+func dashAuto(s string) string {
+	if s == "" {
+		return "auto (system locale)"
+	}
+	return s
 }
 
 func dash(s string) string {
