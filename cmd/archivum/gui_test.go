@@ -16,9 +16,10 @@ import (
 )
 
 type guiTest struct {
-	t       *testing.T
-	g       *gui.GUI
-	running bool
+	t           *testing.T
+	g           *gui.GUI
+	running     bool
+	unsupported bool // proc check not available (e.g. Windows)
 }
 
 func newGUITest(t *testing.T, lang string) (*guiTest, string) {
@@ -33,7 +34,7 @@ func newGUITest(t *testing.T, lang string) (*guiTest, string) {
 	gt.g = gui.New(a, gui.Backend{
 		Run: cliRun,
 		Running: func(string) (bool, int, bool) {
-			return gt.running, 4242, true
+			return gt.running, 4242, !gt.unsupported
 		},
 		LoadConfig: loadConfig,
 		Version:    "test",
@@ -137,7 +138,15 @@ func TestGUIBackupRestoreDelete(t *testing.T) {
 	gt.tap("Restore")
 	gt.mustHave("Restore now")
 	gt.mustHave("Keep this PC's Config.wtf")
+	if gt.has("can't tell") {
+		t.Fatal("running-check warning shown although the check works")
+	}
+	gt.tap("Cancel")
+	gt.unsupported = true
+	gt.tap("Restore")
+	gt.mustHave("can't tell on this system whether the game is running")
 	gt.tap("Restore now")
+	gt.unsupported = false
 	if b, err := os.ReadFile(sv); err != nil || string(b) != "AUCTIONATOR_V1" {
 		t.Fatalf("restore did not bring the file back: %q %v", b, err)
 	}

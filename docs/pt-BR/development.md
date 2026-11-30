@@ -5,9 +5,12 @@
 ## Estrutura
 
 ```
-cmd/archivum/          CLI: só leitura de argumentos e saída
-cmd/archivum/ui.go     `archivum ui`: net/http + html/template, roda os comandos da CLI no mesmo processo
+cmd/archivum/          CLI: só leitura de argumentos e saída; sem argumentos = a janela
+cmd/archivum/gui.go    inicia o app Fyne com a CLI no mesmo processo como backend
+cmd/archivum/ui.go     `archivum ui` (obsoleto): net/http + html/template
 cmd/archivum/ui/       modelos das páginas e CSS embutidos (sem JavaScript)
+internal/gui/          a janela do programa (Fyne): páginas, diálogos, bandeiras desenhadas
+internal/i18n/         catálogo de textos da janela em en + pt-BR
 internal/gameinstall/  exe → detecção da versão, leitor do .build.info, busca de instalações
 internal/config/       configuração da máquina (JSON)
 internal/wtf/          estrutura da WTF: contas, personagens, SavedVariables, hash do conteúdo
@@ -23,8 +26,14 @@ docs/                  documentação em inglês; docs/pt-BR/ tem a versão em p
 
 Regras que o código segue:
 
-- **Só a biblioteca padrão.** Nenhum módulo de terceiros, para o binário
-  continuar pequeno e estático e compilar offline.
+- **Só a biblioteca padrão, mais o [Fyne](https://fyne.io) para a janela.**
+  Nenhum outro módulo de terceiros. O Fyne precisa de cgo, então compilar
+  exige um compilador C e os headers de OpenGL/X11/Wayland (veja
+  [instalação](installation.md#compilar-a-partir-do-código)).
+- **A janela continua fina.** Cada ação roda o comando da CLI
+  correspondente no mesmo processo e mostra a saída; funcionalidades novas
+  entram primeiro na CLI. Os textos da janela ficam só em `internal/i18n`,
+  nos dois idiomas.
 - **Nada na WTF é gravado no lugar.** Arquivos vão para um temporário e são
   renomeados. Pastas são montadas ao lado e trocadas.
 - **Tudo o que o archivum grava na WTF precisa ser idempotente.** Gravar a
@@ -41,6 +50,29 @@ go test -race ./...          # o que a CI roda (precisa de cgo)
 go vet ./...
 golangci-lint run ./...      # errcheck, staticcheck, unused (.golangci.yml)
 ```
+
+Sem os headers C instalados, rode tudo na imagem de desenvolvimento
+(`scripts/dev.Dockerfile`: Go, gcc, os headers, MinGW, Xvfb, xdotool,
+golangci-lint):
+
+```sh
+docker build -f scripts/dev.Dockerfile -t archivum-dev scripts
+scripts/dev.sh go test -race ./...
+scripts/dev.sh golangci-lint run ./...
+scripts/dev.sh go build -o .build/archivum ./cmd/archivum
+scripts/dev.sh scripts/gui-smoke.sh .build/smoke 930,145   # a janela de verdade no Xvfb
+```
+
+O `gui-smoke.sh` monta uma instalação falsa, abre a janela de verdade num
+display virtual, clica nos pontos `x,y` dados com o xdotool e salva um
+screenshot `xwd` depois de cada um (converta com `ffmpeg -i 00.xwd 00.png`).
+
+A janela é testada sem tela com o driver de testes do Fyne
+(`cmd/archivum/gui_test.go`): os testes clicam nos botões de verdade e
+conferem backup, restauração (prévia, confirmação, arquivos de volta),
+apagar, o bloqueio com o jogo aberto, a troca de idioma e a página de
+configurações. O `internal/i18n` falha se uma chave faltar num idioma, não
+for usada ou tiver verbos `%` diferentes.
 
 Os testes montam uma instalação falsa realista numa pasta temporária
 (`internal/testutil`), com `.build.info`, WTF com contas, reinos e
@@ -66,8 +98,11 @@ O `.gitlab-ci.yml` roda em merge requests, na `main` e em tags de versão:
 | --- | --- |
 | check | `fmt` (gofmt), `vet`, `lint` (golangci-lint) |
 | test | `go test -race` com cobertura |
-| build | binários estáticos para linux/amd64, linux/arm64, windows/amd64 + `SHA256SUMS` |
+| build | linux/amd64 e windows/amd64 (MinGW, `-H windowsgui`) + `SHA256SUMS` |
 | release | só em tags: envia os binários para o registro de pacotes e cria a release no GitLab |
+
+Todo job que compila instala antes o gcc e os headers de
+OpenGL/X11/Wayland (`apt-get` na imagem do Go, `apk` na do golangci-lint).
 
 ## Publicando uma versão
 

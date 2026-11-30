@@ -9,6 +9,42 @@ e o projeto usa [Versionamento Semântico](https://semver.org/lang/pt-BR/spec/v2
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-11-30
+
+Uma janela de programa: rode `archivum` e clique.
+
+### Adicionado
+- Janela do programa (Fyne), aberta por `archivum` sem argumentos ou
+  `archivum gui`: a lista de jogos; uma página por jogo com **Fazer backup
+  agora** (com nota), os backups com **Restaurar** (mostra o plano antes,
+  com a opção "manter o Config.wtf deste PC" = `--no-conf`) e apagar, e a
+  saída do `archivum status`; **Configurações** para procurar, adicionar e
+  esquecer jogos e definir a pasta de backups e a retenção. Cada botão roda
+  o mesmo comando da CLI e mostra a saída. Backup e restauração são
+  recusados com o jogo aberto; operações demoradas rodam em segundo plano
+  atrás de um diálogo de progresso. Veja [gui.md](gui.md).
+- A janela está em inglês e português do Brasil: o botão com a bandeira no
+  canto troca na hora e a escolha fica salva; por padrão segue o idioma do
+  sistema. `archivum config language en|pt-BR|auto`.
+- `scripts/dev.Dockerfile`, `scripts/dev.sh` e `scripts/gui-smoke.sh`:
+  imagem de build/testes com todos os headers C, e um teste da janela de
+  verdade no Xvfb com screenshots.
+
+### Alterado
+- O archivum agora precisa de cgo para compilar (Fyne): um compilador C e
+  os headers de OpenGL/X11/Wayland. O binário de Linux usa a libc e as
+  bibliotecas OpenGL/X11 do sistema.
+- O binário de Windows é um programa gráfico (`-H windowsgui`); comandos
+  digitados num terminal continuam imprimindo lá.
+- As releases trazem só `linux-amd64` e `windows-amd64`.
+
+### Obsoleto
+- `archivum ui` (a página no navegador): a janela a substitui; será
+  removida numa versão futura.
+
+### Removido
+- O binário `linux-arm64` das releases.
+
 ## [0.4.0] - 2026-11-29
 
 Sincronização entre máquinas, primeiro backend: uma pasta sincronizada.
@@ -136,7 +172,8 @@ Primeira versão: backup e restauração locais da pasta WTF.
 - Documentação em inglês e português, e CI que gera binários estáticos para
   Linux (amd64, arm64) e Windows.
 
-[Unreleased]: https://shiva.ddns.net/aerona-bot/archivum/-/compare/v0.4.0...main
+[Unreleased]: https://shiva.ddns.net/aerona-bot/archivum/-/compare/v0.5.0...main
+[0.5.0]: https://shiva.ddns.net/aerona-bot/archivum/-/releases/v0.5.0
 [0.4.0]: https://shiva.ddns.net/aerona-bot/archivum/-/releases/v0.4.0
 [0.3.0]: https://shiva.ddns.net/aerona-bot/archivum/-/releases/v0.3.0
 [0.2.0]: https://shiva.ddns.net/aerona-bot/archivum/-/releases/v0.2.0

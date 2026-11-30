@@ -2,6 +2,10 @@
 
 > 🇺🇸 [English version](../ui.md)
 
+> **Obsoleta desde a 0.5.0.** A [janela do programa](gui.md) (rode
+> `archivum` sem argumentos) substitui esta página; o `archivum ui` será
+> removido numa versão futura.
+
 `archivum ui` abre uma pequena página no navegador para as tarefas do dia a
 dia: apontar o archivum para o jogo, fazer backup e restaurar. Ela roda o
 mesmo código da linha de comando e mostra as mesmas mensagens, então tudo em

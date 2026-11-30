@@ -10,12 +10,12 @@ Each release on the
 | File | For |
 | --- | --- |
 | `archivum-linux-amd64` | Linux on x86-64 (most desktops and laptops) |
-| `archivum-linux-arm64` | Linux on ARM64 |
 | `archivum-windows-amd64.exe` | Windows 10/11 on x86-64 |
 | `SHA256SUMS` | Checksums of the files above |
 
-The binaries are static. They don't depend on glibc or any other library, so
-they run on any distribution.
+The Linux binary links against the system's C library and OpenGL/X11
+libraries (the window is drawn with OpenGL), which every desktop
+distribution has. The Windows binary is self-contained.
 
 ### Check the download
 
@@ -47,7 +47,15 @@ about this and asks you to make sure the game is closed.
 
 ## Build from source
 
-Requirements: Go 1.22 or newer, and git. No C compiler is needed.
+Requirements: Go 1.22 or newer, git, a C compiler and the OpenGL, X11 and
+Wayland development headers ([Fyne](https://fyne.io), the toolkit of the
+window, uses cgo).
+
+| System | Packages |
+| --- | --- |
+| Debian/Ubuntu | `gcc libgl1-mesa-dev xorg-dev libwayland-dev libxkbcommon-dev` |
+| Fedora | `gcc libXcursor-devel libXrandr-devel mesa-libGL-devel libXi-devel libXinerama-devel libXxf86vm-devel wayland-devel libxkbcommon-devel` |
+| Arch | `gcc libxcursor libxrandr libxinerama libxi mesa wayland libxkbcommon` |
 
 ```sh
 git clone https://shiva.ddns.net/aerona-bot/archivum.git
@@ -59,12 +67,17 @@ go build -trimpath -ldflags "-s -w -X main.version=$(cat VERSION)" -o archivum .
 `-X main.version=...` only sets what `archivum version` prints. Without it the
 binary reports `dev`.
 
-Cross-compiling works from any machine:
+The Windows binary is cross-compiled with MinGW (Debian package
+`gcc-mingw-w64-x86-64`); `-H windowsgui` makes it a GUI program without a
+console window:
 
 ```sh
-GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -o archivum.exe ./cmd/archivum
-GOOS=linux   GOARCH=arm64 CGO_ENABLED=0 go build -o archivum-arm64 ./cmd/archivum
+CGO_ENABLED=1 GOOS=windows GOARCH=amd64 CC=x86_64-w64-mingw32-gcc \
+  go build -trimpath -ldflags "-s -w -H windowsgui" -o archivum.exe ./cmd/archivum
 ```
+
+Don't want to install the headers? `scripts/dev.Dockerfile` is an image
+with all of them (see [development](development.md#tests)).
 
 ## Where archivum keeps things
 

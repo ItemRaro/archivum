@@ -2,6 +2,10 @@
 
 > 🇧🇷 [Versão em português](pt-BR/ui.md)
 
+> **Deprecated since 0.5.0.** The [desktop window](gui.md) (run `archivum`
+> with no arguments) replaces this page; `archivum ui` will be removed in a
+> later release.
+
 `archivum ui` opens a small web page in your browser for the everyday tasks:
 pointing archivum at the game, backing up, and restoring. It runs the same
 code as the command line and shows the same messages, so everything in

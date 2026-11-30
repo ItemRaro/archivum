@@ -5,8 +5,10 @@
 # Each x,y is a left click followed by a screenshot NN.xwd in the dir.
 set -euo pipefail
 S=$(realpath -m "$1"); shift
-mkdir -p "$S"
-export HOME="$S/home" ARCHIVUM_CONFIG="$S/archivum.json" LANG="${LANG:-en_US.UTF-8}"
+OUT=$(realpath -m "${OUT:-$S}")
+mkdir -p "$S" "$OUT"
+export HOME="${GAMEHOME:-$S/home}" ARCHIVUM_CONFIG="$S/archivum.json" LANG="${LANG:-en_US.UTF-8}"
+mkdir -p "$HOME/.cache"
 G="$HOME/Games/battlenet/drive_c/Program Files (x86)/World of Warcraft"
 F="$G/_forever_"
 if [ ! -e "$F/Wow.exe" ]; then
@@ -33,7 +35,7 @@ sleep 1
 APID=$!
 sleep "${WAIT:-4}"
 n=0
-shot() { xwd -root -silent > "$S/$(printf '%02d' "$n").xwd"; n=$((n+1)); }
+shot() { xwd -root -silent > "$OUT/$(printf '%02d' "$n").xwd"; n=$((n+1)); }
 shot
 for xy in "$@"; do
   case "$xy" in
@@ -46,4 +48,4 @@ for xy in "$@"; do
 done
 kill "$APID" "$XPID" 2>/dev/null || true
 wait 2>/dev/null || true
-echo "screenshots: $n in $S"
+echo "screenshots: $n in $OUT"

@@ -379,7 +379,13 @@ func (g *GUI) restoreDialog(svc *backup.Service, e backup.Entry, noConf bool) {
 		planLabel := widget.NewLabelWithStyle(strings.TrimRight(plan, "\n"), fyne.TextAlignLeading, fyne.TextStyle{Monospace: true})
 		scroll := container.NewScroll(planLabel)
 		scroll.SetMinSize(fyne.NewSize(720, 380))
-		content := container.NewBorder(widget.NewLabel(g.t("restore_ask", filepath.Base(e.Path))), check, nil, nil, scroll)
+		var bottom fyne.CanvasObject = check
+		if _, _, supported := g.b.Running(svc.Inst.Exe); !supported {
+			warn := widget.NewLabelWithStyle(g.t("cant_check_running"), fyne.TextAlignLeading, fyne.TextStyle{Bold: true})
+			warn.Wrapping = fyne.TextWrapWord
+			bottom = container.NewVBox(warn, check)
+		}
+		content := container.NewBorder(widget.NewLabel(g.t("restore_ask", filepath.Base(e.Path))), bottom, nil, nil, scroll)
 		d := dialog.NewCustomConfirm(g.t("restore"), g.t("restore_confirm"), g.t("cancel"), content, func(ok bool) {
 			if !ok {
 				return
@@ -512,7 +518,7 @@ func (g *GUI) settingsPage() fyne.CanvasObject {
 	box.Add(bold(g.t("backups")))
 	dir := widget.NewEntry()
 	dir.SetText(cfg.BackupDir)
-	dirBrowse := widget.NewButtonWithIcon(g.t("browse"), theme.FolderOpenIcon(), func() {
+	dirBrowse := widget.NewButtonWithIcon(g.t("browse_folder"), theme.FolderOpenIcon(), func() {
 		fd := dialog.NewFolderOpen(func(u fyne.ListableURI, err error) {
 			if err == nil && u != nil {
 				dir.SetText(u.Path())

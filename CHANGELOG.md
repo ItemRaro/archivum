@@ -9,6 +9,42 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-11-30
+
+A desktop window: run `archivum` and click.
+
+### Added
+- Desktop window (Fyne), opened by `archivum` with no arguments or
+  `archivum gui`: a games list; a page per game with **Back up now** (with
+  a note), the backups with **Restore** (shows the plan first, optional
+  "keep this PC's Config.wtf" = `--no-conf`) and delete, and the
+  `archivum status` output; **Settings** to find, add and forget games and
+  set the backup folder and retention. Every button runs the same command
+  as the CLI and shows its output. Backup and restore are refused while the
+  game runs; long operations run in the background behind a progress
+  dialog. See [docs/gui.md](docs/gui.md).
+- The window is in English and Brazilian Portuguese: the flag button in the
+  corner switches on the fly and the choice is saved; by default it follows
+  the system language. `archivum config language en|pt-BR|auto`.
+- `scripts/dev.Dockerfile`, `scripts/dev.sh` and `scripts/gui-smoke.sh`:
+  build/test image with all C headers, and a real-window smoke test under
+  Xvfb with screenshots.
+
+### Changed
+- archivum now needs cgo to build (Fyne): a C compiler and the
+  OpenGL/X11/Wayland headers. The Linux binary links against the system's
+  libc and OpenGL/X11 libraries.
+- The Windows binary is a GUI program (`-H windowsgui`); commands typed in
+  a terminal still print there.
+- Releases ship `linux-amd64` and `windows-amd64` only.
+
+### Deprecated
+- `archivum ui` (the browser page): the window replaces it; it will be
+  removed in a later release.
+
+### Removed
+- The `linux-arm64` release binary.
+
 ## [0.4.0] - 2026-11-29
 
 Sync between machines, first backend: a synced folder.
@@ -134,7 +170,8 @@ First release: local backup and restore of the WTF folder.
 - Documentation in English and Portuguese, and CI that builds static
   binaries for Linux (amd64, arm64) and Windows.
 
-[Unreleased]: https://shiva.ddns.net/aerona-bot/archivum/-/compare/v0.4.0...main
+[Unreleased]: https://shiva.ddns.net/aerona-bot/archivum/-/compare/v0.5.0...main
+[0.5.0]: https://shiva.ddns.net/aerona-bot/archivum/-/releases/v0.5.0
 [0.4.0]: https://shiva.ddns.net/aerona-bot/archivum/-/releases/v0.4.0
 [0.3.0]: https://shiva.ddns.net/aerona-bot/archivum/-/releases/v0.3.0
 [0.2.0]: https://shiva.ddns.net/aerona-bot/archivum/-/releases/v0.2.0

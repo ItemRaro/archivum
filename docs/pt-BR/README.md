@@ -8,8 +8,9 @@ a pasta `WTF`: configurações, atalhos, macros e os dados salvos de cada addon.
 O archivum faz backup dela com um comando e devolve tudo quando algo quebra ou
 quando você troca de PC.
 
-- Um binário estático, sem dependências. O alvo principal é Linux (WoW
-  rodando via Wine/Proton). Também compila para Windows.
+- Um programa só: uma janela para o dia a dia, mais a linha de comando
+  completa para scripts. O alvo principal é Linux (WoW rodando via
+  Wine/Proton); também há versão para Windows. Em inglês e português.
 - Funciona com todas as versões do WoW (Retail, Classic, Classic Era, WoW
   Forever, PTR/Beta). Você aponta o `.exe` do jogo e ele descobre o resto.
 - Os backups são arquivos `.tar.gz` comuns, que abrem em qualquer
@@ -17,8 +18,8 @@ quando você troca de PC.
 - Toda restauração faz um backup de segurança antes, e
   `archivum restore undo` desfaz.
 
-Status: **0.4.0**, backup e restauração locais, pela linha de comando ou por
-uma interface web simples, e sincronização entre máquinas por uma pasta
+Status: **0.5.0**, backup e restauração locais por uma janela ou pela linha
+de comando, e sincronização entre máquinas por uma pasta
 sincronizada (Syncthing, app de nuvem, compartilhamento de NAS). O nosso
 servidor de sincronização e a instalação/atualização de addons via
 CurseForge vêm a seguir (veja o [roadmap](roadmap.md)).
@@ -33,30 +34,47 @@ Baixe o binário do seu sistema na
 | Sistema | Arquivo |
 | --- | --- |
 | Linux x86-64 | `archivum-linux-amd64` |
-| Linux ARM64 | `archivum-linux-arm64` |
 | Windows x86-64 | `archivum-windows-amd64.exe` |
 
 ```sh
 install -Dm755 archivum-linux-amd64 ~/.local/bin/archivum
-archivum version
+archivum          # abre a janela
 ```
 
-`~/.local/bin` precisa estar no seu `PATH`. Toda release traz também um
-arquivo `SHA256SUMS`. Veja em [instalação](installation.md) como conferir o
-download com ele.
+`~/.local/bin` precisa estar no seu `PATH`. No Linux a janela precisa de
+OpenGL e X11 ou Wayland, que todo desktop já tem. Toda release traz também
+um arquivo `SHA256SUMS`. Veja em [instalação](installation.md) como conferir
+o download com ele.
 
 ### Compilar a partir do código
 
-Precisa do Go 1.22 ou mais novo.
+Precisa do Go 1.22 ou mais novo, de um compilador C e dos headers de
+desenvolvimento de OpenGL/X11/Wayland (a janela usa o
+[Fyne](https://fyne.io)). No Debian/Ubuntu:
 
 ```sh
+sudo apt install gcc libgl1-mesa-dev xorg-dev libwayland-dev libxkbcommon-dev
 git clone https://shiva.ddns.net/aerona-bot/archivum.git
 cd archivum
 go build -trimpath -ldflags "-s -w -X main.version=$(cat VERSION)" -o archivum ./cmd/archivum
 install -Dm755 archivum ~/.local/bin/archivum
 ```
 
+Outros sistemas, a compilação para Windows e uma imagem Docker com tudo:
+[instalação](installation.md#compilar-a-partir-do-código).
+
 ## Uso
+
+O jeito mais fácil: rode `archivum` e use a janela. Vá em
+**Configurações**, clique em **Procurar** (ou escolha o seu `Wow.exe`) e em
+**Adicionar**; depois abra o jogo e clique em **Fazer backup agora**.
+Restaurar mostra o que vai mudar antes de fazer qualquer coisa. O botão
+com a bandeira no canto troca entre English e Português. Veja
+[gui.md](gui.md).
+
+![janela do archivum](../img/gui-game-pt-BR.png)
+
+Tudo também funciona pelo terminal:
 
 **1. Registre o jogo uma vez**, apontando o exe do jogo dentro do seu
 prefixo do Wine:
@@ -104,16 +122,10 @@ archivum restore undo                        # volta ao estado de antes da últi
 Acrescente `--dry-run` para ver o que uma restauração mudaria, sem mexer em
 nada.
 
-### Prefere clicar? `archivum ui`
+### A interface web (obsoleta)
 
-```sh
-archivum ui
-```
-
-abre uma página local no navegador onde você encontra e registra o jogo
-(**Detect** procura nas pastas de sempre do Wine, Lutris, Bottles, Steam e
-Windows), faz backup, vê o plano e executa uma restauração, e apaga backups
-antigos. Ela só escuta em `127.0.0.1`. Veja [ui.md](ui.md).
+O `archivum ui` ainda abre a página no navegador da 0.3.0, mas a janela a
+substitui e ela será removida numa versão futura. Veja [ui.md](ui.md).
 
 ### As mesmas configurações em todo PC: `archivum sync`
 
@@ -134,6 +146,7 @@ mudaram. Veja [sync.md](sync.md).
 
 | Comando | O que faz |
 | --- | --- |
+| `archivum` / `archivum gui` | Abre a janela do programa |
 | `archivum add <exe>` | Registra um jogo (`--battletag`, `--name`, `--flavor`) |
 | `archivum games` / `forget <nome>` | Lista os jogos registrados / remove um registro |
 | `archivum backup` | Faz backup da WTF (`--note`, `--force`) |
@@ -142,8 +155,8 @@ mudaram. Veja [sync.md](sync.md).
 | `archivum prune` | Apaga backups antigos (`--keep`, `--keep-auto`, `--dry-run`) |
 | `archivum status` | Caminhos, se o jogo está aberto, último backup, addons faltando ou desatualizados |
 | `archivum addons` | Addons instalados, com versão e ID da CurseForge |
-| `archivum config` | Mostra ou muda a pasta de backups e a retenção |
-| `archivum ui` | Interface web local para tudo isso (`--port`, `--no-browser`) |
+| `archivum config` | Mostra ou muda a pasta de backups, a retenção e o idioma da janela |
+| `archivum ui` | Interface web local, obsoleta (`--port`, `--no-browser`) |
 | `archivum remote` | Mostra ou define o remoto de sincronização (`set folder <caminho>`, `off`) |
 | `archivum push` / `pull` | Envia um backup / baixa um (nunca restaura) |
 | `archivum sync` | Envia ou baixa, conforme o lado que mudou (`--keep local\|remote`, `--yes`) |
@@ -157,7 +170,8 @@ escolha qual com `-g <nome>`.
 - [Instalação](installation.md): downloads, checksums, compilação,
   onde ficam os arquivos, desinstalação
 - [Uso](usage.md): todos os comandos e opções
-- [Interface web](ui.md): o `archivum ui`, suas páginas e como é protegida
+- [Janela do programa](gui.md): as páginas, o idioma, o que cada botão roda
+- [Interface web](ui.md) (obsoleta): o `archivum ui`, suas páginas e como é protegida
 - [Jogos e versões](games-and-flavors.md): como o exe é detectado,
   versões suportadas
 - [Backups](backups.md): formato, nome dos arquivos, conteúdo, retenção

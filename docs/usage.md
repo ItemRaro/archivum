@@ -186,12 +186,19 @@ With no arguments, shows the config file path and the current settings.
 | `archivum config backup-dir <path>` | Where backups are stored (a subfolder per flavor is created) |
 | `archivum config keep <N>` | Manual backups kept per game |
 | `archivum config keep-auto <N>` | Automatic backups kept per game |
+| `archivum config language <en\|pt-BR\|auto>` | Language of the window (`auto` = system language) |
+
+### `archivum` / `archivum gui`
+
+With no command, opens the desktop window. Details in
+[Desktop window](gui.md).
 
 ### `archivum ui`
 
-Starts the local web UI and opens it in the browser. `--port N` picks the
-port (default: a random free one), `--no-browser` only prints the link.
-Details in [Web UI](ui.md).
+Deprecated: the window replaces it, and it will be removed in a later
+release. Starts the local web UI and opens it in the browser. `--port N`
+picks the port (default: a random free one), `--no-browser` only prints the
+link. Details in [Web UI](ui.md).
 
 ### `archivum version`
 

@@ -10,12 +10,12 @@ Cada release na
 | Arquivo | Para |
 | --- | --- |
 | `archivum-linux-amd64` | Linux em x86-64 (a maioria dos desktops e notebooks) |
-| `archivum-linux-arm64` | Linux em ARM64 |
 | `archivum-windows-amd64.exe` | Windows 10/11 em x86-64 |
 | `SHA256SUMS` | Checksums dos arquivos acima |
 
-Os binários são estáticos. Não dependem da glibc nem de nenhuma outra
-biblioteca, então rodam em qualquer distribuição.
+O binário de Linux usa a biblioteca C e as bibliotecas OpenGL/X11 do
+sistema (a janela é desenhada com OpenGL), que toda distribuição desktop
+tem. O binário de Windows não depende de nada.
 
 ### Conferir o download
 
@@ -48,7 +48,15 @@ restauração avisa disso e pede que você confirme que o jogo está fechado.
 
 ## Compilar a partir do código
 
-Requisitos: Go 1.22 ou mais novo, e git. Não precisa de compilador C.
+Requisitos: Go 1.22 ou mais novo, git, um compilador C e os headers de
+desenvolvimento de OpenGL, X11 e Wayland (o [Fyne](https://fyne.io), o
+toolkit da janela, usa cgo).
+
+| Sistema | Pacotes |
+| --- | --- |
+| Debian/Ubuntu | `gcc libgl1-mesa-dev xorg-dev libwayland-dev libxkbcommon-dev` |
+| Fedora | `gcc libXcursor-devel libXrandr-devel mesa-libGL-devel libXi-devel libXinerama-devel libXxf86vm-devel wayland-devel libxkbcommon-devel` |
+| Arch | `gcc libxcursor libxrandr libxinerama libxi mesa wayland libxkbcommon` |
 
 ```sh
 git clone https://shiva.ddns.net/aerona-bot/archivum.git
@@ -60,12 +68,17 @@ go build -trimpath -ldflags "-s -w -X main.version=$(cat VERSION)" -o archivum .
 `-X main.version=...` só define o que `archivum version` mostra. Sem ele, o
 binário informa `dev`.
 
-Compilar para outro sistema funciona de qualquer máquina:
+O binário de Windows é compilado com o MinGW (pacote Debian
+`gcc-mingw-w64-x86-64`); `-H windowsgui` faz dele um programa gráfico, sem
+janela de console:
 
 ```sh
-GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -o archivum.exe ./cmd/archivum
-GOOS=linux   GOARCH=arm64 CGO_ENABLED=0 go build -o archivum-arm64 ./cmd/archivum
+CGO_ENABLED=1 GOOS=windows GOARCH=amd64 CC=x86_64-w64-mingw32-gcc \
+  go build -trimpath -ldflags "-s -w -H windowsgui" -o archivum.exe ./cmd/archivum
 ```
+
+Não quer instalar os headers? `scripts/dev.Dockerfile` é uma imagem com
+todos eles (veja [desenvolvimento](development.md#testes)).
 
 ## Onde o archivum guarda as coisas
 

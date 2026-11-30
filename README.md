@@ -8,16 +8,17 @@ keybinds, macros, and the saved data of every addon. archivum backs it up in
 one command and puts it back when something breaks, or when you move to
 another PC.
 
-- One static binary with no runtime dependencies. Linux (WoW under
-  Wine/Proton) is the main target. It also builds for Windows.
+- One program: a desktop window for everyday use, plus the full command
+  line for scripts. Linux (WoW under Wine/Proton) is the main target; there
+  is a Windows build too. English and Brazilian Portuguese.
 - Works with every WoW flavor (Retail, Classic, Classic Era, WoW Forever,
   PTR/Beta). You point it at the game's `.exe` and it works out the rest.
 - Backups are plain `.tar.gz` files, so any archive tool can open them.
 - Every restore takes a safety backup first, and `archivum restore undo`
   goes back.
 
-Status: **0.4.0**, local backup and restore, from the command line or a
-simple web UI, and sync between machines through a synced folder
+Status: **0.5.0**, local backup and restore from a desktop window or the
+command line, and sync between machines through a synced folder
 (Syncthing, a cloud drive app, a NAS share). Our own sync server and addon
 install/update through CurseForge are next (see the [roadmap](docs/roadmap.md)).
 
@@ -31,30 +32,46 @@ Grab the binary for your system from the
 | System | File |
 | --- | --- |
 | Linux x86-64 | `archivum-linux-amd64` |
-| Linux ARM64 | `archivum-linux-arm64` |
 | Windows x86-64 | `archivum-windows-amd64.exe` |
 
 ```sh
 install -Dm755 archivum-linux-amd64 ~/.local/bin/archivum
-archivum version
+archivum          # opens the window
 ```
 
-`~/.local/bin` must be on your `PATH`. Every release also ships a
-`SHA256SUMS` file. See [docs/installation.md](docs/installation.md) for how to
-check the download against it.
+`~/.local/bin` must be on your `PATH`. On Linux the window needs OpenGL
+and X11 or Wayland, which every desktop already has. Every release also
+ships a `SHA256SUMS` file. See [docs/installation.md](docs/installation.md)
+for how to check the download against it.
 
 ### Build from source
 
-You need Go 1.22 or newer.
+You need Go 1.22 or newer, a C compiler and the OpenGL/X11/Wayland
+development headers (the window uses [Fyne](https://fyne.io)). On
+Debian/Ubuntu:
 
 ```sh
+sudo apt install gcc libgl1-mesa-dev xorg-dev libwayland-dev libxkbcommon-dev
 git clone https://shiva.ddns.net/aerona-bot/archivum.git
 cd archivum
 go build -trimpath -ldflags "-s -w -X main.version=$(cat VERSION)" -o archivum ./cmd/archivum
 install -Dm755 archivum ~/.local/bin/archivum
 ```
 
+Other systems, the Windows cross-build and a Docker image with everything:
+[docs/installation.md](docs/installation.md#build-from-source).
+
 ## Use
+
+The easiest way: run `archivum` and use the window. Go to **Settings**,
+click **Find** (or browse to your `Wow.exe`) and **Add**; then open the
+game and click **Back up now**. Restoring shows what will change before
+doing anything. The flag button in the corner switches between English
+and Português. See [docs/gui.md](docs/gui.md).
+
+![archivum window](docs/img/gui-game.png)
+
+Everything also works from a terminal:
 
 **1. Register the game once**, by pointing at the game's exe inside your Wine
 prefix:
@@ -101,16 +118,11 @@ archivum restore undo                        # back to the state before the last
 
 Add `--dry-run` to see what a restore would change without touching anything.
 
-### Prefer clicking? `archivum ui`
+### The web UI (deprecated)
 
-```sh
-archivum ui
-```
-
-opens a local page in your browser where you can find and register the game
-(**Detect** searches the usual Wine, Lutris, Bottles, Steam and Windows
-folders), back up, preview and run a restore, and delete old backups. It
-only listens on `127.0.0.1`. See [docs/ui.md](docs/ui.md).
+`archivum ui` still opens the browser page from 0.3.0, but the window
+replaces it and it will be removed in a later release. See
+[docs/ui.md](docs/ui.md).
 
 ### Same settings on every PC: `archivum sync`
 
@@ -131,6 +143,7 @@ when only the other side changed, and stops and asks when both did. See
 
 | Command | What it does |
 | --- | --- |
+| `archivum` / `archivum gui` | Open the desktop window |
 | `archivum add <exe>` | Register a game (`--battletag`, `--name`, `--flavor`) |
 | `archivum games` / `forget <name>` | List registered games / unregister one |
 | `archivum backup` | Snapshot WTF (`--note`, `--force`) |
@@ -139,8 +152,8 @@ when only the other side changed, and stops and asks when both did. See
 | `archivum prune` | Delete old backups (`--keep`, `--keep-auto`, `--dry-run`) |
 | `archivum status` | Paths, whether the game is running, last backup, missing or outdated addons |
 | `archivum addons` | Installed addons with version and CurseForge ID |
-| `archivum config` | Show or change the backup folder and retention |
-| `archivum ui` | Local web UI for all of the above (`--port`, `--no-browser`) |
+| `archivum config` | Show or change the backup folder, retention and window language |
+| `archivum ui` | Deprecated local web UI (`--port`, `--no-browser`) |
 | `archivum remote` | Show or set the sync remote (`set folder <path>`, `off`) |
 | `archivum push` / `pull` | Upload a backup / download one (never restores) |
 | `archivum sync` | Push or pull, whichever side changed (`--keep local\|remote`, `--yes`) |
@@ -154,7 +167,8 @@ or a file name or path. With more than one game registered, choose one with
 - [Installation](docs/installation.md): downloads, checksums, building,
   config locations, uninstalling
 - [Usage](docs/usage.md): every command and flag
-- [Web UI](docs/ui.md): `archivum ui`, its pages and how it is secured
+- [Desktop window](docs/gui.md): the pages, language, what each button runs
+- [Web UI](docs/ui.md) (deprecated): `archivum ui`, its pages and how it is secured
 - [Games and flavors](docs/games-and-flavors.md): how the exe is detected,
   supported flavors
 - [Backups](docs/backups.md): file format, naming, what's inside, retention
