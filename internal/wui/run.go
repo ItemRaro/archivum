@@ -5,7 +5,10 @@ package wui
 import (
 	"context"
 	"errors"
+	"fmt"
 	"strconv"
+	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/wailsapp/wails/v3/pkg/application"
@@ -63,11 +66,20 @@ func Run(b Backend) error {
 	app := application.New(opts)
 	host := &v3Host{app: app, relabel: func() {}, notes: notes, bus: tray}
 	a.host = host
-	// The timer (package autosync) runs as long as the app does.
+	// The timer (package autosync) runs as long as the app does. It starts
+	// once the app has started: before that the services (notifications'
+	// D-Bus connection) aren't up, and a first-poll notification panicked
+	// inside Wails' notifier.
 	a.sched = a.newScheduler()
 	ctx, stop := context.WithCancel(context.Background())
 	app.OnShutdown(stop)
-	go a.sched.Run(ctx)
+	var startOnce sync.Once
+	app.Event.OnApplicationEvent(events.Common.ApplicationStarted, func(*application.ApplicationEvent) {
+		startOnce.Do(func() {
+			host.ready.Store(true)
+			go a.sched.Run(ctx)
+		})
+	})
 	win = app.Window.NewWithOptions(application.WebviewWindowOptions{
 		Name:             "main",
 		Title:            "archivum " + b.Version,
@@ -122,15 +134,23 @@ type v3Host struct {
 	app     *application.App
 	relabel func()
 	notes   *notifications.NotificationService
-	bus     bool // Linux notifications need the session bus
+	bus     bool        // Linux notifications need the session bus
+	ready   atomic.Bool // the app (and its services) has started
 }
 
 func (h *v3Host) LangChanged() { h.relabel() }
 
-func (h *v3Host) Notify(title, body string) error {
-	if !h.bus {
-		return errors.New("no session bus")
+func (h *v3Host) Notify(title, body string) (err error) {
+	if !h.bus || !h.ready.Load() {
+		return errors.New("notifications not available")
 	}
+	// The caller falls back to stderr; a notifier bug must not take the
+	// tray app down with it.
+	defer func() {
+		if r := recover(); r != nil {
+			err = fmt.Errorf("notification failed: %v", r)
+		}
+	}()
 	return h.notes.SendNotification(notifications.NotificationOptions{
 		ID: "archivum-" + strconv.FormatInt(time.Now().UnixNano(), 36), Title: title, Body: body})
 }

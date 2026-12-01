@@ -50,6 +50,9 @@ type Scheduler struct {
 	Running  func() bool
 	Exit     func(ctx context.Context)
 	Sync     func(ctx context.Context)
+	// Manual runs for CheckNow; nil = Sync. Lets the caller tell the
+	// user's click (always report) from the timer (report news only).
+	Manual func(ctx context.Context)
 
 	mu         sync.Mutex
 	paused     bool
@@ -201,7 +204,11 @@ func (s *Scheduler) Run(ctx context.Context) {
 		case <-settled:
 			step()
 		case <-s.manual:
-			s.Sync(ctx)
+			if s.Manual != nil {
+				s.Manual(ctx)
+			} else {
+				s.Sync(ctx)
+			}
 			s.synced(time.Now())
 		}
 	}

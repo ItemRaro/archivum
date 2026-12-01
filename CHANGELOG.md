@@ -78,6 +78,21 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   Wails' notification service. `archivum config sync-interval` /
   `sync-pause`. CLI commands from the window and the timer run one at a
   time.
+- Wails Settings > General: **Automatic sync** section (pause, interval,
+  last automatic sync and its error, **Sync now** with the result in the
+  output panel). The timer and the game-exit sync only use a Cloudsync
+  remote; a synced folder is synced on clicks (Sync now, tray Check for
+  updates). The tray's Check for updates always answers with a
+  notification ("up to date" included).
+
+### Changed
+- `archivum backup` is refused while the game is running (it used to warn
+  and back up anyway): no backups while you play.
+
+### Fixed
+- Wails tray app: the timer starts only after the app has started; a sync
+  error on the first poll crashed it inside Wails' notifier (nil D-Bus
+  connection). Notification failures now fall back to stderr.
 
 ## [0.5.2] - 2026-11-30
 

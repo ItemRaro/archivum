@@ -65,13 +65,49 @@ func TestBackgroundSyncNoRemoteAndErrors(t *testing.T) {
 		t.Fatalf("no remote: %+v %v", s, *calls)
 	}
 	a, _, h := syncApp(t, true, nil, "classic")
-	s := a.backgroundSync()
+	s := a.backgroundSync(false)
 	if len(s.Errors) != 1 || !strings.HasPrefix(s.Errors[0], "classic: remote offline") {
 		t.Fatalf("errors %+v", s)
 	}
 	a.notifySync(s)
 	if len(h.notes) != 1 || !strings.Contains(h.notes[0], "falhou") {
 		t.Fatalf("error not notified: %q", h.notes)
+	}
+}
+
+// The timer only syncs with Cloudsync; a folder remote syncs on clicks.
+func TestAutoSyncCloudOnly(t *testing.T) {
+	outs := map[string]string{
+		"sync -g forever --background": "Background sync: pushed 1, downloaded 0, conflicts 0.\n",
+		"sync -g classic --background": "Background sync: pushed 0, downloaded 0, conflicts 0.\n",
+	}
+	a, calls, h := syncApp(t, true, outs, "")
+	if s := a.backgroundSync(true); !s.Skipped || !s.NotCloud || len(*calls) != 0 {
+		t.Fatalf("folder remote synced by the timer: %+v %v", s, *calls)
+	}
+	if st := a.AutoSync(); !st.Remote || st.Cloud {
+		t.Fatalf("state %+v", st)
+	}
+	if s := a.SyncNow(); s.Pushed != 1 || len(*calls) != 2 {
+		t.Fatalf("manual folder sync: %+v %v", s, *calls)
+	}
+	cfg, _ := a.b.LoadConfig()
+	cfg.Remote = &config.Remote{Type: "cloud"}
+	if s := a.backgroundSync(true); s.Skipped || s.Pushed != 1 || len(*calls) != 4 {
+		t.Fatalf("cloud remote not synced by the timer: %+v %v", s, *calls)
+	}
+	if st := a.AutoSync(); !st.Cloud || st.LastSync != "" {
+		t.Fatalf("state %+v", st)
+	}
+	a.autoSyncRun()
+	if st := a.AutoSync(); st.LastSync == "" || st.LastError != "" {
+		t.Fatalf("after a timer run %+v", st)
+	}
+	// A click always answers, also when there's nothing new.
+	a.notifyCheck(SyncSummary{Pushed: 1})
+	a.notifyCheck(SyncSummary{Skipped: true})
+	if len(h.notes) != 2 || !strings.Contains(h.notes[0], "Tudo em dia") || !strings.Contains(h.notes[1], "Nenhum destino") {
+		t.Fatalf("check notifications %q", h.notes)
 	}
 }
 

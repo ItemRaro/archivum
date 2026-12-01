@@ -24,7 +24,8 @@ type SyncSummary struct {
 	Downloaded int      `json:"downloaded"`
 	Conflicts  int      `json:"conflicts"`
 	Errors     []string `json:"errors"`
-	Skipped    bool     `json:"skipped"` // no remote set
+	Skipped    bool     `json:"skipped"`  // no remote set (or NotCloud)
+	NotCloud   bool     `json:"notCloud"` // automatic run, remote isn't cloudsync
 }
 
 // newScheduler builds the timer from the config (interval, paused).
@@ -32,7 +33,8 @@ func (a *App) newScheduler() *autosync.Scheduler {
 	s := &autosync.Scheduler{
 		Running: a.anyGameRunning,
 		Exit:    func(context.Context) { a.gameExited() },
-		Sync:    func(context.Context) { a.notifySync(a.backgroundSync()) },
+		Sync:    func(context.Context) { a.autoSyncRun() },
+		Manual:  func(context.Context) { a.notifyCheck(a.backgroundSync(false)) },
 	}
 	if cfg, err := a.b.LoadConfig(); err == nil {
 		if cfg.SyncInterval > 0 {
@@ -72,9 +74,23 @@ func (a *App) gameExited() {
 	}
 }
 
+// autoSyncRun is the timer's (and the game exit's) sync: it records when
+// it ran and how it went for Settings, and notifies only news/errors.
+func (a *App) autoSyncRun() {
+	s := a.backgroundSync(true)
+	if !s.Skipped {
+		a.mu.Lock()
+		a.lastAuto, a.lastAutoErr = time.Now(), strings.Join(s.Errors, "; ")
+		a.mu.Unlock()
+	}
+	a.notifySync(s)
+}
+
 // backgroundSync runs `sync --background` for every game and adds up the
-// summary lines.
-func (a *App) backgroundSync() SyncSummary {
+// summary lines. auto = the timer or a game exit: those only sync with a
+// cloudsync remote (Marcus' rule: the timer is for cloudsync; a synced
+// folder is synced by its own tool and by the user's clicks).
+func (a *App) backgroundSync(auto bool) SyncSummary {
 	var sum SyncSummary
 	cfg, err := a.b.LoadConfig()
 	if err != nil {
@@ -83,6 +99,10 @@ func (a *App) backgroundSync() SyncSummary {
 	}
 	if cfg.Remote == nil {
 		sum.Skipped = true
+		return sum
+	}
+	if auto && cfg.Remote.Type != "cloud" {
+		sum.Skipped, sum.NotCloud = true, true
 		return sum
 	}
 	for _, in := range cfg.Installs {
@@ -120,6 +140,19 @@ func (a *App) notifySync(s SyncSummary) {
 	}
 }
 
+// notifyCheck answers the user's "Check for updates" click: always one
+// notification, "nothing new" included, so the click visibly did something.
+func (a *App) notifyCheck(s SyncSummary) {
+	switch {
+	case s.Skipped:
+		a.notify(a.t("notify_sync_title"), a.t("notify_no_remote"))
+	case s.Downloaded == 0 && s.Conflicts == 0 && len(s.Errors) == 0:
+		a.notify(a.t("notify_sync_title"), a.t("notify_up_to_date", s.Pushed))
+	default:
+		a.notifySync(s)
+	}
+}
+
 func (a *App) notify(title, body string) {
 	if a.host != nil {
 		if err := a.host.Notify(title, body); err == nil {
@@ -141,7 +174,9 @@ type SyncState struct {
 	GameRunning bool   `json:"gameRunning"`
 	Interval    int    `json:"interval"` // minutes
 	LastSync    string `json:"lastSync"` // local time, "" = not yet
-	Remote      bool   `json:"remote"`   // a remote is set
+	LastError   string `json:"lastError"`
+	Remote      bool   `json:"remote"` // a remote is set
+	Cloud       bool   `json:"cloud"`  // ... and it is cloudsync (the timer needs it)
 }
 
 // AutoSync returns the timer state (zero value when there's no timer).
@@ -149,6 +184,7 @@ func (a *App) AutoSync() SyncState {
 	st := SyncState{Interval: int(autosync.DefaultInterval / time.Minute)}
 	if cfg, err := a.b.LoadConfig(); err == nil {
 		st.Remote = cfg.Remote != nil
+		st.Cloud = st.Remote && cfg.Remote.Type == "cloud"
 		st.Paused = cfg.SyncPaused
 		if cfg.SyncInterval > 0 {
 			st.Interval = cfg.SyncInterval
@@ -157,10 +193,13 @@ func (a *App) AutoSync() SyncState {
 	if a.sched != nil {
 		s := a.sched.Status()
 		st.Paused, st.GameRunning = s.Paused, s.GameRunning
-		if !s.LastSync.IsZero() {
-			st.LastSync = s.LastSync.Local().Format("2006-01-02 15:04")
-		}
 	}
+	a.mu.Lock()
+	if !a.lastAuto.IsZero() {
+		st.LastSync = a.lastAuto.Local().Format("2006-01-02 15:04")
+		st.LastError = a.lastAutoErr
+	}
+	a.mu.Unlock()
 	return st
 }
 
@@ -200,11 +239,19 @@ func (a *App) SetSyncInterval(minutes int) Result {
 
 // CheckNow is "Check for updates": a background sync right away, also
 // while paused or while the game runs (it never writes WTF or AddOns).
-// Without the timer (tests) it syncs inline and returns the summary.
+// Without the timer (tests, no tray) it syncs inline and returns the
+// summary; with it the result arrives as a notification.
 func (a *App) CheckNow() SyncSummary {
 	if a.sched != nil {
 		a.sched.CheckNow()
 		return SyncSummary{}
 	}
-	return a.backgroundSync()
+	return a.backgroundSync(false)
+}
+
+// SyncNow is the window's "Sync now" button: the same manual sync as
+// CheckNow, but inline, so the page shows the result. In-process commands
+// are serialized, so it can't overlap a timer run.
+func (a *App) SyncNow() SyncSummary {
+	return a.backgroundSync(false)
 }

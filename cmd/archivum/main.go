@@ -315,12 +315,15 @@ func (a *app) backup(args []string) error {
 		return err
 	}
 	kind := backup.KindManual
+	// Game running = game performance first (Marcus' rule): no backup at
+	// all. A backup also writes WTF/archivum/addons.json, and WoW only
+	// saves addon settings on logout or /reload anyway.
 	if running, pid, _ := proc.Running(s.Inst.Exe); running {
 		if *exit {
 			return fmt.Errorf("the game is still running (pid %d): no game-exit backup", pid)
 		}
-		a.printf("note: the game is running (pid %d). WoW saves addon settings on logout or /reload,\n"+
-			"      so this backup holds the state as of the last one.\n", pid)
+		return fmt.Errorf("the game is running (pid %d): no backups while you play. Quit the game first "+
+			"(the tray app backs up by itself when the game closes)", pid)
 	}
 	if *exit {
 		kind = backup.KindExit

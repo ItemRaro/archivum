@@ -65,6 +65,7 @@ func TestRun(t *testing.T) {
 		Running: running.Load,
 		Exit:    func(context.Context) { exits.Add(1); order <- "exit" },
 		Sync:    func(context.Context) { syncs.Add(1); order <- "sync" },
+		Manual:  func(context.Context) { order <- "manual" },
 	}
 	ctx, cancel := context.WithCancel(context.Background())
 	done := make(chan struct{})
@@ -84,7 +85,7 @@ func TestRun(t *testing.T) {
 	}
 	running.Store(true)
 	s.CheckNow() // manual check while the game runs: allowed
-	if v := next(); v != "sync" {
+	if v := next(); v != "manual" {
 		t.Fatalf("manual: %s", v)
 	}
 	time.Sleep(30 * time.Millisecond)
@@ -94,7 +95,7 @@ func TestRun(t *testing.T) {
 	}
 	cancel()
 	<-done
-	if syncs.Load() != 3 || exits.Load() != 1 {
+	if syncs.Load() != 2 || exits.Load() != 1 {
 		t.Fatalf("syncs %d exits %d", syncs.Load(), exits.Load())
 	}
 }

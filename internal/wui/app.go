@@ -20,6 +20,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"time"
 
 	"shiva.ddns.net/aerona-bot/archivum/internal/autosync"
 	"shiva.ddns.net/aerona-bot/archivum/internal/backup"
@@ -61,6 +62,9 @@ type App struct {
 	lang  string
 	icons map[string]iconCache // exe path -> icon
 	sched *autosync.Scheduler  // the tray timer; nil in tests
+
+	lastAuto    time.Time // last automatic sync that ran (under mu)
+	lastAutoErr string    // its errors, "" = fine
 }
 
 // New creates the bound object.

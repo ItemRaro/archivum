@@ -435,6 +435,35 @@ async function settingsGeneral() {
   else if (a.err) out.push(el("p.warn-text", {}, t("error_prefix") + a.err));
   else if (a.enabled) out.push(el("p.muted.mono", {}, a.where));
   out.push(el("p.muted", {}, t("autostart_hint")));
+  return out.concat(await syncSection());
+}
+
+// syncSection = the tray timer's settings: interval, pause, last run and a
+// manual "Sync now" (any remote; the timer itself only uses Cloudsync).
+async function syncSection() {
+  const st = await call("AutoSync");
+  const out = [el("h2", {}, t("sync_auto")), el("p.muted", {}, t("sync_auto_hint"))];
+  if (!st.remote) return out.concat(el("p.warn-text", {}, t("sync_no_remote")));
+  if (!st.cloud) out.push(el("p", {}, t("sync_needs_cloud")));
+  else {
+    const pause = el("input", { type: "checkbox", id: "sync-pause", checked: st.paused });
+    pause.addEventListener("change", async () => { output(await call("SetSyncPaused", pause.checked)); render(); });
+    const iv = el("input.num", { type: "number", id: "sync-interval", min: "5", max: "1440", value: String(st.interval) });
+    out.push(el("label.check", {}, pause, t("sync_pause_label")),
+      el("div.form", {}, el("label", {}, t("sync_interval")),
+        el("div.row", {}, iv, btn(t("save"), async () => { output(await call("SetSyncInterval", Number(iv.value))); render(); }))));
+    if (st.gameRunning) out.push(el("p.warn-text", {}, t("sync_game_running")));
+    out.push(el("p.muted", {}, st.lastSync ? t("sync_last", st.lastSync) : t("sync_never")));
+    if (st.lastError) out.push(el("p.warn-text", {}, t("error_prefix") + st.lastError));
+  }
+  out.push(el("div.row", {}, btn(t("sync_now"), async () => {
+    const s = await call("SyncNow");
+    const lines = [t("sync_result", s.pushed, s.downloaded, s.conflicts)];
+    if (s.downloaded > 0) lines.push(t("notify_downloaded", s.downloaded));
+    if (s.conflicts > 0) lines.push(t("notify_conflicts", s.conflicts));
+    output({ out: lines.join("\n"), err: (s.errors || []).join("; ") });
+    render();
+  }, "primary")));
   return out;
 }
 

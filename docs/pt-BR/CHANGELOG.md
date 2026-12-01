@@ -79,6 +79,23 @@ e o projeto usa [Versionamento Semântico](https://semver.org/lang/pt-BR/spec/v2
   (backups de outros PCs baixados, conflitos, erros) pelo serviço de
   notificações do Wails. `archivum config sync-interval` / `sync-pause`.
   Os comandos da janela e do timer rodam um de cada vez.
+- Configurações > Geral do Wails: seção **Sincronização automática**
+  (pausar, intervalo, última sincronização automática e o erro dela,
+  **Sincronizar agora** com o resultado no painel de saída). O timer e a
+  sincronização de saída do jogo só usam o Cloudsync como remoto; uma pasta
+  sincronizada é sincronizada nos cliques (Sincronizar agora, Procurar
+  atualizações na bandeja). O Procurar atualizações da bandeja sempre
+  responde com uma notificação ("tudo em dia" inclusive).
+
+### Alterado
+- `archivum backup` é recusado com o jogo aberto (antes avisava e fazia o
+  backup mesmo assim): nada de backup enquanto você joga.
+
+### Corrigido
+- App da bandeja do Wails: o timer só começa depois que o app iniciou; um
+  erro de sincronização na primeira checagem derrubava o app dentro do
+  notificador do Wails (conexão D-Bus nula). Falhas de notificação agora
+  vão para o stderr.
 
 ## [0.5.2] - 2026-11-30
 

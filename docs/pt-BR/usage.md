@@ -84,10 +84,11 @@ Faz um snapshot da pasta `WTF` inteira. Veja [backups](backups.md).
 | `--exit` | Backup de saída do jogo (o que o app da bandeja faz quando o jogo fecha): tipo automático (`_auto-exit`, limpo pelo `keep-auto`), mas sincronizado como um manual; recusado com o jogo aberto |
 | `-g jogo` | Qual jogo |
 
-Se o jogo estiver aberto, você recebe um aviso, mas o backup é feito. O WoW
-grava os dados dos addons quando você desloga ou dá `/reload`, então o backup
-contém o estado da última vez em que isso aconteceu. Depois, os backups
-antigos que passarem dos limites de retenção são apagados.
+Com o jogo aberto, o `backup` é recusado (o desempenho do jogo vem antes, e
+o WoW só grava os dados dos addons quando você desloga ou dá `/reload`):
+feche o jogo antes; o app da bandeja faz sozinho um backup de saída quando o
+jogo fecha. Depois, os backups antigos que passarem dos limites de retenção
+são apagados.
 
 ### `archivum list`
 
@@ -187,7 +188,9 @@ de novo com `--keep local` (envia o estado deste PC) ou `--keep remote`
 
 ### `archivum sync [-g jogo] --background`
 
-O que o timer do app da bandeja roda: envia todo backup manual e de saída
+O que o timer do app da bandeja roda (só com o Cloudsync como remoto; com uma
+pasta sincronizada, só quando você clica em **Sincronizar agora** em
+Configurações > Geral ou em **Procurar atualizações** na bandeja): envia todo backup manual e de saída
 do jogo que o remoto não tem e baixa todo backup do remoto que este PC não
 tem, para a pasta de backups. **Nunca restaura** e nunca mexe em `WTF` nem
 em `AddOns`. Um backup remoto com o mesmo nome, tamanho e SHA-256 de um
@@ -199,8 +202,8 @@ A última linha é sempre
 ### `archivum cloud` (prévia)
 
 Conta num servidor [archivum-cloudsync](https://shiva.ddns.net/aerona-bot/archivum-cloudsync)
-(dá para hospedar o seu). O envio de backups para ele vem numa versão
-futura; por enquanto dá para criar a conta, entrar e sair.
+(dá para hospedar o seu). Para usá-lo como remoto de sincronização:
+`archivum remote set cloud` (veja [sincronização](sync.md)).
 
 - `archivum cloud signup <usuário> [--server URL] [--invite CÓDIGO] [--email E] [--device NOME]`
 - `archivum cloud login <usuário> [--server URL] [--device NOME]`

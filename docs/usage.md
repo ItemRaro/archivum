@@ -80,10 +80,11 @@ Snapshots the whole `WTF` folder. See [backups](backups.md).
 | `--exit` | Game-exit backup (what the tray app takes when the game closes): automatic kind (`_auto-exit`, pruned with `keep-auto`) but synced like a manual one; refused while the game runs |
 | `-g game` | Which game |
 
-If the game is running, you get a note but the backup still happens. WoW
-writes addon data when you log out or `/reload`, so the backup holds the
-state as of the last time that happened. Older backups beyond the
-retention limits are pruned afterwards.
+While the game is running, `backup` is refused (game performance first,
+and WoW only writes addon data when you log out or `/reload` anyway): quit
+the game first; the tray app takes a game-exit backup by itself when the
+game closes. Older backups beyond the retention limits are pruned
+afterwards.
 
 ### `archivum list`
 
@@ -182,7 +183,9 @@ Run it again with `--keep local` (push this PC's state) or `--keep remote`
 
 ### `archivum sync [-g game] --background`
 
-What the tray app's timer runs: pushes every manual and game-exit backup
+What the tray app's timer runs (only with a Cloudsync remote; with a
+synced folder only when you click **Sync now** in Settings > General or
+**Check for updates** in the tray): pushes every manual and game-exit backup
 the remote doesn't have, and downloads every remote backup this PC doesn't
 have, into the backup folder. It **never restores** and never touches
 `WTF` or `AddOns`. A remote backup with the same name, size and SHA-256 as
@@ -194,8 +197,8 @@ reported as `Conflict:`. The last line is always
 ### `archivum cloud` (preview)
 
 Account on an [archivum-cloudsync](https://shiva.ddns.net/aerona-bot/archivum-cloudsync)
-server (self-hostable). Uploading backups to it comes in a later version;
-for now you can create the account and sign in and out.
+server (self-hostable). Use it as the sync remote with `archivum remote set
+cloud` (see [sync](sync.md)).
 
 - `archivum cloud signup <username> [--server URL] [--invite CODE] [--email E] [--device NAME]`
 - `archivum cloud login <username> [--server URL] [--device NAME]`
