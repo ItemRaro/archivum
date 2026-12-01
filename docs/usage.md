@@ -217,7 +217,7 @@ must be `https://` (plain `http://` only for `localhost`). This PC keeps
 the session token and the decrypted data key in `cloudsync.json` next to
 `config.json`, readable only by you; the password is never stored.
 
-### `archivum device [show | set [--name N] [--comment C] | forget <id>]`
+### `archivum device [show | --json | set [--name N] [--comment C] | forget <id>]`
 
 This PC's identity for sync. archivum makes a random **device id** once
 (stored in `config.json`) and every backup it uploads carries it, so
@@ -232,6 +232,13 @@ doesn't). The name defaults to the host name; the comment is free text
   them (with Cloudsync, the account's list too).
 - `archivum device forget <id>`: removes another PC from the account's list;
   its backups stay.
+- `archivum device --json`: the same as JSON for scripts (`this`, `cloud`,
+  `devices`, `legacy` = backups uploaded before device ids). If the account
+  can't be read (offline, signed out), `cloudErr` says why and the command
+  still succeeds.
+
+In the window: Settings > **This PC** edits the name and comment and lists
+the account's PCs with **Forget**.
 
 With Cloudsync the device list lives inside the encrypted backup list, so
 the server never sees names, comments or ids. `archivum cloud devices` is

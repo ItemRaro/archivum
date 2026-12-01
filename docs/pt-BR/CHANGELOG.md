@@ -17,6 +17,11 @@ e o projeto usa [Versionamento Semântico](https://semver.org/lang/pt-BR/spec/v2
   lista de dispositivos da conta fica dentro da lista de backups
   criptografada. Novo `archivum device [set --name/--comment | forget
   <id>]`; a sessão de login usa o nome do dispositivo por padrão.
+- Janela Wails: aba lateral Configurações > **Este PC** (nome, comentário,
+  id; com Cloudsync, os PCs da conta com visto por último, número de
+  backups e **Esquecer**) e `archivum device --json` por trás dela.
+  Configurações > Cloudsync agora chama a lista do servidor de "Sessões
+  (PCs conectados)" para não confundir com a lista de PCs.
 - Fila de instalação de addons: `archivum addons install <zip> --queue`
   (com o jogo aberto) confere o zip e guarda uma cópia na pasta de dados do
   archivum, nunca em AddOns/WTF; `archivum addons queue [--remove <id>]

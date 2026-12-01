@@ -223,7 +223,7 @@ só para `localhost`). Este PC guarda o token da sessão e a chave de dados
 decifrada em `cloudsync.json`, ao lado do `config.json`, legível só por
 você; a senha nunca é guardada.
 
-### `archivum device [show | set [--name N] [--comment C] | forget <id>]`
+### `archivum device [show | --json | set [--name N] [--comment C] | forget <id>]`
 
 A identidade deste PC para a sincronização. O archivum cria uma única vez
 um **id de dispositivo** aleatório (guardado no `config.json`) e todo
@@ -238,6 +238,13 @@ nome do computador; o comentário é texto livre (por exemplo, "PC da sala").
   esses dados (com Cloudsync, também na lista da conta).
 - `archivum device forget <id>`: tira outro PC da lista da conta; os backups
   dele ficam.
+- `archivum device --json`: o mesmo em JSON para scripts (`this`, `cloud`,
+  `devices`, `legacy` = backups enviados antes dos ids de dispositivo). Se
+  a conta não puder ser lida (sem rede, sessão encerrada), `cloudErr` diz o
+  motivo e o comando termina com sucesso mesmo assim.
+
+Na janela: Configurações > **Este PC** edita nome e comentário e lista os
+PCs da conta com **Esquecer**.
 
 Com Cloudsync a lista de dispositivos fica dentro da lista de backups
 criptografada, então o servidor nunca vê nomes, comentários nem ids.

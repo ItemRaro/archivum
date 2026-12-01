@@ -16,6 +16,11 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   across re-logins. With Cloudsync the account's device list lives inside
   the encrypted backup list. New `archivum device [set --name/--comment |
   forget <id>]`; the sign-in session uses the device name by default.
+- Wails window: Settings > **This PC** side tab (name, comment, id; with
+  Cloudsync the account's PCs with last seen, backup count and
+  **Forget**) and `archivum device --json` behind it. Settings >
+  Cloudsync now calls the server's list "Sessions (signed-in PCs)" to keep
+  it apart from the PC list.
 - Addon install queue: `archivum addons install <zip> --queue` (while the
   game runs) checks the zip and keeps a copy in archivum's data folder,
   never in AddOns/WTF; `archivum addons queue [--remove <id>] [--run]`

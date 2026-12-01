@@ -1,0 +1,73 @@
+package main
+
+import (
+	"path/filepath"
+	"strings"
+	"testing"
+
+	"shiva.ddns.net/aerona-bot/archivum/internal/cloudsynctest"
+	"shiva.ddns.net/aerona-bot/archivum/internal/remote"
+	"shiva.ddns.net/aerona-bot/archivum/internal/wui"
+)
+
+// TestWailsDevices drives Settings > This PC: name/comment edits, and the
+// account's PC list once Cloudsync is the remote (fake server).
+func TestWailsDevices(t *testing.T) {
+	t.Setenv("ARCHIVUM_CONFIG", filepath.Join(t.TempDir(), "archivum.json"))
+	f := cloudsynctest.New()
+	defer f.Close()
+	a := wui.New(wui.Backend{Run: cliRun, LoadConfig: loadConfig, SessionPath: sessionPath, Version: "test",
+		Running: func(string) (bool, int, bool) { return false, 0, true }})
+
+	d := a.Devices()
+	if d.Err != "" || d.Cloud || !remote.ValidDevice(d.This.ID) || d.This.Name == "" || !d.This.Current {
+		t.Fatalf("first look: %+v", d)
+	}
+	id := d.This.ID
+	if r := a.SetDevice("", "x"); r.Err == "" {
+		t.Fatal("empty name accepted")
+	}
+	if r := a.SetDevice("raid-pc", "notebook\x07"); r.Err == "" {
+		t.Fatal("control character in the comment accepted")
+	}
+	if r := a.SetDevice("raid-pc", "notebook, raids only"); r.Err != "" {
+		t.Fatalf("set: %+v", r)
+	}
+	d = a.Devices()
+	if d.This.ID != id || d.This.Name != "raid-pc" || d.This.Comment != "notebook, raids only" {
+		t.Fatalf("after set: %+v", d.This)
+	}
+
+	// Cloudsync as the remote: this PC shows up in the account's list.
+	if r := a.CloudSignIn(f.URL, "alice", "pw-one-two", "raid-pc", true, "", "good-invite"); r.Err != "" {
+		t.Fatalf("signup: %+v", r)
+	}
+	if out, err := cliRun("remote", "set", "cloud"); err != nil {
+		t.Fatalf("remote set cloud: %q %v", out, err)
+	}
+	if r := a.SetDevice("raid-pc", "only raids"); r.Err != "" || !strings.Contains(r.Out, "Cloudsync") {
+		t.Fatalf("set with cloud: %+v", r)
+	}
+	d = a.Devices()
+	if !d.Cloud || d.CloudErr != "" || len(d.Devices) != 1 {
+		t.Fatalf("cloud list: %+v", d)
+	}
+	if p := d.Devices[0]; p.ID != id || !p.Current || p.Comment != "only raids" || p.Seen == "" {
+		t.Fatalf("this PC in the account: %+v", p)
+	}
+	if r := a.ForgetDevice(id); r.Err == "" {
+		t.Fatal("forgetting this PC accepted")
+	}
+	if r := a.ForgetDevice("../x"); r.Err == "" {
+		t.Fatal("bad id accepted")
+	}
+
+	// Signed out: this PC is still shown and editable, the list says why.
+	if r := a.CloudSignOut(); r.Err != "" {
+		t.Fatalf("sign out: %+v", r)
+	}
+	d = a.Devices()
+	if d.Err != "" || !d.Cloud || d.CloudErr == "" || len(d.Devices) != 0 || d.This.ID != id {
+		t.Fatalf("signed out: %+v", d)
+	}
+}

@@ -2,10 +2,12 @@ package main
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"flag"
 	"strconv"
 	"strings"
+	"time"
 
 	"shiva.ddns.net/aerona-bot/archivum/internal/cloudsync"
 	"shiva.ddns.net/aerona-bot/archivum/internal/remote"
@@ -22,6 +24,9 @@ import (
 func (a *app) device(args []string) error {
 	if len(args) == 0 || args[0] == "show" {
 		return a.deviceShow()
+	}
+	if args[0] == "--json" && len(args) == 1 {
+		return a.deviceJSON()
 	}
 	switch args[0] {
 	case "set":
@@ -80,7 +85,85 @@ func (a *app) device(args []string) error {
 		a.println("Removed from the account's device list (its backups stay).")
 		return nil
 	}
-	return errors.New("usage: archivum device [show | set [--name N] [--comment C] | forget <id>]")
+	return errors.New("usage: archivum device [show | --json | set [--name N] [--comment C] | forget <id>]")
+}
+
+// DeviceList is `archivum device --json`: this PC and, with a Cloudsync
+// remote, the account's PCs. CloudErr carries why the account list could
+// not be read (offline, signed out) instead of failing the command, so
+// the window can still show and edit this PC.
+type DeviceList struct {
+	This     DeviceEntry   `json:"this"`
+	Cloud    bool          `json:"cloud"`
+	CloudErr string        `json:"cloudErr,omitempty"`
+	Devices  []DeviceEntry `json:"devices"`
+	Legacy   int           `json:"legacy"` // backups uploaded before device ids
+}
+
+// DeviceEntry is one PC of the account (or this PC).
+type DeviceEntry struct {
+	ID      string `json:"id"`
+	Name    string `json:"name"`
+	Comment string `json:"comment"`
+	Seen    string `json:"seen,omitempty"` // RFC 3339
+	Backups int    `json:"backups"`
+	Current bool   `json:"current"`
+}
+
+func (a *app) deviceJSON() error {
+	from, err := a.origin()
+	if err != nil {
+		return err
+	}
+	out := DeviceList{
+		This:    DeviceEntry{ID: from.Device, Name: from.Machine, Comment: from.Comment, Current: true},
+		Cloud:   a.cfg.Remote != nil && a.cfg.Remote.Type == "cloud",
+		Devices: []DeviceEntry{},
+	}
+	if out.Cloud {
+		if err := a.deviceCloud(&out); err != nil {
+			out.CloudErr = err.Error()
+			out.Devices, out.Legacy = []DeviceEntry{}, 0
+		}
+	}
+	b, err := json.MarshalIndent(out, "", "  ")
+	if err != nil {
+		return err
+	}
+	a.println(string(b))
+	return nil
+}
+
+func (a *app) deviceCloud(out *DeviceList) error {
+	b, err := a.backend()
+	if err != nil {
+		return err
+	}
+	cb, ok := b.(*cloudsync.Backend)
+	if !ok {
+		return errors.New("the remote is not Cloudsync")
+	}
+	ctx := context.Background()
+	devs, err := cb.Devices(ctx)
+	if err != nil {
+		return err
+	}
+	count := map[string]int{}
+	for _, inst := range a.cfg.Installs {
+		objs, err := cb.List(ctx, inst.Flavor)
+		if err != nil {
+			return err
+		}
+		for _, o := range objs {
+			count[o.Device]++
+		}
+	}
+	for _, d := range devs {
+		out.Devices = append(out.Devices, DeviceEntry{ID: d.ID, Name: d.Name, Comment: d.Comment,
+			Seen: d.Seen.UTC().Format(time.RFC3339), Backups: count[d.ID], Current: d.ID == out.This.ID})
+	}
+	out.Legacy = count[""]
+	return nil
 }
 
 // cloudBackend returns the Cloudsync backend when it is the remote.

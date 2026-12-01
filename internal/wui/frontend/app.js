@@ -107,7 +107,7 @@ function ask(title, body, okLabel, danger = false, noCancel = false) {
 const SIDES = {
   games: [["home", () => t("side_my_games")], ["add", () => t("side_add_game")]],
   addons: [["diff", () => t("side_diff")], ["manage", () => t("side_manage")], ["install", () => t("side_install")], ["queue", () => t("side_queue")]],
-  settings: [["backups", () => t("backups")], ["general", () => t("side_general")], ["cloudsync", () => t("side_cloudsync")]],
+  settings: [["backups", () => t("backups")], ["general", () => t("side_general")], ["device", () => t("side_device")], ["cloudsync", () => t("side_cloudsync")]],
 };
 
 function applyTexts() {
@@ -568,7 +568,41 @@ async function cloudAccount(st) {
   return out;
 }
 
+// settingsDevice = this install's sync identity (name, comment, id) and,
+// with Cloudsync, the account's PCs from the encrypted device registry.
+async function settingsDevice() {
+  const d = await call("Devices");
+  const out = [el("h1", {}, t("side_device")), el("p.muted", {}, t("device_intro"))];
+  if (d.err) return out.concat(el("p.warn-text", {}, t("error_prefix") + d.err));
+  const name = el("input.grow", { type: "text", id: "device-name", maxlength: "64", value: d.this.name });
+  const comment = el("input.grow", { type: "text", id: "device-comment", maxlength: "200", value: d.this.comment, placeholder: t("device_comment_hint") });
+  out.push(el("div.form", {}, el("label", {}, t("device_name")), name, el("label", {}, t("device_comment")), comment),
+    el("p.muted.mono", {}, t("device_id", d.this.id)),
+    el("div.row", {}, btn(t("save"), async () => {
+      output(await call("SetDevice", name.value.trim(), comment.value.trim()));
+      render();
+    }, "primary")));
+  out.push(el("h2", {}, t("device_account")));
+  if (!d.cloud) return out.concat(el("p.muted", {}, t("device_not_cloud")));
+  if (d.cloudErr) return out.concat(el("p.warn-text", {}, t("error_prefix") + d.cloudErr));
+  out.push(el("p.muted", {}, t("device_account_hint")));
+  for (const p of d.devices || []) {
+    out.push(el("div.item", {}, el("div.item-main", {},
+      el("b", {}, p.name || p.id), p.current ? el("span.pill.ok", {}, t("cloud_this_pc")) : null,
+      p.comment ? el("div", {}, p.comment) : null,
+      el("div.muted.mono", {}, p.id + "  " + t("device_seen", p.seen || "-") + "  " + t("device_backups", p.backups))),
+    p.current ? null : btn(t("device_forget"), async () => {
+      if (!(await ask(t("device_forget"), [el("p", {}, t("device_forget_ask", p.name || p.id))], t("device_forget"), true))) return;
+      output(await call("ForgetDevice", p.id));
+      render();
+    }, "danger")));
+  }
+  if (d.legacy > 0) out.push(el("p.muted", {}, t("device_legacy", d.legacy)));
+  return out;
+}
+
 const PAGES = {
+  "settings/device": settingsDevice,
   "games/home": gamesHome, "games/add": gamesAdd,
   "addons/diff": addonsDiff, "addons/manage": addonsManage, "addons/install": addonsInstall, "addons/queue": addonsQueue,
   "settings/backups": settingsBackups, "settings/general": settingsGeneral, "settings/cloudsync": settingsCloudsync,
