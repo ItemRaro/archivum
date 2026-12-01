@@ -20,7 +20,9 @@ e o projeto usa [Versionamento Semântico](https://semver.org/lang/pt-BR/spec/v2
   CI gera os binários como artefatos para teste. A janela publicada ainda é
   a do Fyne. Roda no Wails v3 (que já traz ícone na bandeja, iniciar com o
   sistema e instância única); no Linux usa GTK 3 + WebKitGTK 4.1
-  (`-tags wails,gtk3,production`).
+  (`-tags wails,gtk3,production`). Fica na bandeja do sistema (menu Mostrar
+  / Sair, fechar a janela só esconde, abrir de novo mostra a janela que já
+  está rodando); `archivum --tray` inicia escondido na bandeja.
 - `archivum launcher [--set "comando" | --auto] [--start]`: o comando que
   abre o Battle.net de um jogo, detectado pelo Lutris no Linux (sem banco de
   dados, basta o arquivo `.yml` do jogo) ou pela pasta Arquivos de Programas

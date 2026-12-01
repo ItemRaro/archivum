@@ -45,6 +45,8 @@ type Backend struct {
 	Version     string
 	// Locale is the system locale used when no language is configured.
 	Locale string
+	// Hidden starts with the window hidden in the system tray.
+	Hidden bool
 }
 
 // App is bound to the webview. Every exported method is callable from JS.

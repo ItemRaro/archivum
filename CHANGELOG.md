@@ -20,6 +20,9 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   for testing. The released window is still the Fyne one. It runs on Wails
   v3 (system tray, start with the system and single instance are built in
   there); on Linux it uses GTK 3 + WebKitGTK 4.1 (`-tags wails,gtk3,production`).
+  It lives in the system tray (Show / Quit menu, closing the window hides
+  it, a second launch shows the running window); `archivum --tray` starts
+  hidden in the tray.
 - `archivum launcher [--set "command" | --auto] [--start]`: the command that
   opens Battle.net for a game, detected from Lutris on Linux (no database
   needed, the game's `.yml` file is enough) or from Program Files on

@@ -139,6 +139,14 @@ escolhe qual. A CLI é a mesma.
   ```
 
   A variável do sandbox é só para o contêiner descartável de teste.
+- Bandeja do sistema: a janela Wails põe um ícone do archivum na bandeja
+  (menu "Mostrar o archivum" | "Sair"; um clique mostra a janela). Fechar a
+  janela só a esconde; Sair fecha de verdade. Abrir de novo não inicia outra
+  cópia, mostra a janela que já está rodando. `archivum --tray` inicia
+  escondido na bandeja (para "iniciar com o sistema"). No Linux a bandeja é
+  um StatusNotifierItem via D-Bus: KDE, Xfce e Cinnamon mostram, o GNOME
+  precisa da extensão AppIndicator. O ícone da bandeja é desenhado em Go
+  (`wui.TrayIcon`, mesmas formas do `img/logo.svg`).
 
 ## CI
 

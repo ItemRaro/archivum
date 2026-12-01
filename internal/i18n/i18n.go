@@ -167,6 +167,8 @@ var catalog = map[string]text{
 	"zip_placeholder":        {".../Downloads/addon.zip", ".../Downloads/addon.zip"},
 	"zip_empty":              {"Choose the addon .zip first.", "Escolha o .zip do addon antes."},
 	"browse_zip":             {"Choose .zip...", "Escolher .zip..."},
+	"tray_show":              {"Show archivum", "Mostrar o archivum"},
+	"tray_quit":              {"Quit", "Sair"},
 	"install_check":          {"Check and install...", "Conferir e instalar..."},
 	"install_title":          {"Install addon", "Instalar addon"},
 	"install_ask":            {"Install into %s? The zip was checked:", "Instalar em %s? O zip foi conferido:"},

@@ -134,6 +134,14 @@ approved, both exist and a build tag picks one. The CLI is the same.
   ```
 
   The sandbox variable is for the throwaway test container only.
+- System tray: the Wails window puts an archivum icon in the tray (menu
+  "Show archivum" | "Quit"; a click shows the window). Closing the window
+  only hides it; Quit really exits. A second launch does not start another
+  copy, it shows the running window. `archivum --tray` starts hidden in the
+  tray (for "start with the system"). On Linux the tray is a
+  StatusNotifierItem over D-Bus: KDE, Xfce and Cinnamon show it, GNOME needs
+  the AppIndicator extension. The tray icon is drawn in Go
+  (`wui.TrayIcon`, same shapes as `img/logo.svg`).
 
 ## CI
 
