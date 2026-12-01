@@ -240,6 +240,28 @@ doesn't). The name defaults to the host name; the comment is free text
 In the window: Settings > **This PC** edits the name and comment and lists
 the account's PCs with **Forget**.
 
+### `archivum settings [show | push | pull [--as <device id>]]`
+
+Keeps archivum's settings in the Cloudsync account, inside the same
+encrypted list as the backups (the server can't read them). Needs
+Cloudsync as the remote.
+
+- Shared by every PC: language, keep counts, sync interval.
+- Per PC (keyed by the device id): backup folder and registered games
+  (exe path, launcher command).
+- Never uploaded: the session, the password, the recovery key.
+
+Commands:
+
+- `archivum settings`: what the account has (shared + each PC's section).
+- `archivum settings push`: saves this PC's settings (shared + own section).
+- `archivum settings pull`: applies the shared settings here.
+- `archivum settings pull --as <id>`: after a reinstall, "this PC is that
+  PC": adopts its device id, name and comment (new backups count as that
+  PC's), its backup folder and its games. Every game path is checked again
+  like `archivum add`; a game that isn't at that path on this PC is
+  reported and skipped (add it again or use Detect).
+
 With Cloudsync the device list lives inside the encrypted backup list, so
 the server never sees names, comments or ids. `archivum cloud devices` is
 something else: the server's sign-in sessions.

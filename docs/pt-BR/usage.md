@@ -246,6 +246,31 @@ nome do computador; o comentário é texto livre (por exemplo, "PC da sala").
 Na janela: Configurações > **Este PC** edita nome e comentário e lista os
 PCs da conta com **Esquecer**.
 
+### `archivum settings [show | push | pull [--as <device id>]]`
+
+Guarda as configurações do archivum na conta Cloudsync, dentro da mesma
+lista criptografada dos backups (o servidor não consegue lê-las). Precisa
+do Cloudsync como remoto.
+
+- Compartilhadas por todos os PCs: idioma, quantidades a manter, intervalo
+  da sincronização.
+- Por PC (pela chave do id de dispositivo): pasta de backups e jogos
+  cadastrados (caminho do exe, comando do launcher).
+- Nunca enviados: a sessão, a senha, a chave de recuperação.
+
+Comandos:
+
+- `archivum settings`: o que a conta tem (compartilhadas + seção de cada PC).
+- `archivum settings push`: salva as configurações deste PC (as
+  compartilhadas e a seção própria).
+- `archivum settings pull`: aplica aqui as configurações compartilhadas.
+- `archivum settings pull --as <id>`: depois de reinstalar, "este PC é
+  aquele PC": adota o id de dispositivo, nome e comentário dele (os backups
+  novos contam como daquele PC), a pasta de backups e os jogos. Cada
+  caminho de jogo é conferido de novo como no `archivum add`; um jogo que
+  não está naquele caminho neste PC é avisado e pulado (cadastre de novo ou
+  use Detectar).
+
 Com Cloudsync a lista de dispositivos fica dentro da lista de backups
 criptografada, então o servidor nunca vê nomes, comentários nem ids.
 `archivum cloud devices` é outra coisa: as sessões de login do servidor.

@@ -22,6 +22,12 @@ e o projeto usa [Versionamento Semântico](https://semver.org/lang/pt-BR/spec/v2
   backups e **Esquecer**) e `archivum device --json` por trás dela.
   Configurações > Cloudsync agora chama a lista do servidor de "Sessões
   (PCs conectados)" para não confundir com a lista de PCs.
+- Configurações na conta Cloudsync: `archivum settings [show | push |
+  pull [--as <id>]]`. Preferências compartilhadas (idioma, quantidades a
+  manter, intervalo da sincronização) mais a seção de cada PC (pasta de
+  backups, jogos) dentro da lista criptografada de backups, validadas na
+  leitura; `pull --as` adota a identidade de outro PC depois de
+  reinstalar, conferindo de novo cada caminho de jogo.
 - Fila de instalação de addons: `archivum addons install <zip> --queue`
   (com o jogo aberto) confere o zip e guarda uma cópia na pasta de dados do
   archivum, nunca em AddOns/WTF; `archivum addons queue [--remove <id>]

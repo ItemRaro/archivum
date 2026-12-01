@@ -53,6 +53,8 @@ type manifest struct {
 	// Devices is the account's device registry (archivum installs that
 	// uploaded or registered), inside the encryption like everything else.
 	Devices []DeviceInfo `json:"devices,omitempty"`
+	// Shared is the account-wide settings (settings.go); nil = never saved.
+	Shared *SharedSettings `json:"settings,omitempty"`
 }
 
 // DeviceInfo is one entry of the encrypted device registry.
@@ -61,6 +63,8 @@ type DeviceInfo struct {
 	Name    string    `json:"name"`
 	Comment string    `json:"comment,omitempty"`
 	Seen    time.Time `json:"seen"` // last upload or registration
+	// Settings is that PC's own section (game paths, backup folder).
+	Settings *DeviceSettings `json:"settings,omitempty"`
 }
 
 // maxDevices bounds the registry.
@@ -81,6 +85,7 @@ func (m *manifest) touch(from remote.Origin, at time.Time) error {
 	}
 	for i := range m.Devices {
 		if m.Devices[i].ID == d.ID {
+			d.Settings = m.Devices[i].Settings // kept: only PutSettings changes it
 			m.Devices[i] = d
 			return nil
 		}
@@ -197,6 +202,9 @@ func (b *Backend) load(ctx context.Context) (manifest, int64, error) {
 			return m, 0, errors.New("cloudsync: device list is damaged (bad or duplicate entry)")
 		}
 		devs[d.ID] = true
+	}
+	if err := m.checkSettings(); err != nil {
+		return m, 0, err
 	}
 	return m, ver, b.seen(m.Counter)
 }
