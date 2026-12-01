@@ -262,6 +262,10 @@ Commands:
   like `archivum add`; a game that isn't at that path on this PC is
   reported and skipped (add it again or use Detect).
 
+In the window: Settings > **This PC** has **Save settings to the account**
+(= push), **Apply the account's settings** (= pull) and, on every other
+PC of the account, **This PC is this one** (= pull --as, asks first).
+
 With Cloudsync the device list lives inside the encrypted backup list, so
 the server never sees names, comments or ids. `archivum cloud devices` is
 something else: the server's sign-in sessions.

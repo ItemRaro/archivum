@@ -25,7 +25,8 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   pull [--as <id>]]`. Shared prefs (language, keep counts, sync interval)
   plus each PC's own section (backup folder, games) inside the encrypted
   backup list, validated when read; `pull --as` adopts another PC's
-  identity after a reinstall, re-checking every game path.
+  identity after a reinstall, re-checking every game path. In the window:
+  Settings > This PC buttons (save / apply / "This PC is this one").
 - Addon install queue: `archivum addons install <zip> --queue` (while the
   game runs) checks the zip and keeps a copy in archivum's data folder,
   never in AddOns/WTF; `archivum addons queue [--remove <id>] [--run]`

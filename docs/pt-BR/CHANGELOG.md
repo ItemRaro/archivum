@@ -27,7 +27,8 @@ e o projeto usa [Versionamento Semântico](https://semver.org/lang/pt-BR/spec/v2
   manter, intervalo da sincronização) mais a seção de cada PC (pasta de
   backups, jogos) dentro da lista criptografada de backups, validadas na
   leitura; `pull --as` adota a identidade de outro PC depois de
-  reinstalar, conferindo de novo cada caminho de jogo.
+  reinstalar, conferindo de novo cada caminho de jogo. Na janela: botões
+  em Configurações > Este PC (salvar / aplicar / "Este PC é este").
 - Fila de instalação de addons: `archivum addons install <zip> --queue`
   (com o jogo aberto) confere o zip e guarda uma cópia na pasta de dados do
   archivum, nunca em AddOns/WTF; `archivum addons queue [--remove <id>]

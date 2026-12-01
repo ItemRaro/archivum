@@ -271,6 +271,10 @@ Comandos:
   não está naquele caminho neste PC é avisado e pulado (cadastre de novo ou
   use Detectar).
 
+Na janela: Configurações > **Este PC** tem **Salvar configurações na
+conta** (= push), **Aplicar configurações da conta** (= pull) e, em cada
+outro PC da conta, **Este PC é este** (= pull --as, pergunta antes).
+
 Com Cloudsync a lista de dispositivos fica dentro da lista de backups
 criptografada, então o servidor nunca vê nomes, comentários nem ids.
 `archivum cloud devices` é outra coisa: as sessões de login do servidor.

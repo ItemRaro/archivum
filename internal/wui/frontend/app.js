@@ -586,11 +586,18 @@ async function settingsDevice() {
   if (!d.cloud) return out.concat(el("p.muted", {}, t("device_not_cloud")));
   if (d.cloudErr) return out.concat(el("p.warn-text", {}, t("error_prefix") + d.cloudErr));
   out.push(el("p.muted", {}, t("device_account_hint")));
+  out.push(el("div.row", {},
+    btn(t("settings_push"), async () => output(await call("SettingsPush")), "primary"),
+    btn(t("settings_pull"), () => pullSettings(""))));
   for (const p of d.devices || []) {
     out.push(el("div.item", {}, el("div.item-main", {},
       el("b", {}, p.name || p.id), p.current ? el("span.pill.ok", {}, t("cloud_this_pc")) : null,
       p.comment ? el("div", {}, p.comment) : null,
       el("div.muted.mono", {}, p.id + "  " + t("device_seen", p.seen || "-") + "  " + t("device_backups", p.backups))),
+    p.current ? null : btn(t("device_adopt"), async () => {
+      if (!(await ask(t("device_adopt"), [el("p", {}, t("device_adopt_ask", p.name || p.id))], t("device_adopt")))) return;
+      await pullSettings(p.id);
+    }),
     p.current ? null : btn(t("device_forget"), async () => {
       if (!(await ask(t("device_forget"), [el("p", {}, t("device_forget_ask", p.name || p.id))], t("device_forget"), true))) return;
       output(await call("ForgetDevice", p.id));
@@ -599,6 +606,15 @@ async function settingsDevice() {
   }
   if (d.legacy > 0) out.push(el("p.muted", {}, t("device_legacy", d.legacy)));
   return out;
+}
+
+// pullSettings applies the account's settings (as = adopt that PC) and
+// picks up a language change.
+async function pullSettings(as) {
+  const r = await call("SettingsPull", as);
+  output(r);
+  if (!r.err) S.lang = (await api().Init()).lang;
+  render();
 }
 
 const PAGES = {

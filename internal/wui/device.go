@@ -62,3 +62,30 @@ func (a *App) ForgetDevice(id string) Result {
 	}
 	return result(a.b.Run("device", "forget", id))
 }
+
+// SettingsPush saves this PC's settings in the Cloudsync account.
+func (a *App) SettingsPush() Result {
+	return result(a.b.Run("settings", "push"))
+}
+
+// SettingsPull applies the account's shared settings; as != "" also
+// adopts that PC (id, name, backup folder, games), e.g. after a
+// reinstall. The page reloads afterwards (language may have changed).
+func (a *App) SettingsPull(as string) Result {
+	args := []string{"settings", "pull"}
+	if as != "" {
+		args = append(args, "--as", as)
+	}
+	r := result(a.b.Run(args...))
+	if r.Err == "" {
+		if cfg, err := a.b.LoadConfig(); err == nil && cfg.Language != "" {
+			a.mu.Lock()
+			a.lang = cfg.Language
+			a.mu.Unlock()
+			if a.host != nil {
+				a.host.LangChanged()
+			}
+		}
+	}
+	return r
+}

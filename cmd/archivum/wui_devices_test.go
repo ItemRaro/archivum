@@ -61,6 +61,22 @@ func TestWailsDevices(t *testing.T) {
 	if r := a.ForgetDevice("../x"); r.Err == "" {
 		t.Fatal("bad id accepted")
 	}
+	// Settings round trip: push, change the language here, pull it back.
+	if r := a.SetLang("pt-BR"); r.Err != "" {
+		t.Fatal(r.Err)
+	}
+	if r := a.SettingsPush(); r.Err != "" || !strings.Contains(r.Out, "Saved to the Cloudsync account") {
+		t.Fatalf("push: %+v", r)
+	}
+	if r := a.SetLang("en"); r.Err != "" {
+		t.Fatal(r.Err)
+	}
+	if r := a.SettingsPull(""); r.Err != "" || a.Init().Lang != "pt-BR" {
+		t.Fatalf("pull: %+v lang %s", r, a.Init().Lang)
+	}
+	if r := a.SettingsPull("../x"); r.Err == "" {
+		t.Fatal("bad --as accepted")
+	}
 
 	// Signed out: this PC is still shown and editable, the list says why.
 	if r := a.CloudSignOut(); r.Err != "" {
