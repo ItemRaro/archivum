@@ -17,7 +17,43 @@ import (
 //
 // supported is false on platforms where detection is not implemented.
 func Running(exe string) (running bool, pid int, supported bool) {
-	return running0(exe, "/proc")
+	return detect(exe)
+}
+
+// Proc is one process as the Windows snapshot reports it.
+type Proc struct {
+	PID  int
+	Name string // exe file name (szExeFile)
+	Path string // full image path; "" when it couldn't be read
+}
+
+// matchWindows picks the game among a Windows process list. Same rules as
+// the /proc scan: the full path decides; a process with the same exe name
+// whose path can't be read (access denied) counts as running, because when
+// in doubt we refuse to touch WTF; another flavor's Wow.exe doesn't count.
+func matchWindows(exe string, procs []Proc) (bool, int) {
+	want := norm(filepath.Clean(exe))
+	exeBase := strings.ToLower(filepath.Base(exe))
+	flavorDir := strings.ToLower(filepath.Base(filepath.Dir(exe)))
+	for _, p := range procs {
+		if strings.ToLower(p.Name) != exeBase {
+			continue
+		}
+		if p.Path == "" {
+			return true, p.PID
+		}
+		np := norm(p.Path)
+		if np == want {
+			return true, p.PID
+		}
+		if b := pathBase(pathDir(np)); isFlavorDir(b) && b != flavorDir {
+			continue // e.g. _retail_\Wow.exe while we guard _forever_
+		}
+		if strings.HasSuffix(np, "/"+flavorDir+"/"+exeBase) {
+			return true, p.PID // same flavor, other install path (junction, subst)
+		}
+	}
+	return false, 0
 }
 
 func norm(s string) string { return strings.ToLower(strings.ReplaceAll(s, "\\", "/")) }

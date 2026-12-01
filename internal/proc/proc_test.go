@@ -64,3 +64,28 @@ func TestUnsupported(t *testing.T) {
 		t.Fatal("missing /proc should be unsupported")
 	}
 }
+
+// The Windows snapshot matcher. Paths are Windows-style as the API returns
+// them; exe is the registered path (same install as on Windows).
+func TestMatchWindows(t *testing.T) {
+	ours := "C:/Program Files (x86)/World of Warcraft/_forever_/Wow.exe"
+	cases := []struct {
+		name  string
+		procs []Proc
+		want  int // 0 = not running
+	}{
+		{"none", []Proc{{1, "explorer.exe", `C:\Windows\explorer.exe`}}, 0},
+		{"exact path, other case", []Proc{{1, "explorer.exe", ""}, {42, "WOW.EXE", `c:\program files (x86)\world of warcraft\_FOREVER_\wow.exe`}}, 42},
+		{"other flavor", []Proc{{7, "Wow.exe", `C:\Program Files (x86)\World of Warcraft\_retail_\Wow.exe`}}, 0},
+		{"path unreadable", []Proc{{9, "Wow.exe", ""}}, 9},
+		{"same flavor elsewhere", []Proc{{5, "Wow.exe", `D:\Games\WoW\_forever_\Wow.exe`}}, 5},
+		{"other exe in flavor dir", []Proc{{6, "WowClassic.exe", `C:\x\_forever_\WowClassic.exe`}}, 0},
+		{"archivum itself", []Proc{{8, "archivum.exe", `D:\apps\archivum.exe`}}, 0},
+	}
+	for _, c := range cases {
+		ok, pid := matchWindows(ours, c.procs)
+		if ok != (c.want != 0) || pid != c.want {
+			t.Errorf("%s: ok=%v pid=%d, want %d", c.name, ok, pid, c.want)
+		}
+	}
+}

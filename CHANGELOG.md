@@ -31,6 +31,11 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   refused while the game runs. In the Wails window: **Addons > Install**
   (choose the zip, preview, confirm) and an **Uninstall** button on
   installed addon cards.
+- Windows: archivum now detects a running game (Toolhelp process snapshot +
+  the exe's full path, Go standard library only). Backup, restore, addon
+  install/uninstall and the launcher are refused while it runs, as on Linux;
+  a process with the same exe name whose path can't be read counts as
+  running.
 
 ## [0.5.2] - 2026-11-30
 

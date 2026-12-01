@@ -42,8 +42,10 @@ Most distributions already include `~/.local/bin` in `PATH`. If yours doesn't:
 
 On Windows, put `archivum-windows-amd64.exe` in any folder (rename it to
 `archivum.exe` if you like) and add that folder to `PATH`, or run it from
-there. Phase 1 can't detect a running game on Windows: the restore warns you
-about this and asks you to make sure the game is closed.
+there. archivum checks whether the game is running on Windows too (from
+the process list, no extra permissions): backup, restore and addon changes
+are refused while it runs. If the check itself fails, archivum warns you and
+asks you to make sure the game is closed.
 
 ## Build from source
 

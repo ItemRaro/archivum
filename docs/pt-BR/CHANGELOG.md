@@ -33,6 +33,11 @@ e o projeto usa [Versionamento Semântico](https://semver.org/lang/pt-BR/spec/v2
   dois são recusados com o jogo aberto. Na janela Wails: **Addons >
   Instalar** (escolher o zip, prévia, confirmar) e o botão **Desinstalar**
   nos cartões de addons instalados.
+- Windows: o archivum agora detecta o jogo aberto (lista de processos do
+  Toolhelp + caminho completo do exe, só a biblioteca padrão do Go). Backup,
+  restauração, instalar/desinstalar addons e o launcher são recusados com o
+  jogo aberto, como no Linux; um processo com o mesmo nome de exe cujo
+  caminho não dá para ler conta como aberto.
 
 ## [0.5.2] - 2026-11-30
 

@@ -43,8 +43,10 @@ inclui:
 
 No Windows, coloque o `archivum-windows-amd64.exe` em qualquer pasta (pode
 renomear para `archivum.exe`) e adicione essa pasta ao `PATH`, ou rode de lá
-mesmo. Na fase 1 o archivum não consegue detectar o jogo aberto no Windows: a
-restauração avisa disso e pede que você confirme que o jogo está fechado.
+mesmo. O archivum também confere no Windows se o jogo está aberto (pela lista
+de processos, sem permissões extras): backup, restauração e mudanças em
+addons são recusados com o jogo aberto. Se a própria verificação falhar, o
+archivum avisa e pede que você confirme que o jogo está fechado.
 
 ## Compilar a partir do código
 
