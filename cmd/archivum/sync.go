@@ -21,12 +21,13 @@ func (a *app) syncCmd(args []string) error {
 	game := fs.String("g", "", "game name")
 	keep := fs.String("keep", "", "when both sides changed: local or remote")
 	yes := fs.Bool("yes", false, "restore without asking")
+	bg := fs.Bool("background", false, "push new backups and download new remote ones; never restore")
 	pos, err := parse(fs, args)
 	if err != nil {
 		return err
 	}
-	if len(pos) != 0 || (*keep != "" && *keep != "local" && *keep != "remote") {
-		return errors.New("usage: archivum sync [-g game] [--keep local|remote] [--yes]")
+	if len(pos) != 0 || (*keep != "" && *keep != "local" && *keep != "remote") || (*bg && (*keep != "" || *yes)) {
+		return errors.New("usage: archivum sync [-g game] [--keep local|remote] [--yes] | archivum sync [-g game] --background")
 	}
 	b, err := a.backend()
 	if err != nil {
@@ -37,6 +38,9 @@ func (a *app) syncCmd(args []string) error {
 		return err
 	}
 	ctx := context.Background()
+	if *bg {
+		return a.syncBackground(ctx, b, s)
+	}
 	objs, err := b.List(ctx, s.Inst.Flavor)
 	if err != nil {
 		return err
@@ -99,7 +103,7 @@ func (a *app) syncCmd(args []string) error {
 func (a *app) syncPush(s *backup.Service) error {
 	e, m, err := s.Create(backup.KindManual, "sync", false)
 	var unchanged backup.ErrUnchanged
-	if errors.As(err, &unchanged) && unchanged.Existing.Name.Kind != backup.KindManual {
+	if errors.As(err, &unchanged) && !backup.Synced(unchanged.Existing.Name.Kind) {
 		// Same content as a safety backup, which is never pushed.
 		e, m, err = s.Create(backup.KindManual, "sync", true)
 	}

@@ -77,6 +77,7 @@ Snapshots the whole `WTF` folder. See [backups](backups.md).
 | --- | --- |
 | `--note "text"` | Note shown by `list` and `show` |
 | `--force` | Save even when nothing changed since the last backup |
+| `--exit` | Game-exit backup (what the tray app takes when the game closes): automatic kind (`_auto-exit`, pruned with `keep-auto`) but synced like a manual one; refused while the game runs |
 | `-g game` | Which game |
 
 If the game is running, you get a note but the backup still happens. WoW
@@ -178,6 +179,17 @@ If both sides changed, or this PC never synced and the remote already has
 backups, it changes nothing, shows both sides and exits with an error.
 Run it again with `--keep local` (push this PC's state) or `--keep remote`
 (restore the remote one here; `archivum restore undo` goes back).
+
+### `archivum sync [-g game] --background`
+
+What the tray app's timer runs: pushes every manual and game-exit backup
+the remote doesn't have, and downloads every remote backup this PC doesn't
+have, into the backup folder. It **never restores** and never touches
+`WTF` or `AddOns`. A remote backup with the same name, size and SHA-256 as
+a local one is skipped. The local copy always wins: a remote backup with
+the name of a local one but different content stays on the remote and is
+reported as `Conflict:`. The last line is always
+`Background sync: pushed N, downloaded M, conflicts K.`
 
 ### `archivum cloud` (preview)
 

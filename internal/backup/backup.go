@@ -28,7 +28,15 @@ import (
 const (
 	KindManual     = "manual"
 	KindPreRestore = "prerestore"
+	// KindExit is taken by the tray app when the game closes: the rollback
+	// point before queued addon installs. Pruned with the automatic ones,
+	// but synced like a manual backup (see Synced).
+	KindExit = "exit"
 )
+
+// Synced reports whether backups of this kind go to the remote. Safety
+// backups (prerestore) stay on the PC that took them.
+func Synced(kind string) bool { return kind == KindManual || kind == KindExit }
 
 const timeLayout = "2006-01-02_150405Z"
 

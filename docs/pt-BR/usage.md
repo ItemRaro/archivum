@@ -81,6 +81,7 @@ Faz um snapshot da pasta `WTF` inteira. Veja [backups](backups.md).
 | --- | --- |
 | `--note "texto"` | Anotação mostrada por `list` e `show` |
 | `--force` | Salva mesmo que nada tenha mudado desde o último backup |
+| `--exit` | Backup de saída do jogo (o que o app da bandeja faz quando o jogo fecha): tipo automático (`_auto-exit`, limpo pelo `keep-auto`), mas sincronizado como um manual; recusado com o jogo aberto |
 | `-g jogo` | Qual jogo |
 
 Se o jogo estiver aberto, você recebe um aviso, mas o backup é feito. O WoW
@@ -183,6 +184,17 @@ Se os dois lados mudaram, ou se este PC nunca sincronizou e o remoto já
 tem backups, ele não muda nada, mostra os dois lados e sai com erro. Rode
 de novo com `--keep local` (envia o estado deste PC) ou `--keep remote`
 (restaura o remoto aqui; `archivum restore undo` desfaz).
+
+### `archivum sync [-g jogo] --background`
+
+O que o timer do app da bandeja roda: envia todo backup manual e de saída
+do jogo que o remoto não tem e baixa todo backup do remoto que este PC não
+tem, para a pasta de backups. **Nunca restaura** e nunca mexe em `WTF` nem
+em `AddOns`. Um backup remoto com o mesmo nome, tamanho e SHA-256 de um
+local é pulado. A cópia local sempre vence: um backup remoto com o nome de
+um local mas conteúdo diferente fica no remoto e aparece como `Conflict:`.
+A última linha é sempre
+`Background sync: pushed N, downloaded M, conflicts K.`
 
 ### `archivum cloud` (prévia)
 

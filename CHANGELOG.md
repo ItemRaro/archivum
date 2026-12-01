@@ -60,6 +60,15 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   only goes up (an older list from the server is refused); concurrent
   writes retry; downloads are kept only if every chunk authenticates and
   size + SHA-256 match.
+- `archivum sync --background`: pushes the manual and game-exit backups
+  the remote lacks and downloads the remote backups this PC lacks, never
+  restores; same name + size + SHA-256 = skipped, a same-name remote with
+  other content is a reported conflict and the local file wins.
+  `archivum backup --exit` takes a game-exit backup (`_auto-exit`, pruned
+  with the automatic ones, synced like manual ones; refused while the game
+  runs). Internal `autosync` timer (not wired to the window yet): nothing
+  automatic while the game runs, game exit -> wait -> exit backup -> sync,
+  interval sync pausable, manual check-now.
 
 ## [0.5.2] - 2026-11-30
 

@@ -61,6 +61,16 @@ e o projeto usa [Versionamento Semântico](https://semver.org/lang/pt-BR/spec/v2
   contador que só sobe (uma lista mais antiga vinda do servidor é
   recusada); gravações simultâneas tentam de novo; downloads só ficam se
   todos os blocos se autenticam e tamanho + SHA-256 batem.
+- `archivum sync --background`: envia os backups manuais e de saída do
+  jogo que faltam no remoto e baixa os backups do remoto que faltam neste
+  PC, nunca restaura; mesmo nome + tamanho + SHA-256 = pulado, um remoto
+  com o mesmo nome e outro conteúdo é um conflito informado e o arquivo
+  local vence. `archivum backup --exit` faz o backup de saída do jogo
+  (`_auto-exit`, limpo junto com os automáticos, sincronizado como os
+  manuais; recusado com o jogo aberto). Timer interno `autosync` (ainda
+  não ligado à janela): nada automático com o jogo aberto, saída do jogo
+  -> espera -> backup de saída -> sincronização, sincronização periódica
+  pausável, verificação manual imediata.
 
 ## [0.5.2] - 2026-11-30
 

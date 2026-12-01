@@ -239,8 +239,8 @@ func (a *app) push(args []string) error {
 	if err != nil {
 		return err
 	}
-	if e.Name.Flavor != s.Inst.Flavor || e.Name.Kind != backup.KindManual || filepath.Dir(e.Path) != s.Dir() {
-		return fmt.Errorf("%s: only manual backups in %s are pushed", filepath.Base(e.Path), s.Dir())
+	if e.Name.Flavor != s.Inst.Flavor || !backup.Synced(e.Name.Kind) || filepath.Dir(e.Path) != s.Dir() {
+		return fmt.Errorf("%s: only manual and game-exit backups in %s are pushed", filepath.Base(e.Path), s.Dir())
 	}
 	key := remote.Key(s.Inst.Flavor, filepath.Base(e.Path))
 	ctx := context.Background()

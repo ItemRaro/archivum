@@ -35,7 +35,7 @@ Usage:
   archivum games                      list registered games
   archivum forget <name>              unregister a game (files untouched)
 
-  archivum backup  [-g game] [--note "text"] [--force]
+  archivum backup  [-g game] [--note "text"] [--force] [--exit]
   archivum list    [-g game]          backups, newest first (numbered)
   archivum show    [-g game] <ref>    details of one backup
   archivum restore [-g game] <ref> [--char Name] [--addon Name]
@@ -64,6 +64,9 @@ Usage:
                                       (never restores; see docs/sync.md)
   archivum sync    [-g game] [--keep local|remote] [--yes]
                                       push or pull, whichever side changed
+  archivum sync    [-g game] --background
+                                      push new backups, download new remote
+                                      ones, never restore (tray timer)
 
   archivum cloud   [status]           archivum-cloudsync account (preview)
   archivum cloud   signup|login <username> [--server URL] [--device NAME]
@@ -302,6 +305,7 @@ func (a *app) backup(args []string) error {
 	game := fs.String("g", "", "game name")
 	note := fs.String("note", "", "note stored with the backup")
 	force := fs.Bool("force", false, "back up even if nothing changed")
+	exit := fs.Bool("exit", false, "game-exit backup (automatic kind; refused while the game runs)")
 	if _, err := parse(fs, args); err != nil {
 		return err
 	}
@@ -309,11 +313,18 @@ func (a *app) backup(args []string) error {
 	if err != nil {
 		return err
 	}
+	kind := backup.KindManual
 	if running, pid, _ := proc.Running(s.Inst.Exe); running {
+		if *exit {
+			return fmt.Errorf("the game is still running (pid %d): no game-exit backup", pid)
+		}
 		a.printf("note: the game is running (pid %d). WoW saves addon settings on logout or /reload,\n"+
 			"      so this backup holds the state as of the last one.\n", pid)
 	}
-	e, m, err := s.Create(backup.KindManual, *note, *force)
+	if *exit {
+		kind = backup.KindExit
+	}
+	e, m, err := s.Create(kind, *note, *force)
 	var unchanged backup.ErrUnchanged
 	if errors.As(err, &unchanged) {
 		a.printf("Nothing changed since the last backup (%s). Use --force to save another copy.\n",

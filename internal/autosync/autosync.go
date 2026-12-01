@@ -1,0 +1,193 @@
+// Package autosync is the tray app's timer: it syncs backups at an
+// interval and runs the game-exit sequence, following the "game
+// performance first" rule:
+//
+//   - while the game runs, nothing automatic happens (no sync, no disk or
+//     network work); only the cheap running check is polled, at a low
+//     frequency;
+//   - when the game exits, it waits Settle (WoW writes SavedVariables on
+//     the way out), then runs Exit (game-exit backup, then the addon
+//     install queue) and Sync, in that order;
+//   - otherwise Sync runs every Interval unless the user paused it.
+//
+// CheckNow is the user's "check for updates" click: it runs Sync at once,
+// even when paused or while the game runs (manual actions are allowed;
+// Sync itself never writes into WTF or AddOns).
+//
+// The package only decides when; what Exit and Sync do is up to the
+// caller. Everything runs on one goroutine, so actions never overlap.
+package autosync
+
+import (
+	"context"
+	"sync"
+	"time"
+)
+
+// Defaults used when a Scheduler field is zero.
+const (
+	DefaultPoll     = 30 * time.Second
+	DefaultInterval = 30 * time.Minute
+	DefaultSettle   = 10 * time.Second
+	MinInterval     = 5 * time.Minute
+)
+
+// Action is what one step decided to do.
+type Action int
+
+const (
+	None Action = iota
+	DoSync
+	DoExit // game-exit sequence, then sync unless paused
+)
+
+// Scheduler decides and runs the automatic work. Set the fields before
+// Run; use SetPaused, CheckNow and Status from any goroutine.
+type Scheduler struct {
+	Poll     time.Duration // how often Running is called
+	Interval time.Duration // between automatic syncs
+	Settle   time.Duration // wait after the game exits
+	Running  func() bool
+	Exit     func(ctx context.Context)
+	Sync     func(ctx context.Context)
+
+	mu         sync.Mutex
+	paused     bool
+	wasRunning bool
+	exitAt     time.Time
+	next       time.Time
+	lastSync   time.Time
+	manual     chan struct{}
+	once       sync.Once
+}
+
+// Status is a snapshot for the window and the tray.
+type Status struct {
+	Paused      bool
+	GameRunning bool
+	LastSync    time.Time // zero = not yet
+	NextSync    time.Time // zero = on the next poll
+}
+
+func (s *Scheduler) init() {
+	s.once.Do(func() { s.manual = make(chan struct{}, 1) })
+}
+
+func or(d, def time.Duration) time.Duration {
+	if d <= 0 {
+		return def
+	}
+	return d
+}
+
+// SetPaused pauses or resumes the automatic syncs (not the game-exit
+// backup, which is a local rollback point, and not CheckNow).
+func (s *Scheduler) SetPaused(p bool) {
+	s.mu.Lock()
+	s.paused = p
+	s.mu.Unlock()
+}
+
+// SetInterval changes the sync interval (at least MinInterval) and
+// reschedules the next sync from now.
+func (s *Scheduler) SetInterval(d time.Duration, now time.Time) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if d < MinInterval {
+		d = MinInterval
+	}
+	s.Interval = d
+	s.next = now.Add(d)
+}
+
+// Status returns the current state.
+func (s *Scheduler) Status() Status {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return Status{Paused: s.paused, GameRunning: s.wasRunning, LastSync: s.lastSync, NextSync: s.next}
+}
+
+// CheckNow asks Run to sync now. It never blocks; a click while a request
+// is pending is merged into it.
+func (s *Scheduler) CheckNow() {
+	s.init()
+	select {
+	case s.manual <- struct{}{}:
+	default:
+	}
+}
+
+// Step decides what to do at time now, given whether the game runs.
+// It is the whole policy; Run only feeds it.
+func (s *Scheduler) Step(now time.Time, running bool) Action {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if running {
+		s.wasRunning = true
+		s.exitAt = time.Time{} // reopened during the settle wait
+		return None
+	}
+	if s.wasRunning {
+		s.wasRunning = false
+		s.exitAt = now.Add(or(s.Settle, DefaultSettle))
+		return None
+	}
+	if !s.exitAt.IsZero() {
+		if now.Before(s.exitAt) {
+			return None
+		}
+		s.exitAt = time.Time{}
+		return DoExit
+	}
+	if s.paused || now.Before(s.next) {
+		return None
+	}
+	return DoSync
+}
+
+// synced records a finished sync and schedules the next one.
+func (s *Scheduler) synced(now time.Time) {
+	s.mu.Lock()
+	s.lastSync = now
+	s.next = now.Add(or(s.Interval, DefaultInterval))
+	s.mu.Unlock()
+}
+
+func (s *Scheduler) isPaused() bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.paused
+}
+
+// Run polls until ctx ends. The first poll is right away; an Interval
+// sync is due on it unless the game runs or sync is paused.
+func (s *Scheduler) Run(ctx context.Context) {
+	s.init()
+	t := time.NewTicker(or(s.Poll, DefaultPoll))
+	defer t.Stop()
+	step := func() {
+		switch s.Step(time.Now(), s.Running()) {
+		case DoExit:
+			s.Exit(ctx)
+			if !s.isPaused() && ctx.Err() == nil {
+				s.Sync(ctx)
+				s.synced(time.Now())
+			}
+		case DoSync:
+			s.Sync(ctx)
+			s.synced(time.Now())
+		}
+	}
+	step()
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case <-t.C:
+			step()
+		case <-s.manual:
+			s.Sync(ctx)
+			s.synced(time.Now())
+		}
+	}
+}
