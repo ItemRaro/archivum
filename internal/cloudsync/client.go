@@ -132,6 +132,39 @@ func (c *Client) do(ctx context.Context, method, path string, in, out any) (err 
 	return nil
 }
 
+// raw sends a request with an optional raw body and returns the response
+// of a 2xx answer; the caller closes its body. Error answers are turned
+// into an APIError (size-limited).
+func (c *Client) raw(ctx context.Context, method, path string, body io.Reader, size int64, hdr map[string]string) (*http.Response, error) {
+	req, err := http.NewRequestWithContext(ctx, method, c.Server+"/api/v1"+path, body)
+	if err != nil {
+		return nil, err
+	}
+	if body != nil {
+		req.ContentLength = size
+		req.Header.Set("Content-Type", "application/octet-stream")
+	}
+	for k, v := range hdr {
+		req.Header.Set(k, v)
+	}
+	if c.Token != "" {
+		req.Header.Set("Authorization", "Bearer "+c.Token)
+	}
+	resp, err := c.HTTP.Do(req)
+	if err != nil {
+		return nil, err
+	}
+	if resp.StatusCode < 300 {
+		return resp, nil
+	}
+	raw, rerr := io.ReadAll(io.LimitReader(resp.Body, maxJSON))
+	e := &APIError{Status: resp.StatusCode, RetryAfter: resp.Header.Get("Retry-After")}
+	if json.Unmarshal(raw, e) != nil || e.Code == "" {
+		e.Code = "http_" + fmt.Sprint(resp.StatusCode)
+	}
+	return nil, errors.Join(e, rerr, resp.Body.Close())
+}
+
 // Info is GET /info.
 type Info struct {
 	Server        string `json:"server"`
@@ -174,6 +207,9 @@ type Session struct {
 	Token    string    `json:"token"`
 	DataKey  []byte    `json:"data_key"`
 	Since    time.Time `json:"since"`
+	// Manifest is the highest manifest counter seen; an older manifest
+	// from the server is refused (rollback protection).
+	Manifest uint64 `json:"manifest_counter,omitempty"`
 }
 
 func (c *Client) session(w wireSession, kek []byte) (*Session, error) {

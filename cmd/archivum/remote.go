@@ -12,6 +12,7 @@ import (
 
 	"shiva.ddns.net/aerona-bot/archivum/internal/archive"
 	"shiva.ddns.net/aerona-bot/archivum/internal/backup"
+	"shiva.ddns.net/aerona-bot/archivum/internal/cloudsync"
 	"shiva.ddns.net/aerona-bot/archivum/internal/config"
 	"shiva.ddns.net/aerona-bot/archivum/internal/remote"
 	"shiva.ddns.net/aerona-bot/archivum/internal/syncstate"
@@ -27,6 +28,21 @@ func (a *app) backend() (remote.Backend, error) {
 	switch r.Type {
 	case "folder":
 		return &remote.Folder{Root: r.Path}, nil
+	case "cloud":
+		path, err := sessionPath()
+		if err != nil {
+			return nil, err
+		}
+		s, err := cloudsync.LoadSession(path)
+		if err != nil {
+			return nil, fmt.Errorf("remote is cloudsync but %w (archivum cloud login)", err)
+		}
+		c, err := cloudsync.NewClient(s.Server)
+		if err != nil {
+			return nil, err
+		}
+		c.Token = s.Token
+		return &cloudsync.Backend{C: c, S: s, SessionPath: path}, nil
 	}
 	return nil, fmt.Errorf("unknown remote type %q in %s", r.Type, a.cfg.Path())
 }
@@ -59,6 +75,21 @@ func (a *app) remote(args []string) error {
 		}
 		a.printf("Remote set: synced folder %s\n", p)
 		return nil
+	case args[0] == "set" && len(args) == 2 && args[1] == "cloud":
+		path, err := sessionPath()
+		if err != nil {
+			return err
+		}
+		s, err := cloudsync.LoadSession(path)
+		if err != nil {
+			return fmt.Errorf("%w: run `archivum cloud login <username>` first", err)
+		}
+		a.cfg.Remote = &config.Remote{Type: "cloud"}
+		if err := a.cfg.Save(); err != nil {
+			return err
+		}
+		a.printf("Remote set: archivum-cloudsync %s as %s (end-to-end encrypted)\n", s.Server, s.Username)
+		return nil
 	case args[0] == "off" && len(args) == 1:
 		a.cfg.Remote = nil
 		if err := a.cfg.Save(); err != nil {
@@ -67,7 +98,7 @@ func (a *app) remote(args []string) error {
 		a.println("Remote removed (nothing was deleted on it).")
 		return nil
 	}
-	return errors.New("usage: archivum remote [show | set folder <path> | off]")
+	return errors.New("usage: archivum remote [show | set folder <path> | set cloud | off]")
 }
 
 func (a *app) remoteShow() error {
@@ -75,7 +106,11 @@ func (a *app) remoteShow() error {
 	if err != nil {
 		return err
 	}
-	a.printf("Remote: %s %s\n", a.cfg.Remote.Type, a.cfg.Remote.Path)
+	if cb, ok := b.(*cloudsync.Backend); ok {
+		a.printf("Remote: cloud %s\n", cb.Describe())
+	} else {
+		a.printf("Remote: %s %s\n", a.cfg.Remote.Type, a.cfg.Remote.Path)
+	}
 	for _, inst := range a.cfg.Installs {
 		objs, err := b.List(context.Background(), inst.Flavor)
 		if err != nil {

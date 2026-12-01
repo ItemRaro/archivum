@@ -16,6 +16,7 @@ import (
 
 	"shiva.ddns.net/aerona-bot/archivum/internal/addons"
 	"shiva.ddns.net/aerona-bot/archivum/internal/backup"
+	"shiva.ddns.net/aerona-bot/archivum/internal/cloudsync"
 	"shiva.ddns.net/aerona-bot/archivum/internal/config"
 	"shiva.ddns.net/aerona-bot/archivum/internal/gameinstall"
 	"shiva.ddns.net/aerona-bot/archivum/internal/i18n"
@@ -55,7 +56,9 @@ Usage:
                                       the command that opens Battle.net (Lutris
                                       on Linux, Battle.net.exe on Windows)
 
-  archivum remote  [show | set folder <path> | off]   sync remote (synced folder)
+  archivum remote  [show | set folder <path> | set cloud | off]
+                                      sync remote (synced folder, or the
+                                      signed-in archivum-cloudsync account)
   archivum push    [-g game] [ref]    upload a manual backup (default: latest)
   archivum pull    [-g game] [latest|N|file]   download a remote backup
                                       (never restores; see docs/sync.md)
@@ -657,7 +660,17 @@ func (a *app) status(args []string) error {
 		a.printf("Last backup: %s (%s ago%s)\n", last.Name.Time.Local().Format("2006-01-02 15:04"), age, changed)
 	}
 	if a.cfg.Remote != nil {
-		a.printf("Remote:   %s %s\n", a.cfg.Remote.Type, a.cfg.Remote.Path)
+		if a.cfg.Remote.Type == "cloud" {
+			desc := "(not signed in: archivum cloud login)"
+			if p, err := sessionPath(); err == nil {
+				if s, err := cloudsync.LoadSession(p); err == nil {
+					desc = s.Username + " @ " + s.Server
+				}
+			}
+			a.printf("Remote:   cloud %s\n", desc)
+		} else {
+			a.printf("Remote:   %s %s\n", a.cfg.Remote.Type, a.cfg.Remote.Path)
+		}
 	}
 	a.remoteNotice(s)
 
