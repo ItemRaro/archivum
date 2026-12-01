@@ -32,8 +32,8 @@ cache:
   paths: [.go/pkg/mod/, .cache/go-build/]
 
 .gui-deps: &gui-deps
-  - apt-get update -qq
-  - DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends
+  - apt-get update -qq -o Acquire::Retries=5
+  - DEBIAN_FRONTEND=noninteractive apt-get install -y -qq -o Acquire::Retries=5 --no-install-recommends
       gcc libc6-dev libgl1-mesa-dev xorg-dev libwayland-dev libxkbcommon-dev
       wayland-protocols gcc-mingw-w64-x86-64 >/dev/null
 
@@ -71,9 +71,16 @@ lint:
     paths: [.go/pkg/mod/, .cache/go-build/, .cache/golangci-lint/]
   timeout: 30m
   before_script:
-    - apk add --no-cache gcc musl-dev mesa-dev libx11-dev libxcursor-dev libxrandr-dev
-        libxinerama-dev libxi-dev libxxf86vm-dev wayland-dev libxkbcommon-dev
-        wayland-protocols >/dev/null
+    # The runners' DNS flakes now and then ("DNS: transient error" -> "no
+    # such package"); retry the index fetch instead of failing the pipeline.
+    - |
+      for i in 1 2 3 4; do
+        apk add --no-cache gcc musl-dev mesa-dev libx11-dev libxcursor-dev libxrandr-dev \
+          libxinerama-dev libxi-dev libxxf86vm-dev wayland-dev libxkbcommon-dev \
+          wayland-protocols >/dev/null && break
+        [ "$i" = 4 ] && exit 1
+        echo "apk add failed, retry $i in $((i * 15))s"; sleep $((i * 15))
+      done
   script:
     - golangci-lint run --timeout=20m ./...
     - golangci-lint run --timeout=20m --build-tags wails ./...
@@ -148,8 +155,8 @@ build:windows:
 build:wails-linux:
   <<: *wails
   before_script:
-    - apt-get update -qq
-    - DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends
+    - apt-get update -qq -o Acquire::Retries=5
+    - DEBIAN_FRONTEND=noninteractive apt-get install -y -qq -o Acquire::Retries=5 --no-install-recommends
         gcc libc6-dev pkg-config libgtk-3-dev libwebkit2gtk-4.1-dev >/dev/null
   variables:
     GOOS: linux
