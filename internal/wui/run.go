@@ -48,6 +48,11 @@ func openFile(ctx context.Context, title string) (string, error) {
 		Filters: []runtime.FileFilter{{DisplayName: "Wow*.exe", Pattern: "*.exe"}}})
 }
 
+func openZip(ctx context.Context, title string) (string, error) {
+	return runtime.OpenFileDialog(ctx, runtime.OpenDialogOptions{Title: title,
+		Filters: []runtime.FileFilter{{DisplayName: "*.zip", Pattern: "*.zip"}}})
+}
+
 func openDir(ctx context.Context, title string) (string, error) {
 	return runtime.OpenDirectoryDialog(ctx, runtime.OpenDialogOptions{Title: title, CanCreateDirectories: true})
 }

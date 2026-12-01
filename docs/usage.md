@@ -205,6 +205,32 @@ game, before or after restoring:
 archivum addons --compare latest
 ```
 
+### `archivum addons install [-g game] <file.zip> [--yes] [--dry-run]`
+
+Installs an addon from a `.zip` you downloaded (for example from CurseForge
+in your browser). The whole zip is checked before anything is written:
+
+- every top-level entry must be a folder with its own `.toc`
+  (`<Folder>.toc` or `<Folder>_<flavor>.toc`); loose files, `Blizzard_*`
+  and hidden folders are refused;
+- no absolute paths, no `..`, no backslashes, no symlinks or special
+  files, no names that are invalid or collide on Windows;
+- at most 20 000 entries, 256 MiB per file and 1 GiB in total (the real
+  unpacked size is enforced too, not just what the zip declares).
+
+Files are unpacked into a temporary folder next to `AddOns` and then moved
+into place. Folders that are already installed are only replaced after you
+confirm (or with `--yes`), and the old ones are **moved** to
+`Interface/archivum-trash/<time>/`, never deleted. `--dry-run` only shows
+what would be installed. Refused while the game is running. WTF is never
+touched.
+
+### `archivum addons uninstall [-g game] <folder>... [--yes]`
+
+Moves the addon folders to `Interface/archivum-trash/<time>/` (undo = move
+them back into `AddOns`). The addon's saved settings in WTF stay. Refused
+while the game is running.
+
 ## Settings
 
 ### `archivum config`

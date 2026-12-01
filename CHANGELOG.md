@@ -23,6 +23,14 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   needed, the game's `.yml` file is enough) or from Program Files on
   Windows, or your own. The Wails game card has an **Open Battle.net**
   button with the command editable below it (refused while the game runs).
+- `archivum addons install <file.zip> [--yes] [--dry-run]` and
+  `archivum addons uninstall <folder>...`: install an addon from a
+  downloaded zip (checked as untrusted: folders with their own `.toc`, no
+  path tricks, size limits) and uninstall addons. Replaced and uninstalled
+  folders are moved to `Interface/archivum-trash`, never deleted; both are
+  refused while the game runs. In the Wails window: **Addons > Install**
+  (choose the zip, preview, confirm) and an **Uninstall** button on
+  installed addon cards.
 
 ## [0.5.2] - 2026-11-30
 

@@ -210,6 +210,32 @@ estão ok, e depois a lista (addons de várias pastas aparecem uma vez só).
 archivum addons --compare latest
 ```
 
+### `archivum addons install [-g jogo] <arquivo.zip> [--yes] [--dry-run]`
+
+Instala um addon a partir de um `.zip` que você baixou (por exemplo do
+CurseForge, no navegador). O zip inteiro é conferido antes de gravar
+qualquer coisa:
+
+- cada item do nível de cima precisa ser uma pasta com o seu próprio `.toc`
+  (`<Pasta>.toc` ou `<Pasta>_<versão>.toc`); arquivos soltos, `Blizzard_*`
+  e pastas ocultas são recusados;
+- nada de caminhos absolutos, `..`, barras invertidas, links simbólicos ou
+  arquivos especiais, nem nomes inválidos ou repetidos no Windows;
+- no máximo 20 000 itens, 256 MiB por arquivo e 1 GiB no total (o tamanho
+  real descompactado também é limitado, não só o que o zip declara).
+
+Os arquivos são descompactados numa pasta temporária ao lado de `AddOns` e
+depois movidos para o lugar. Pastas já instaladas só são substituídas depois
+que você confirma (ou com `--yes`), e as antigas são **movidas** para
+`Interface/archivum-trash/<hora>/`, nunca apagadas. `--dry-run` só mostra o
+que seria instalado. Recusado com o jogo aberto. A WTF nunca é tocada.
+
+### `archivum addons uninstall [-g jogo] <pasta>... [--yes]`
+
+Move as pastas do addon para `Interface/archivum-trash/<hora>/` (para
+desfazer, mova de volta para `AddOns`). As configurações salvas do addon na
+WTF ficam. Recusado com o jogo aberto.
+
 ## Configurações
 
 ### `archivum config`

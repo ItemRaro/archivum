@@ -570,6 +570,14 @@ func (a *App) BrowseFolder() (string, error) {
 	return openDir(a.ctx, a.t("browse_folder"))
 }
 
+// BrowseZip asks for an addon .zip with the system dialog ("" = cancelled).
+func (a *App) BrowseZip() (string, error) {
+	if a.ctx == nil {
+		return "", errors.New("no window")
+	}
+	return openZip(a.ctx, a.t("browse_zip"))
+}
+
 func humanSize(b int64) string {
 	const unit = 1024
 	if b < unit {

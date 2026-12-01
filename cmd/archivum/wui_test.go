@@ -126,6 +126,63 @@ func TestWailsBackend(t *testing.T) {
 	}
 }
 
+// TestWailsAddonInstall: preview writes nothing, install/uninstall refuse
+// while the game runs, uninstall moves folders to the trash.
+func TestWailsAddonInstall(t *testing.T) {
+	t.Setenv("ARCHIVUM_CONFIG", filepath.Join(t.TempDir(), "config.json"))
+	exe := testutil.Game(t)
+	cli(t, "add", exe)
+	running := false
+	a := wui.New(wui.Backend{Run: cliRun, LoadConfig: loadConfig, Version: "test",
+		Running: func(string) (bool, int, bool) { return running, 4242, true }})
+	games, err := a.Games()
+	if err != nil || len(games) != 1 {
+		t.Fatal(games, err)
+	}
+	name := games[0].Name
+	dir := filepath.Join(filepath.Dir(exe), "Interface", "AddOns")
+	z := writeZip(t, map[string]string{"Grid/Grid.toc": "## Title: Grid\n## Version: 7\n", "Grid/g.lua": "G=1"})
+
+	if r := a.InstallZip(name, " ", true); r.Err == "" {
+		t.Fatal("empty path accepted")
+	}
+	if r := a.InstallZip(name, z, true); r.Err != "" || !strings.Contains(r.Out, "Grid") || !strings.Contains(r.Out, "Dry run") {
+		t.Fatalf("preview: %+v", r)
+	}
+	if _, err := os.Stat(filepath.Join(dir, "Grid")); !os.IsNotExist(err) {
+		t.Fatal("preview installed")
+	}
+	running = true
+	if r := a.InstallZip(name, z, false); !strings.Contains(r.Err, "4242") {
+		t.Fatalf("install while running: %+v", r)
+	}
+	running = false
+	if r := a.InstallZip(name, z, false); r.Err != "" {
+		t.Fatalf("install: %+v", r)
+	}
+	if _, err := os.Stat(filepath.Join(dir, "Grid", "g.lua")); err != nil {
+		t.Fatal("not installed:", err)
+	}
+	evil := writeZip(t, map[string]string{"Grid/Grid.toc": "x", "../evil/evil.toc": "x"})
+	if r := a.InstallZip(name, evil, true); r.Err == "" {
+		t.Fatalf("hostile zip accepted: %+v", r)
+	}
+	running = true
+	if r := a.Uninstall(name, []string{"Grid"}); !strings.Contains(r.Err, "4242") {
+		t.Fatalf("uninstall while running: %+v", r)
+	}
+	running = false
+	if r := a.Uninstall(name, []string{"Grid"}); r.Err != "" || !strings.Contains(r.Out, "archivum-trash") {
+		t.Fatalf("uninstall: %+v", r)
+	}
+	if _, err := os.Stat(filepath.Join(dir, "Grid")); !os.IsNotExist(err) {
+		t.Fatal("still installed")
+	}
+	if r := a.Uninstall(name, []string{"../WTF"}); r.Err == "" {
+		t.Fatal("uninstall accepted a path")
+	}
+}
+
 // TestWailsAssets makes sure the page files are embedded.
 func TestWailsAssets(t *testing.T) {
 	for _, f := range []string{"index.html", "app.js", "style.css", "img/flag-br.svg", "img/flag-us.svg", "img/game.svg", "img/logo.svg"} {

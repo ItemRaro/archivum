@@ -25,6 +25,14 @@ e o projeto usa [Versionamento Semântico](https://semver.org/lang/pt-BR/spec/v2
   no Windows, ou um comando seu. O cartão do jogo na janela Wails tem o
   botão **Abrir Battle.net** com o comando editável logo abaixo (recusado
   com o jogo aberto).
+- `archivum addons install <arquivo.zip> [--yes] [--dry-run]` e
+  `archivum addons uninstall <pasta>...`: instala um addon de um zip baixado
+  (conferido como não confiável: pastas com o próprio `.toc`, sem truques de
+  caminho, limites de tamanho) e desinstala addons. Pastas substituídas ou
+  desinstaladas vão para `Interface/archivum-trash`, nunca são apagadas; os
+  dois são recusados com o jogo aberto. Na janela Wails: **Addons >
+  Instalar** (escolher o zip, prévia, confirmar) e o botão **Desinstalar**
+  nos cartões de addons instalados.
 
 ## [0.5.2] - 2026-11-30
 

@@ -290,7 +290,7 @@ async function addonsHeader() {
   return { games, head };
 }
 
-function addonCard(a, extra) {
+function addonCard(a, extra, installed = false) {
   const key = a.name + "|" + a.folders.join(",");
   const name = a.folders.length > 1 ? a.name + "  " + t("addons_folders", a.folders.length) : a.name;
   const card = el("details.card.small", { open: S.addonOpen.has(key) },
@@ -303,7 +303,12 @@ function addonCard(a, extra) {
       el("div.row", {},
         btn(a.curseId ? t("addons_get") : t("addons_search"), async () => output(await call("OpenURL", a.link))),
         el("button.btn", { type: "button", disabled: true, title: t("soon") }, t("update") + " (" + t("soon") + ")"),
-        el("button.btn.danger", { type: "button", disabled: true, title: t("soon") }, t("uninstall") + " (" + t("soon") + ")"))));
+        installed ? btn(t("uninstall"), async () => {
+          const body = [el("p", {}, t("uninstall_ask", a.name)), el("pre.plan", {}, a.folders.join("\n"))];
+          if (!(await ask(t("uninstall_title"), body, t("uninstall"), true))) return;
+          output(await call("Uninstall", S.addonsGame, a.folders));
+          render();
+        }, "danger") : null)));
   card.addEventListener("toggle", () => { if (card.open) S.addonOpen.add(key); else S.addonOpen.delete(key); });
   return card;
 }
@@ -328,13 +333,13 @@ async function addonsDiff() {
   out.push(el("p.muted.mono", {}, t("addons_dir", v.dir)));
   if (v.noList) out.push(el("p", {}, t("addons_none_in_backup")));
   out.push(el("p.summary", {}, t("addons_summary", v.missing.length, v.update.length, v.ok.length, v.extra.length)));
-  const section = (title, list, extra) => {
+  const section = (title, list, extra, installed) => {
     if (list.length === 0) return;
-    out.push(el("h3", {}, title), el("div.cards", {}, list.map((a) => addonCard(a, extra && extra(a)))));
+    out.push(el("h3", {}, title), el("div.cards", {}, list.map((a) => addonCard(a, extra && extra(a), installed))));
   };
   section(t("addons_missing", v.missing.length), v.missing, (a) => a.expected || "-");
   section(t("addons_update", v.update.length), v.update, (a) => t("addons_versions", a.installed || "-", a.expected || "-"));
-  section(t("addons_extra", v.extra.length), v.extra);
+  section(t("addons_extra", v.extra.length), v.extra, null, true);
   section(t("addons_ok", v.ok.length), v.ok);
   return out;
 }
@@ -346,12 +351,26 @@ async function addonsManage() {
   setCount("diff", "(-" + v.missing.length + "/+" + v.extra.length + ")");
   setCount("manage", "(" + v.installed.length + ")");
   return [...head, el("p.muted.mono", {}, t("addons_dir", v.dir)), el("p.summary", {}, t("installed_count", v.installed.length)),
-    el("div.cards", {}, v.installed.map((a) => addonCard(a)))];
+    el("div.cards", {}, v.installed.map((a) => addonCard(a, null, true)))];
 }
 
 async function addonsInstall() {
-  const { head } = await addonsHeader();
-  return [...head, el("h1", {}, t("side_install")), el("p.muted", {}, t("install_soon"))];
+  const { games, head } = await addonsHeader();
+  if (games.length === 0) return head;
+  const zip = el("input.grow.mono", { type: "text", spellcheck: "false", placeholder: t("zip_placeholder") });
+  const go = async () => {
+    const plan = await call("InstallZip", S.addonsGame, zip.value, true);
+    if (plan.err) { output(plan); return; }
+    const body = [el("p", {}, t("install_ask", S.addonsGame)), el("pre.plan", {}, plan.out)];
+    const g = games.find((x) => x.name === S.addonsGame);
+    if (g && !g.runCheck) body.push(el("p.warn-text", {}, t("cant_check_running")));
+    if (!(await ask(t("install_title"), body, t("install_confirm")))) return;
+    output(await call("InstallZip", S.addonsGame, zip.value, false));
+  };
+  return [...head, el("h1", {}, t("install_title")), el("p.muted", {}, t("install_hint")),
+    el("div.row", {}, zip,
+      btn(t("browse_zip"), async () => { const p = await call("BrowseZip"); if (p) zip.value = p; }),
+      btn(t("install_check"), go, "primary"))];
 }
 
 // ---- Settings --------------------------------------------------------------

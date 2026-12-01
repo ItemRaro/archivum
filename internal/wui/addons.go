@@ -78,6 +78,47 @@ func curseLink(g AddonGroup) string {
 		RawQuery: url.Values{"search": {g.Name}}.Encode()}).String()
 }
 
+// InstallZip checks (preview=true: dry run, writes nothing) or installs an
+// addon .zip into the game's AddOns. The page asks before the real install;
+// replaced folders are moved to Interface/archivum-trash by the CLI.
+func (a *App) InstallZip(game, zipPath string, preview bool) Result {
+	svc, err := a.service(game)
+	if err != nil {
+		return result("", err)
+	}
+	p := strings.TrimSpace(zipPath)
+	if p == "" {
+		return Result{Err: a.t("zip_empty")}
+	}
+	args := []string{"addons", "install", "-g", svc.Inst.Name, p}
+	if preview {
+		args = append(args, "--dry-run")
+	} else {
+		if msg := a.blocked(svc, "blocked_addons"); msg != "" {
+			return Result{Err: msg}
+		}
+		args = append(args, "--yes")
+	}
+	return result(a.b.Run(args...))
+}
+
+// Uninstall moves addon folders to Interface/archivum-trash (undo = move
+// them back). WTF SavedVariables are not touched.
+func (a *App) Uninstall(game string, folders []string) Result {
+	svc, err := a.service(game)
+	if err != nil {
+		return result("", err)
+	}
+	if len(folders) == 0 {
+		return Result{Err: "no addon folders given"}
+	}
+	if msg := a.blocked(svc, "blocked_addons"); msg != "" {
+		return Result{Err: msg}
+	}
+	args := append([]string{"addons", "uninstall", "-g", svc.Inst.Name, "--yes", "--"}, folders...)
+	return result(a.b.Run(args...))
+}
+
 // AddonsView compares the addons a backup expects with Interface/AddOns.
 type AddonsView struct {
 	Dir       string       `json:"dir"`
