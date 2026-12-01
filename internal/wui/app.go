@@ -1,8 +1,9 @@
-// Package wui is archivum's next desktop window: a Wails v2 shell (system
+// Package wui is archivum's next desktop window: a Wails v3 shell (system
 // webview) around plain HTML + CSS + vanilla JS embedded in the binary.
 // No JS framework, no npm package, no local server: Wails serves the
-// embedded files to the webview and exposes the exported methods of App to
-// JS as window.go.wui.App.<Method>.
+// embedded files (plus its own runtime at /wails/runtime.js) to the webview
+// and App is a Wails service whose exported methods JS calls by name
+// (window.wails.Call.ByName("<pkg>.App.<Method>")).
 //
 // Like the Fyne window it stays thin: actions run the same in-process CLI
 // command a terminal user would type (Backend.Run), so window and CLI never
@@ -10,7 +11,6 @@
 package wui
 
 import (
-	"context"
 	"encoding/base64"
 	"errors"
 	"fmt"
@@ -49,8 +49,8 @@ type Backend struct {
 
 // App is bound to the webview. Every exported method is callable from JS.
 type App struct {
-	b   Backend
-	ctx context.Context // set by Wails on startup; nil in tests
+	b    Backend
+	host Host // the window toolkit (run.go); nil in tests
 
 	mu    sync.Mutex
 	lang  string
@@ -66,7 +66,15 @@ func New(b Backend) *App {
 	return a
 }
 
-func (a *App) startup(ctx context.Context) { a.ctx = ctx }
+// Host is what the bound methods need from the window toolkit: the system
+// browser and file dialogs. Run sets it; tests leave it nil.
+type Host interface {
+	OpenURL(u string) error
+	// OpenFile returns the chosen file ("" = cancelled); pattern like "*.zip".
+	OpenFile(title, pattern string) (string, error)
+	// OpenDir returns the chosen folder ("" = cancelled).
+	OpenDir(title string) (string, error)
+}
 
 func (a *App) t(key string, args ...any) string {
 	a.mu.Lock()
@@ -550,34 +558,36 @@ func (a *App) OpenURL(link string) Result {
 	if err != nil || u.Scheme != "https" || (u.Host != "www.curseforge.com" && u.Host != "curseforge.com") {
 		return Result{Err: fmt.Sprintf("refusing to open %q", link)}
 	}
-	if a.ctx != nil {
-		openURL(a.ctx, u.String())
+	if a.host != nil {
+		if err := a.host.OpenURL(u.String()); err != nil {
+			return Result{Err: err.Error()}
+		}
 	}
 	return Result{}
 }
 
 // BrowseExe asks for the game exe with the system file dialog ("" = cancelled).
 func (a *App) BrowseExe() (string, error) {
-	if a.ctx == nil {
+	if a.host == nil {
 		return "", errors.New("no window")
 	}
-	return openFile(a.ctx, a.t("browse"))
+	return a.host.OpenFile(a.t("browse"), "*.exe")
 }
 
 // BrowseFolder asks for a folder with the system dialog ("" = cancelled).
 func (a *App) BrowseFolder() (string, error) {
-	if a.ctx == nil {
+	if a.host == nil {
 		return "", errors.New("no window")
 	}
-	return openDir(a.ctx, a.t("browse_folder"))
+	return a.host.OpenDir(a.t("browse_folder"))
 }
 
 // BrowseZip asks for an addon .zip with the system dialog ("" = cancelled).
 func (a *App) BrowseZip() (string, error) {
-	if a.ctx == nil {
+	if a.host == nil {
 		return "", errors.New("no window")
 	}
-	return openZip(a.ctx, a.t("browse_zip"))
+	return a.host.OpenFile(a.t("browse_zip"), "*.zip")
 }
 
 func humanSize(b int64) string {

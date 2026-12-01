@@ -17,7 +17,9 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   installed-addons list, settings with disk usage of the backup, WTF and
   AddOns folders. Game cards show the icon read from the game's own exe
   (no bundled game art). Built with `-tags wails`; CI builds it as job artifacts
-  for testing. The released window is still the Fyne one.
+  for testing. The released window is still the Fyne one. It runs on Wails
+  v3 (system tray, start with the system and single instance are built in
+  there); on Linux it uses GTK 3 + WebKitGTK 4.1 (`-tags wails,gtk3,production`).
 - `archivum launcher [--set "command" | --auto] [--start]`: the command that
   opens Battle.net for a game, detected from Lutris on Linux (no database
   needed, the game's `.yml` file is enough) or from Program Files on

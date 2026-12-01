@@ -18,7 +18,9 @@ e o projeto usa [Versionamento Semântico](https://semver.org/lang/pt-BR/spec/v2
   disco das pastas de backup, WTF e AddOns. Os cartões mostram o ícone lido
   do próprio exe do jogo (sem arte do jogo embutida). Compilada com `-tags wails`; a
   CI gera os binários como artefatos para teste. A janela publicada ainda é
-  a do Fyne.
+  a do Fyne. Roda no Wails v3 (que já traz ícone na bandeja, iniciar com o
+  sistema e instância única); no Linux usa GTK 3 + WebKitGTK 4.1
+  (`-tags wails,gtk3,production`).
 - `archivum launcher [--set "comando" | --auto] [--start]`: o comando que
   abre o Battle.net de um jogo, detectado pelo Lutris no Linux (sem banco de
   dados, basta o arquivo `.yml` do jogo) ou pela pasta Arquivos de Programas

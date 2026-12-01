@@ -1,5 +1,5 @@
 // archivum window: plain JS, no framework, no npm. The Go side is bound by
-// Wails as window.go.wui.App; every user-visible text comes from the Go
+// Wails v3 as the service wui.App (see api below); every user-visible text comes from the Go
 // i18n catalog (the t function), and user data only ever goes into textContent.
 "use strict";
 
@@ -15,7 +15,12 @@ const S = {
   detection: null,
 };
 
-const api = () => window.go.wui.App;
+// api().Method(args...) calls the bound Go method wui.App.Method through the
+// Wails v3 runtime (served by Wails at /wails/runtime.js, sets window.wails).
+const APP = "shiva.ddns.net/aerona-bot/archivum/internal/wui.App.";
+const api = () => new Proxy({}, {
+  get: (_, name) => (...args) => window.wails.Call.ByName(APP + String(name), ...args),
+});
 
 // ---- helpers -------------------------------------------------------------
 
@@ -513,7 +518,7 @@ async function boot() {
 }
 
 window.addEventListener("DOMContentLoaded", () => {
-  // the Wails bindings are injected right after the page loads
-  const wait = () => (window.go && window.go.wui ? boot() : setTimeout(wait, 20));
+  // the Wails runtime module sets window.wails once it has loaded
+  const wait = () => (window.wails && window.wails.Call ? boot() : setTimeout(wait, 20));
   wait();
 });

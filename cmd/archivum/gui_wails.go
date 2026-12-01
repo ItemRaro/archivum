@@ -10,9 +10,8 @@ import (
 	"shiva.ddns.net/aerona-bot/archivum/internal/wui"
 )
 
-// runGUI opens the Wails window (prototype, built with -tags wails plus the
-// Wails tags desktop,production and webkit2_41 on Linux) and blocks until it
-// is closed.
+// runGUI opens the Wails v3 window (prototype, built with -tags
+// wails,production plus gtk3 on Linux) and blocks until the app quits.
 func runGUI() {
 	err := wui.Run(wui.Backend{Run: cliRun, Running: proc.Running, LoadConfig: loadConfig,
 		Launcher: launcherCmd, SessionPath: sessionPath, Version: version, Locale: wui.SystemLocale()})

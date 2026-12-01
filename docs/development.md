@@ -101,16 +101,23 @@ approved, both exist and a build tag picks one. The CLI is the same.
 
 - The page is plain HTML, CSS and JavaScript in `internal/wui/frontend/`,
   embedded with `go:embed`. No JavaScript framework, no npm, no bundler, no
-  Wails CLI needed. The Go methods of `wui.App` are called from the page as
-  `window.go.wui.App.<Method>()`; texts come from `internal/i18n` (the page
-  gets both catalogs at start). User data is only put into the page as
-  text, never as HTML, and the page has a `default-src 'self'` CSP.
-- Build (Linux needs `libgtk-3-dev libwebkit2gtk-4.1-dev pkg-config`; the
-  Windows build needs no cgo; Windows 10/11 already ship WebView2):
+  Wails CLI needed. It uses Wails **v3** (v3 has a system tray, start with
+  the system and single instance built in). `wui.App` is a Wails service;
+  the page loads the runtime Wails serves at `/wails/runtime.js` and calls
+  the Go methods by name (`window.wails.Call.ByName(...)`, wrapped by
+  `api()` in `app.js`), so no generated bindings either. Texts come from
+  `internal/i18n` (the page gets both catalogs at start). User data is only
+  put into the page as text, never as HTML, and the page has a
+  `default-src 'self'` CSP.
+- Build. On Linux the `gtk3` tag selects GTK 3 + WebKitGTK 4.1 (`libgtk-3-dev
+  libwebkit2gtk-4.1-dev pkg-config`): Wails v3's default GTK 4 port needs
+  GTK 4.10+ (`GtkFileDialog`), which Debian 12 and Ubuntu 22.04 don't have,
+  so GTK 3 runs on more systems. The Windows build needs no cgo; Windows
+  10/11 already ship WebView2:
 
   ```sh
-  go build -tags wails,desktop,production,webkit2_41 -o archivum ./cmd/archivum
-  CGO_ENABLED=0 GOOS=windows go build -tags wails,desktop,production \
+  go build -tags wails,gtk3,production -o archivum ./cmd/archivum
+  CGO_ENABLED=0 GOOS=windows go build -tags wails,production \
     -ldflags -H=windowsgui -o archivum.exe ./cmd/archivum
   ```
 
@@ -120,7 +127,7 @@ approved, both exist and a build tag picks one. The CLI is the same.
 - Real window under Xvfb (the dev image has WebKitGTK):
 
   ```sh
-  scripts/dev.sh go build -tags wails,desktop,production,webkit2_41 -o .build/archivum-wails ./cmd/archivum
+  scripts/dev.sh go build -tags wails,gtk3,production -o .build/archivum-wails ./cmd/archivum
   docker run --rm -u "$(id -u):$(id -g)" -e HOME=/tmp -e BIN=.build/archivum-wails -e WAIT=8 \
     -e WEBKIT_DISABLE_COMPOSITING_MODE=1 -e WEBKIT_DISABLE_SANDBOX_THIS_IS_DANGEROUS=1 \
     -v "$PWD":/src -w /src archivum-dev scripts/gui-smoke.sh .build/wails 995,200

@@ -53,9 +53,10 @@ vet:
   before_script: *gui-deps
   script:
     - go vet ./...
-    # the Wails prototype window (-tags wails) without the webview tags:
-    # pure Go, so no extra packages needed here
-    - go vet -tags wails ./...
+    # the Wails window (-tags wails): checked for Windows, where Wails v3 is
+    # pure Go (Linux would need the GTK/WebKit headers; build:wails-linux
+    # compiles that side)
+    - GOOS=windows go vet -tags wails,production ./cmd/... ./internal/wui/...
 
 lint:
   stage: check
@@ -83,7 +84,7 @@ lint:
       done
   script:
     - golangci-lint run --timeout=20m ./...
-    - golangci-lint run --timeout=20m --build-tags wails ./...
+    - GOOS=windows golangci-lint run --timeout=20m --build-tags wails,production ./cmd/... ./internal/wui/...
 
 test:
   stage: test
@@ -161,7 +162,7 @@ build:wails-linux:
   variables:
     GOOS: linux
     GOARCH: amd64
-    WAILS_TAGS: wails,desktop,production,webkit2_41
+    WAILS_TAGS: wails,gtk3,production
     OUT: archivum-wails-linux-amd64
     EXTRA_LDFLAGS: ""
 
@@ -171,7 +172,7 @@ build:wails-windows:
     GOOS: windows
     GOARCH: amd64
     CGO_ENABLED: "0"
-    WAILS_TAGS: wails,desktop,production
+    WAILS_TAGS: wails,production
     OUT: archivum-wails-windows-amd64.exe
     EXTRA_LDFLAGS: -H windowsgui
 
