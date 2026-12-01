@@ -121,3 +121,6 @@ dialog h2 { margin-top: 0; }
   .tab { padding: 8px 10px; }
   .content { padding: 14px; }
 }
+.launcher { display: flex; flex-direction: column; gap: 6px; margin: 12px 0 4px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; }
+.launcher label { font-weight: 600; font-size: 13px; }
+.muted.small { font-size: 12px; }

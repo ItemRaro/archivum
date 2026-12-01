@@ -179,6 +179,13 @@ var catalog = map[string]text{
 	"size_wtf":            {"%s: WTF", "%s: WTF"},
 	"size_addons":         {"%s: AddOns", "%s: AddOns"},
 	"measure":             {"Measure", "Medir"},
+	"launcher_cmd":        {"Launcher command", "Comando do launcher"},
+	"launcher_hint":       {"Opens Battle.net (press Play there). Edit the command if yours differs; empty = detect again.", "Abre o Battle.net (clique em Jogar lá). Edite o comando se o seu for outro; vazio = detectar de novo."},
+	"launcher_own":        {"your own command", "comando seu"},
+	"launcher_detected":   {"detected: %s", "detectado: %s"},
+	"launcher_none":       {"Nothing detected (Lutris on Linux, Battle.net.exe on Windows): type the command that opens Battle.net.", "Nada detectado (Lutris no Linux, Battle.net.exe no Windows): digite o comando que abre o Battle.net."},
+	"launcher_started":    {"Battle.net is opening; press Play there.", "O Battle.net está abrindo; clique em Jogar lá."},
+	"blocked_launch":      {"The game is already running (pid %d).", "O jogo já está aberto (pid %d)."},
 }
 
 // All returns the whole catalog in lang (for the web view, which formats

@@ -49,6 +49,28 @@ do exe.
 Remove o registro de um jogo. Os arquivos do jogo e os backups não são
 tocados.
 
+### `archivum launcher [-g jogo] [--set "comando" | --auto] [--start]`
+
+Mostra o comando que abre o launcher do jogo e de onde ele veio. No Linux o
+archivum procura uma entrada do Lutris cujo prefixo Wine contém o `Wow.exe`
+do jogo (os arquivos `*.yml` em `~/.local/share/lutris/games`,
+`~/.config/lutris/games` e nas pastas do Flatpak) e usa
+`lutris lutris:rungame/<slug>`. No Windows usa o `Battle.net.exe` da pasta
+Arquivos de Programas. Nos dois casos isso abre o **Battle.net**, onde você
+clica em Jogar.
+
+- `--set "comando"`: usa um comando seu (aspas agrupam palavras; nenhum
+  shell é usado). Fica guardado quando o jogo é adicionado de novo.
+- `--auto`: esquece o seu comando e detecta de novo.
+- `--start`: executa. Recusado se o jogo já estiver aberto.
+
+```
+$ archivum launcher
+Launcher for "forever":
+  command: lutris lutris:rungame/battlenet
+  source:  detected: /home/eu/.local/share/lutris/games/battlenet-1796078573.yml
+```
+
 ## Backups
 
 ### `archivum backup`

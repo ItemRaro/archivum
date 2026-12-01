@@ -19,6 +19,12 @@ e o projeto usa [Versionamento Semântico](https://semver.org/lang/pt-BR/spec/v2
   do próprio exe do jogo (sem arte do jogo embutida). Compilada com `-tags wails`; a
   CI gera os binários como artefatos para teste. A janela publicada ainda é
   a do Fyne.
+- `archivum launcher [--set "comando" | --auto] [--start]`: o comando que
+  abre o Battle.net de um jogo, detectado pelo Lutris no Linux (sem banco de
+  dados, basta o arquivo `.yml` do jogo) ou pela pasta Arquivos de Programas
+  no Windows, ou um comando seu. O cartão do jogo na janela Wails tem o
+  botão **Abrir Battle.net** com o comando editável logo abaixo (recusado
+  com o jogo aberto).
 
 ## [0.5.2] - 2026-11-30
 

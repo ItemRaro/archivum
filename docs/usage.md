@@ -46,6 +46,27 @@ Lists registered games: name, flavor, game build, BattleTag, exe path.
 
 Unregisters a game. The game files and backups aren't touched.
 
+### `archivum launcher [-g game] [--set "command" | --auto] [--start]`
+
+Shows the command that opens the game's launcher, and where it came from.
+On Linux archivum looks for a Lutris entry whose Wine prefix holds the
+game's `Wow.exe` (the `*.yml` files in `~/.local/share/lutris/games`,
+`~/.config/lutris/games` and the Flatpak's folders) and uses
+`lutris lutris:rungame/<slug>`. On Windows it uses `Battle.net.exe` from
+Program Files. Either way this opens **Battle.net**, where you press Play.
+
+- `--set "command"`: use your own command instead (quotes group words; no
+  shell is involved). Kept when the game is added again.
+- `--auto`: forget your own command and detect again.
+- `--start`: run it. Refused while the game is already running.
+
+```
+$ archivum launcher
+Launcher for "forever":
+  command: lutris lutris:rungame/battlenet
+  source:  detected: /home/me/.local/share/lutris/games/battlenet-1796078573.yml
+```
+
 ## Backups
 
 ### `archivum backup`

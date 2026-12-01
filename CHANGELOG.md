@@ -18,6 +18,11 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   AddOns folders. Game cards show the icon read from the game's own exe
   (no bundled game art). Built with `-tags wails`; CI builds it as job artifacts
   for testing. The released window is still the Fyne one.
+- `archivum launcher [--set "command" | --auto] [--start]`: the command that
+  opens Battle.net for a game, detected from Lutris on Linux (no database
+  needed, the game's `.yml` file is enough) or from Program Files on
+  Windows, or your own. The Wails game card has an **Open Battle.net**
+  button with the command editable below it (refused while the game runs).
 
 ## [0.5.2] - 2026-11-30
 

@@ -25,6 +25,7 @@ import (
 	"shiva.ddns.net/aerona-bot/archivum/internal/config"
 	"shiva.ddns.net/aerona-bot/archivum/internal/gameinstall"
 	"shiva.ddns.net/aerona-bot/archivum/internal/i18n"
+	"shiva.ddns.net/aerona-bot/archivum/internal/launch"
 	"shiva.ddns.net/aerona-bot/archivum/internal/peicon"
 )
 
@@ -36,7 +37,10 @@ type Backend struct {
 	Running func(exe string) (running bool, pid int, supported bool)
 	// LoadConfig reads archivum.json (config.DefaultPath + config.Load).
 	LoadConfig func() (*config.Config, error)
-	Version    string
+	// Launcher returns the command that opens a game's launcher and where
+	// it came from (the CLI's launcherCmd).
+	Launcher func(in gameinstall.Install) (cmd []string, source string, err error)
+	Version  string
 	// Locale is the system locale used when no language is configured.
 	Locale string
 }
@@ -328,6 +332,53 @@ func (a *App) Add(path string) Result {
 
 // Forget removes a game's registration (files and backups stay).
 func (a *App) Forget(name string) Result { return result(a.b.Run("forget", name)) }
+
+// LauncherInfo is the command that opens a game's launcher, for the card.
+type LauncherInfo struct {
+	Cmd    string `json:"cmd"`    // one line, quoted like the CLI reads it
+	Source string `json:"source"` // translated: own command / detected file
+	Err    string `json:"err"`    // nothing detected
+}
+
+// Launcher shows the game's launcher command (own or detected).
+func (a *App) Launcher(game string) LauncherInfo {
+	svc, err := a.service(game)
+	if err != nil {
+		return LauncherInfo{Err: err.Error()}
+	}
+	cmd, source, err := a.b.Launcher(svc.Inst)
+	if err != nil {
+		return LauncherInfo{Err: a.t("launcher_none")}
+	}
+	info := LauncherInfo{Cmd: launch.Join(cmd), Source: a.t("launcher_own")}
+	if source != "" {
+		info.Source = a.t("launcher_detected", source)
+	}
+	return info
+}
+
+// SetLauncher saves the user's own command; empty = detect again.
+func (a *App) SetLauncher(game, cmd string) Result {
+	if c := strings.TrimSpace(cmd); c != "" {
+		return result(a.b.Run("launcher", "-g", game, "--set", c))
+	}
+	return result(a.b.Run("launcher", "-g", game, "--auto"))
+}
+
+// Launch opens Battle.net for the game (refused while the game runs).
+func (a *App) Launch(game string) Result {
+	svc, err := a.service(game)
+	if err != nil {
+		return result("", err)
+	}
+	if msg := a.blocked(svc, "blocked_launch"); msg != "" {
+		return Result{Err: msg}
+	}
+	if out, err := a.b.Run("launcher", "-g", svc.Inst.Name, "--start"); err != nil {
+		return result(out, err)
+	}
+	return Result{Out: a.t("launcher_started")}
+}
 
 // Candidate is a game exe found by Detect.
 type Candidate struct {

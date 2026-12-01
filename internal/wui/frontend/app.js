@@ -175,6 +175,8 @@ function gameCard(g) {
 
 async function fillGame(body, g) {
   const note = el("input.grow", { type: "text", placeholder: t("note_placeholder") });
+  const launchBtn = btn(t("launch_bnet"), async () => output(await call("Launch", g.name)));
+  if (g.running) launchBtn.disabled = true;
   const actions = el("div.row", {},
     note,
     btn(t("backup_now"), async () => {
@@ -182,9 +184,27 @@ async function fillGame(body, g) {
       output(r);
       if (!r.err) render();
     }, "primary"),
-    el("button.btn", { type: "button", disabled: true, title: t("soon") }, t("launch_bnet") + " (" + t("soon") + ")"));
+    launchBtn);
+  const cmd = el("input.grow.mono", { type: "text", spellcheck: "false" });
+  const src = el("div.muted", {});
+  const launcherBox = el("div.launcher", {},
+    el("label", {}, t("launcher_cmd")),
+    el("div.row", {}, cmd, btn(t("save"), async () => {
+      const r = await call("SetLauncher", g.name, cmd.value);
+      output(r);
+      fillLauncher();
+    })),
+    src, el("div.muted.small", {}, t("launcher_hint")));
+  async function fillLauncher() {
+    const l = await call("Launcher", g.name);
+    cmd.value = l.cmd || "";
+    src.textContent = l.err || l.source;
+    src.className = l.err ? "warn-text" : "muted";
+    launchBtn.disabled = g.running || !l.cmd;
+  }
+  fillLauncher();
   const list = el("div.list", {}, el("p.muted", {}, t("loading")));
-  body.replaceChildren(el("div.muted.mono", {}, g.exe), actions, el("h3", {}, t("backups")), list);
+  body.replaceChildren(el("div.muted.mono", {}, g.exe), actions, launcherBox, el("h3", {}, t("backups")), list);
   const items = await call("Backups", g.name);
   if (!items || items.length === 0) { list.replaceChildren(el("p.muted", {}, t("no_backups"))); return; }
   list.replaceChildren(...items.map((b, i) => el("div.item", {},

@@ -47,6 +47,9 @@ Usage:
                                       what a backup's addons need here
   archivum config  [backup-dir <path> | keep <N> | keep-auto <N> | language en|pt-BR|auto]
   archivum ui      [--port N] [--no-browser]   local web UI (deprecated: use the window)
+  archivum launcher [-g game] [--set "command" | --auto] [--start]
+                                      the command that opens Battle.net (Lutris
+                                      on Linux, Battle.net.exe on Windows)
 
   archivum remote  [show | set folder <path> | off]   sync remote (synced folder)
   archivum push    [-g game] [ref]    upload a manual backup (default: latest)
@@ -145,6 +148,8 @@ func (a *app) dispatch(args []string) error {
 		return a.pull(rest)
 	case "sync":
 		return a.syncCmd(rest)
+	case "launcher":
+		return a.launcher(rest)
 	}
 	return fmt.Errorf("unknown command %q (see: archivum help)", cmd)
 }
@@ -225,8 +230,11 @@ func (a *app) add(args []string) error {
 	}
 	inst.BattleTag = *tag
 	for _, other := range a.cfg.Installs {
-		if other.Name == inst.Name && *tag == "" {
-			inst.BattleTag = other.BattleTag // re-adding keeps the label
+		if other.Name == inst.Name {
+			if *tag == "" {
+				inst.BattleTag = other.BattleTag // re-adding keeps the label
+			}
+			inst.Launcher = other.Launcher // and the launcher command
 		}
 		if other.Name != inst.Name && other.Flavor == inst.Flavor {
 			return fmt.Errorf("flavor %q is already registered as %q; backups are shared per flavor, use: archivum forget %s", inst.Flavor, other.Name, other.Name)

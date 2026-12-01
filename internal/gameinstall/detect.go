@@ -22,6 +22,9 @@ type Install struct {
 	Product   string `json:"product,omitempty"`   // Blizzard product code, e.g. "wowf"
 	Version   string `json:"version,omitempty"`   // game build at registration time
 	BattleTag string `json:"battletag,omitempty"` // optional label, e.g. "Name#1234"
+	// Launcher is the user's own command that opens the game's launcher;
+	// empty = auto-detect (internal/launch).
+	Launcher []string `json:"launcher,omitempty"`
 }
 
 // FlavorDir is the directory holding the exe, WTF/ and Interface/.
