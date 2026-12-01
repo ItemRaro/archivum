@@ -142,7 +142,12 @@ approved, both exist and a build tag picks one. The CLI is the same.
   StatusNotifierItem over D-Bus: KDE, Xfce and Cinnamon show it, GNOME needs
   the AppIndicator extension. The tray icon is drawn in Go
   (`wui.TrayIcon`, same shapes as `img/logo.svg`). The tray menu follows
-  the language switch.
+  the language switch. Without a D-Bus session bus (no
+  `$DBUS_SESSION_BUS_ADDRESS` and no `$XDG_RUNTIME_DIR/bus`) archivum runs
+  as a plain window: no tray, no single-instance check, closing the window
+  quits, and it says so on stderr. With a bus but no tray host (GNOME
+  without the extension) the window still hides on close; launching
+  archivum again brings it back. Wails errors go to stderr too.
 - Start with the system: Settings > General has the opt-in checkbox (off by
   default). It uses Wails' autostart: on Linux
   `~/.config/autostart/archivum.desktop` (`$XDG_CONFIG_HOME` respected), on

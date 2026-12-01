@@ -25,7 +25,8 @@ e o projeto usa [Versionamento Semântico](https://semver.org/lang/pt-BR/spec/v2
   está rodando); `archivum --tray` inicia escondido na bandeja.
   Configurações > Geral (no lugar da aba Idioma) tem "Iniciar com o sistema"
   (opcional; começa escondido na bandeja); o menu da bandeja acompanha a
-  troca de idioma.
+  troca de idioma. Sem barramento de sessão D-Bus roda como janela simples
+  (sem bandeja, fechar encerra) e explica no stderr em vez de sair calado.
 - `archivum launcher [--set "comando" | --auto] [--start]`: o comando que
   abre o Battle.net de um jogo, detectado pelo Lutris no Linux (sem banco de
   dados, basta o arquivo `.yml` do jogo) ou pela pasta Arquivos de Programas

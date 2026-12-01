@@ -47,6 +47,8 @@ type Backend struct {
 	Locale string
 	// Hidden starts with the window hidden in the system tray.
 	Hidden bool
+	// Warn prints a problem the window can't show (stderr; nil = drop).
+	Warn func(msg string)
 }
 
 // App is bound to the webview. Every exported method is callable from JS.

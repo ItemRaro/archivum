@@ -147,7 +147,13 @@ escolhe qual. A CLI é a mesma.
   um StatusNotifierItem via D-Bus: KDE, Xfce e Cinnamon mostram, o GNOME
   precisa da extensão AppIndicator. O ícone da bandeja é desenhado em Go
   (`wui.TrayIcon`, mesmas formas do `img/logo.svg`). O menu da bandeja
-  acompanha a troca de idioma.
+  acompanha a troca de idioma. Sem barramento de sessão D-Bus (sem
+  `$DBUS_SESSION_BUS_ADDRESS` e sem `$XDG_RUNTIME_DIR/bus`) o archivum roda
+  como janela simples: sem bandeja, sem checagem de instância única, fechar
+  a janela encerra, e ele avisa no stderr. Com barramento mas sem host de
+  bandeja (GNOME sem a extensão) a janela ainda se esconde ao fechar; abrir
+  o archivum de novo traz a janela de volta. Erros do Wails também vão para
+  o stderr.
 - Iniciar com o sistema: Configurações > Geral tem a caixa de opção
   (desligada por padrão). Usa o autostart do Wails: no Linux
   `~/.config/autostart/archivum.desktop` (respeita `$XDG_CONFIG_HOME`), no

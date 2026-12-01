@@ -16,10 +16,15 @@ import (
 func runGUI(hidden bool) {
 	err := wui.Run(wui.Backend{Run: cliRun, Running: proc.Running, LoadConfig: loadConfig,
 		Launcher: launcherCmd, SessionPath: sessionPath, Version: version, Locale: wui.SystemLocale(),
-		Hidden: hidden})
+		Hidden: hidden, Warn: guiWarn})
 	if err != nil {
-		attachConsole()
-		fmt.Fprintln(os.Stderr, "archivum:", err)
+		guiWarn(err.Error())
 		os.Exit(1)
 	}
+}
+
+// guiWarn prints to the terminal archivum was started from (if any).
+func guiWarn(msg string) {
+	attachConsole()
+	fmt.Fprintln(os.Stderr, "archivum:", msg)
 }

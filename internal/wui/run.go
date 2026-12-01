@@ -15,8 +15,21 @@ import (
 // tray menu has Show and Quit, and a second launch shows the running
 // window instead of starting another copy. b.Hidden starts with the window
 // hidden (used by "start with the system").
+//
+// On Linux the tray and the single-instance lock need a D-Bus session bus.
+// Without one (Wails would exit with status 1 and no message) archivum
+// runs as a plain window: no tray, closing it quits, a warning says why.
 func Run(b Backend) error {
 	a := New(b)
+	warn := b.Warn
+	if warn == nil {
+		warn = func(string) {}
+	}
+	tray := !noSessionBus()
+	if !tray {
+		warn("no D-Bus session bus: running without the system tray and the single-instance check; closing the window quits")
+		b.Hidden = false // nothing would bring a hidden window back
+	}
 	var win *application.WebviewWindow
 	show := func() {
 		if win != nil {
@@ -24,18 +37,23 @@ func Run(b Backend) error {
 			win.Focus()
 		}
 	}
-	app := application.New(application.Options{
-		Name:        "archivum",
-		Description: "World of Warcraft addon and settings manager",
-		Icon:        TrayIcon(256),
-		Services:    []application.Service{application.NewService(a)},
-		Assets:      application.AssetOptions{Handler: application.BundledAssetFileServer(Assets())},
-		SingleInstance: &application.SingleInstanceOptions{
+	opts := application.Options{
+		Name:         "archivum",
+		Description:  "World of Warcraft addon and settings manager",
+		Icon:         TrayIcon(256),
+		Services:     []application.Service{application.NewService(a)},
+		Assets:       application.AssetOptions{Handler: application.BundledAssetFileServer(Assets())},
+		ErrorHandler: func(err error) { warn(err.Error()) },
+	}
+	if tray {
+		opts.SingleInstance = &application.SingleInstanceOptions{
 			UniqueID:               "br.com.occuria.archivum",
 			OnSecondInstanceLaunch: func(application.SecondInstanceData) { show() },
-		},
-	})
-	a.host = &v3Host{app: app, relabel: func() {}}
+		}
+	}
+	app := application.New(opts)
+	host := &v3Host{app: app, relabel: func() {}}
+	a.host = host
 	win = app.Window.NewWithOptions(application.WebviewWindowOptions{
 		Name:             "main",
 		Title:            "archivum " + b.Version,
@@ -47,23 +65,27 @@ func Run(b Backend) error {
 		BackgroundColour: application.NewRGB(0x14, 0x17, 0x1f),
 		URL:              "/",
 	})
+	if !tray {
+		// Without a tray the last window closing ends the app (Wails default).
+		return app.Run()
+	}
 	// Closing the window keeps archivum running in the tray.
 	win.RegisterHook(events.Common.WindowClosing, func(e *application.WindowEvent) {
 		win.Hide()
 		e.Cancel()
 	})
 
-	tray := app.SystemTray.New()
-	tray.SetIcon(TrayIcon(64))
-	tray.SetTooltip("archivum")
+	st := app.SystemTray.New()
+	st.SetIcon(TrayIcon(64))
+	st.SetTooltip("archivum")
 	menu := app.NewMenu()
 	showItem := menu.Add(a.t("tray_show")).OnClick(func(*application.Context) { show() })
 	menu.AddSeparator()
 	quitItem := menu.Add(a.t("tray_quit")).OnClick(func(*application.Context) { app.Quit() })
-	tray.SetMenu(menu)
-	tray.OnClick(show)
+	st.SetMenu(menu)
+	st.OnClick(show)
 	// The tray menu follows the language switch (SetLang -> LangChanged).
-	a.host.(*v3Host).relabel = func() {
+	host.relabel = func() {
 		showItem.SetLabel(a.t("tray_show"))
 		quitItem.SetLabel(a.t("tray_quit"))
 		menu.Update()

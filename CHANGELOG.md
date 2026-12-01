@@ -24,7 +24,9 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   it, a second launch shows the running window); `archivum --tray` starts
   hidden in the tray. Settings > General (replaces the Language side tab)
   has "Start with the system" (opt-in; starts hidden in the tray); the tray
-  menu follows the language switch.
+  menu follows the language switch. Without a D-Bus session bus it runs as a
+  plain window (no tray, closing quits) and says why on stderr instead of
+  exiting silently.
 - `archivum launcher [--set "command" | --auto] [--start]`: the command that
   opens Battle.net for a game, detected from Lutris on Linux (no database
   needed, the game's `.yml` file is enough) or from Program Files on
