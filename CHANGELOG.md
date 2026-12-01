@@ -10,6 +10,14 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ## [Unreleased]
 
 ### Added
+- Addon install queue: `archivum addons install <zip> --queue` (while the
+  game runs) checks the zip and keeps a copy in archivum's data folder,
+  never in AddOns/WTF; `archivum addons queue [--remove <id>] [--run]`
+  lists, removes or runs it. When the game closes the tray app takes the
+  game-exit backup first, then installs the queue (each copy checked again
+  by SHA-256 and in full), then syncs, and notifies the result; failed
+  items stay queued with the reason. A plain `addons install` while the
+  game runs now points to `--queue`.
 - Prototype of the new window built with Wails (system web view, plain
   HTML/CSS/JavaScript, no npm): main tabs Games | Addons | Settings with
   side tabs, expandable game cards (back up with a note, backups with

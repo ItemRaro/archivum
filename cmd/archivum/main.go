@@ -47,8 +47,9 @@ Usage:
   archivum addons  [-g game] [--compare latest|N|file]
                                       installed addons (from .toc files), or
                                       what a backup's addons need here
-  archivum addons install   [-g game] <file.zip> [--yes] [--dry-run]
+  archivum addons install   [-g game] <file.zip> [--yes] [--dry-run] [--queue]
   archivum addons uninstall [-g game] <folder>... [--yes]
+  archivum addons queue     [-g game] [--remove <id>...] [--run]
                                       replaced/uninstalled folders are moved to
                                       Interface/archivum-trash, never deleted
   archivum config  [backup-dir <path> | keep <N> | keep-auto <N> | language en|pt-BR|auto]
@@ -719,6 +720,8 @@ func (a *app) addons(args []string) error {
 			return a.addonsInstall(args[1:])
 		case "uninstall":
 			return a.addonsUninstall(args[1:])
+		case "queue":
+			return a.addonsQueue(args[1:])
 		}
 	}
 	fs := flag.NewFlagSet("addons", flag.ContinueOnError)

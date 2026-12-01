@@ -10,6 +10,14 @@ e o projeto usa [Versionamento Semântico](https://semver.org/lang/pt-BR/spec/v2
 ## [Unreleased]
 
 ### Adicionado
+- Fila de instalação de addons: `archivum addons install <zip> --queue`
+  (com o jogo aberto) confere o zip e guarda uma cópia na pasta de dados do
+  archivum, nunca em AddOns/WTF; `archivum addons queue [--remove <id>]
+  [--run]` lista, remove ou executa a fila. Quando o jogo fecha, o app da
+  bandeja faz primeiro o backup de saída, depois instala a fila (cada cópia
+  conferida de novo por SHA-256 e por inteiro), depois sincroniza, e avisa o
+  resultado; itens com falha ficam na fila com o motivo. Um `addons install`
+  comum com o jogo aberto agora indica o `--queue`.
 - Protótipo da janela nova feita com Wails (visualização web do sistema,
   HTML/CSS/JavaScript puros, sem npm): abas principais Jogos | Addons |
   Configurações com abas laterais, cartões de jogo que expandem (backup com

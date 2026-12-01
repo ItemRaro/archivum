@@ -252,7 +252,7 @@ estão ok, e depois a lista (addons de várias pastas aparecem uma vez só).
 archivum addons --compare latest
 ```
 
-### `archivum addons install [-g jogo] <arquivo.zip> [--yes] [--dry-run]`
+### `archivum addons install [-g jogo] <arquivo.zip> [--yes] [--dry-run] [--queue]`
 
 Instala um addon a partir de um `.zip` que você baixou (por exemplo do
 CurseForge, no navegador). O zip inteiro é conferido antes de gravar
@@ -270,7 +270,24 @@ Os arquivos são descompactados numa pasta temporária ao lado de `AddOns` e
 depois movidos para o lugar. Pastas já instaladas só são substituídas depois
 que você confirma (ou com `--yes`), e as antigas são **movidas** para
 `Interface/archivum-trash/<hora>/`, nunca apagadas. `--dry-run` só mostra o
-que seria instalado. Recusado com o jogo aberto. A WTF nunca é tocada.
+que seria instalado. Recusado com o jogo aberto, a não ser com `--queue`
+(veja abaixo). A WTF nunca é tocada.
+
+### `archivum addons queue [-g jogo] [--remove <id>...] [--run]`
+
+Fila de instalação: com o jogo aberto, `archivum addons install <zip>
+--queue` não grava nada em `AddOns`. O zip é conferido como acima e uma
+**cópia** vai para a pasta de dados do archivum (`~/.local/share/archivum/
+queue/` ou `%LOCALAPPDATA%\archivum\queue\`), nunca para AddOns/WTF. Se for
+substituir pastas instaladas, a confirmação é pedida na hora de pôr na fila.
+Quando o jogo fecha, o app da bandeja faz primeiro o backup de saída do jogo
+(o ponto de volta), depois instala a fila (cada cópia é conferida de novo:
+SHA-256 + zip inteiro), depois sincroniza, e avisa o resultado. Se o jogo
+abrir de novo no meio, para e o resto fica na fila; um item com falha fica
+na fila com o motivo. A fila sobrevive a reinícios.
+
+Sem opções, lista a fila do jogo (id, hora, zip, pastas). `--remove <id>`
+tira itens (e apaga as cópias); `--run` instala a fila agora (jogo fechado).
 
 ### `archivum addons uninstall [-g jogo] <pasta>... [--yes]`
 

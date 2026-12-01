@@ -246,7 +246,7 @@ game, before or after restoring:
 archivum addons --compare latest
 ```
 
-### `archivum addons install [-g game] <file.zip> [--yes] [--dry-run]`
+### `archivum addons install [-g game] <file.zip> [--yes] [--dry-run] [--queue]`
 
 Installs an addon from a `.zip` you downloaded (for example from CurseForge
 in your browser). The whole zip is checked before anything is written:
@@ -263,8 +263,25 @@ Files are unpacked into a temporary folder next to `AddOns` and then moved
 into place. Folders that are already installed are only replaced after you
 confirm (or with `--yes`), and the old ones are **moved** to
 `Interface/archivum-trash/<time>/`, never deleted. `--dry-run` only shows
-what would be installed. Refused while the game is running. WTF is never
-touched.
+what would be installed. Refused while the game is running, unless you
+add `--queue` (see below). WTF is never touched.
+
+### `archivum addons queue [-g game] [--remove <id>...] [--run]`
+
+The install queue: while the game runs, `archivum addons install <zip>
+--queue` writes nothing into `AddOns`. The zip is checked as above and a
+**copy** goes into archivum's data folder (`~/.local/share/archivum/queue/`
+or `%LOCALAPPDATA%\archivum\queue\`), never into AddOns/WTF. If it would
+replace installed folders, you confirm that when queueing. When the game
+closes, the tray app first takes the game-exit backup (the rollback point),
+then installs the queue (each copy is checked again: SHA-256 + the whole
+zip), then syncs, and tells you the result. If the game opens again
+midway it stops and the rest stays queued; a failed item stays in the
+queue with the reason. The queue survives restarts.
+
+With no options it lists the game's queue (id, time, zip, folders).
+`--remove <id>` drops items (and deletes their copies); `--run` installs
+the queue now (game closed).
 
 ### `archivum addons uninstall [-g game] <folder>... [--yes]`
 

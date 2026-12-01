@@ -70,6 +70,17 @@ func DefaultBackupDir() string {
 	return filepath.Join(home, ".local", "share", "archivum", "backups")
 }
 
+// DataDir is archivum's own data folder (addon install queue, ...):
+// ~/.local/share/archivum (XDG_DATA_HOME aware) or %LOCALAPPDATA%\archivum.
+// With ARCHIVUM_CONFIG set it is the config file's folder, so a test or
+// scratch setup stays self-contained.
+func DataDir() string {
+	if p := os.Getenv("ARCHIVUM_CONFIG"); p != "" {
+		return filepath.Dir(p)
+	}
+	return filepath.Dir(DefaultBackupDir())
+}
+
 // Load reads the config at path; a missing file yields defaults.
 func Load(path string) (*Config, error) {
 	c := &Config{path: path}

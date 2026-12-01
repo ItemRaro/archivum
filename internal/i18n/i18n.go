@@ -190,6 +190,8 @@ var catalog = map[string]text{
 	"sync_result":            {"Sent %d, downloaded %d, conflicts %d.", "Enviados %d, baixados %d, conflitos %d."},
 	"notify_exit_title":      {"Game closed", "Jogo fechado"},
 	"notify_exit_failed":     {"Game-exit backup of %s failed: %s", "O backup de saída de %s falhou: %s"},
+	"notify_queue_title":     {"Addon install queue", "Fila de instalação de addons"},
+	"notify_queue_done":      {"%s: %d addon zip(s) installed, %d failed (failed ones stay in the queue).", "%s: %d zip(s) de addon instalado(s), %d com falha (os com falha ficam na fila)."},
 	"install_check":          {"Check and install...", "Conferir e instalar..."},
 	"install_title":          {"Install addon", "Instalar addon"},
 	"install_ask":            {"Install into %s? The zip was checked:", "Instalar em %s? O zip foi conferido:"},

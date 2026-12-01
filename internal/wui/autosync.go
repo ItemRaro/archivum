@@ -2,13 +2,21 @@ package wui
 
 import (
 	"context"
+	"path/filepath"
 	"regexp"
 	"strconv"
 	"strings"
 	"time"
 
+	"shiva.ddns.net/aerona-bot/archivum/internal/addonqueue"
 	"shiva.ddns.net/aerona-bot/archivum/internal/autosync"
+	"shiva.ddns.net/aerona-bot/archivum/internal/config"
 )
+
+// addonQueue is the same queue folder the CLI uses.
+func addonQueue() addonqueue.Queue {
+	return addonqueue.Queue{Dir: filepath.Join(config.DataDir(), "queue")}
+}
 
 // The tray app's automatic work (see package autosync for the policy):
 // when the game closes, a game-exit backup of every registered game, then
@@ -70,7 +78,34 @@ func (a *App) gameExited() {
 	for _, in := range cfg.Installs {
 		if _, err := a.b.Run("backup", "-g", in.Name, "--exit", "--note", "game closed"); err != nil {
 			a.notify(a.t("notify_exit_title"), a.t("notify_exit_failed", in.Name, err.Error()))
+			continue // no rollback point -> the install queue waits
 		}
+		a.runQueue(in.Name)
+	}
+}
+
+var reQueue = regexp.MustCompile(`Install queue: installed (\d+), failed (\d+)\.`)
+
+// runQueue installs the game's queued addons (after its game-exit backup)
+// and tells the user how it went. Nothing queued = nothing said.
+func (a *App) runQueue(game string) {
+	items, err := addonQueue().For(game)
+	if err != nil {
+		a.notify(a.t("notify_queue_title"), err.Error())
+		return
+	}
+	if len(items) == 0 {
+		return
+	}
+	out, err := a.b.Run("addons", "queue", "-g", game, "--run")
+	if m := reQueue.FindStringSubmatch(out); m != nil {
+		ok, _ := strconv.Atoi(m[1])
+		bad, _ := strconv.Atoi(m[2])
+		a.notify(a.t("notify_queue_title"), a.t("notify_queue_done", game, ok, bad))
+		return
+	}
+	if err != nil {
+		a.notify(a.t("notify_queue_title"), game+": "+err.Error())
 	}
 }
 

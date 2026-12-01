@@ -57,4 +57,36 @@ func TestBackupRefusedWhileGameRuns(t *testing.T) {
 	if _, err := os.Stat(filepath.Join(filepath.Dir(exe), "WTF", "archivum")); err == nil {
 		t.Fatal("WTF/archivum written while the game runs")
 	}
+
+	// Addon installs: refused, unless queued; the queue runs only after
+	// the game is gone.
+	addonsDir := filepath.Join(filepath.Dir(exe), "Interface", "AddOns")
+	z := writeZip(t, map[string]string{"Bag/Bag.toc": "## Version: 3\n"})
+	var out bytes.Buffer
+	if err := run([]string{"addons", "install", z, "--yes"}, &out, strings.NewReader("")); err == nil || !strings.Contains(err.Error(), "--queue") {
+		t.Fatalf("install while running: %v", err)
+	}
+	if got := cli(t, "addons", "install", z, "--queue"); !strings.Contains(got, "Queued x.zip") {
+		t.Fatal(got)
+	}
+	if got := cli(t, "addons", "queue"); !strings.Contains(got, "x.zip  Bag") {
+		t.Fatal(got)
+	}
+	if err := run([]string{"addons", "queue", "--run"}, &out, strings.NewReader("")); err == nil || !strings.Contains(err.Error(), "running") {
+		t.Fatalf("queue --run while running: %v", err)
+	}
+	if _, err := os.Stat(filepath.Join(addonsDir, "Bag")); !os.IsNotExist(err) {
+		t.Fatal("AddOns written while the game runs")
+	}
+	_ = game.Process.Kill()
+	_ = game.Wait()
+	if got := cli(t, "addons", "queue", "--run"); !strings.Contains(got, "Install queue: installed 1, failed 0.") {
+		t.Fatal(got)
+	}
+	if _, err := os.Stat(filepath.Join(addonsDir, "Bag", "Bag.toc")); err != nil {
+		t.Fatal(err)
+	}
+	if got := cli(t, "addons", "queue"); !strings.Contains(got, "empty") {
+		t.Fatal(got)
+	}
 }
