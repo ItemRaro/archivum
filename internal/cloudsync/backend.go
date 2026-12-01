@@ -50,6 +50,79 @@ type manifest struct {
 	Format  int     `json:"format"`
 	Counter uint64  `json:"counter"`
 	Backups []entry `json:"backups"`
+	// Devices is the account's device registry (archivum installs that
+	// uploaded or registered), inside the encryption like everything else.
+	Devices []DeviceInfo `json:"devices,omitempty"`
+}
+
+// DeviceInfo is one entry of the encrypted device registry.
+type DeviceInfo struct {
+	ID      string    `json:"id"`
+	Name    string    `json:"name"`
+	Comment string    `json:"comment,omitempty"`
+	Seen    time.Time `json:"seen"` // last upload or registration
+}
+
+// maxDevices bounds the registry.
+const maxDevices = 100
+
+func validDeviceInfo(d DeviceInfo) bool {
+	return remote.ValidDevice(d.ID) && d.Name != "" && len(d.Name) <= 256 && len(d.Comment) <= 1024
+}
+
+// touch upserts the device of from (no-op without an ID).
+func (m *manifest) touch(from remote.Origin, at time.Time) error {
+	if from.Device == "" {
+		return nil
+	}
+	d := DeviceInfo{ID: from.Device, Name: from.Machine, Comment: from.Comment, Seen: at}
+	if !validDeviceInfo(d) {
+		return errors.New("cloudsync: invalid device id/name/comment")
+	}
+	for i := range m.Devices {
+		if m.Devices[i].ID == d.ID {
+			m.Devices[i] = d
+			return nil
+		}
+	}
+	if len(m.Devices) >= maxDevices {
+		return fmt.Errorf("cloudsync: more than %d devices in the account; forget old ones first", maxDevices)
+	}
+	m.Devices = append(m.Devices, d)
+	return nil
+}
+
+// Devices returns the account's device registry, most recently seen first.
+func (b *Backend) Devices(ctx context.Context) ([]DeviceInfo, error) {
+	m, _, err := b.load(ctx)
+	if err != nil {
+		return nil, err
+	}
+	out := append([]DeviceInfo(nil), m.Devices...)
+	sort.SliceStable(out, func(i, j int) bool { return out[i].Seen.After(out[j].Seen) })
+	return out, nil
+}
+
+// RegisterDevice adds or updates this install in the registry (name,
+// comment), without uploading anything.
+func (b *Backend) RegisterDevice(ctx context.Context, from remote.Origin) error {
+	if from.Device == "" {
+		return errors.New("cloudsync: no device id")
+	}
+	return b.update(ctx, func(m *manifest) error { return m.touch(from, b.now()) })
+}
+
+// ForgetDevice removes a device from the registry. Its backups stay.
+func (b *Backend) ForgetDevice(ctx context.Context, id string) error {
+	return b.update(ctx, func(m *manifest) error {
+		for i := range m.Devices {
+			if m.Devices[i].ID == id {
+				m.Devices = append(m.Devices[:i], m.Devices[i+1:]...)
+				return nil
+			}
+		}
+		return fmt.Errorf("cloudsync: no device %q in the account", id)
+	})
 }
 
 type entry struct {
@@ -114,6 +187,16 @@ func (b *Backend) load(ctx context.Context) (manifest, int64, error) {
 			return m, 0, fmt.Errorf("cloudsync: backup list is damaged: %v", err)
 		}
 		ids[e.ID], keys[e.Key] = true, true
+	}
+	devs := map[string]bool{}
+	if len(m.Devices) > maxDevices {
+		return m, 0, errors.New("cloudsync: device list is damaged (too many)")
+	}
+	for _, d := range m.Devices {
+		if !validDeviceInfo(d) || devs[d.ID] {
+			return m, 0, errors.New("cloudsync: device list is damaged (bad or duplicate entry)")
+		}
+		devs[d.ID] = true
 	}
 	return m, ver, b.seen(m.Counter)
 }
@@ -206,7 +289,7 @@ func (b *Backend) List(ctx context.Context, flavor string) ([]remote.Object, err
 // Put implements remote.Backend: seal to a temp file, upload, then add
 // the entry to the manifest. If the manifest can't be written the upload
 // is deleted again.
-func (b *Backend) Put(ctx context.Context, key, srcPath, machine string) (o remote.Object, err error) {
+func (b *Backend) Put(ctx context.Context, key, srcPath string, from remote.Origin) (o remote.Object, err error) {
 	flavor, name, err := remote.SplitKey(key)
 	if err != nil {
 		return o, err
@@ -270,7 +353,7 @@ func (b *Backend) Put(ctx context.Context, key, srcPath, machine string) (o remo
 	if err := errors.Join(derr, resp.Body.Close()); err != nil || !reID.MatchString(up.ID) {
 		return o, fmt.Errorf("cloudsync: bad upload answer: %v", err)
 	}
-	o = remote.Object{Key: key, Size: cnt.n, SHA256: hex.EncodeToString(ph.Sum(nil)), Machine: machine, Uploaded: b.now()}
+	o = remote.Object{Key: key, Size: cnt.n, SHA256: hex.EncodeToString(ph.Sum(nil)), Machine: from.Machine, Device: from.Device, Uploaded: b.now()}
 	err = b.update(ctx, func(m *manifest) error {
 		for _, e := range m.Backups {
 			if e.Key == key {
@@ -278,7 +361,7 @@ func (b *Backend) Put(ctx context.Context, key, srcPath, machine string) (o remo
 			}
 		}
 		m.Backups = append(m.Backups, entry{ID: up.ID, Object: o})
-		return nil
+		return m.touch(from, o.Uploaded)
 	})
 	if err != nil {
 		return remote.Object{}, errors.Join(err, b.deleteBlob(ctx, up.ID))

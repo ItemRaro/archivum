@@ -47,13 +47,19 @@ func (a *app) backend() (remote.Backend, error) {
 	return nil, fmt.Errorf("unknown remote type %q in %s", r.Type, a.cfg.Path())
 }
 
-// machineName labels uploads (informational, never part of a file name).
-func machineName() string {
-	h, err := os.Hostname()
-	if err != nil || h == "" {
-		return "unknown"
+// origin stamps uploads with this install's device (ID made and saved on
+// first use; name defaults to the host name; never part of a file name).
+func (a *app) origin() (remote.Origin, error) {
+	d, changed, err := a.cfg.EnsureDevice()
+	if err != nil {
+		return remote.Origin{}, err
 	}
-	return h
+	if changed {
+		if err := a.cfg.Save(); err != nil {
+			return remote.Origin{}, err
+		}
+	}
+	return remote.Origin{Device: d.ID, Machine: d.Name, Comment: d.Comment}, nil
 }
 
 func (a *app) remote(args []string) error {
@@ -256,7 +262,11 @@ func (a *app) push(args []string) error {
 		}
 	}
 	if !pushed {
-		o, err := b.Put(ctx, key, e.Path, machineName())
+		from, err := a.origin()
+		if err != nil {
+			return err
+		}
+		o, err := b.Put(ctx, key, e.Path, from)
 		if err != nil {
 			return err
 		}

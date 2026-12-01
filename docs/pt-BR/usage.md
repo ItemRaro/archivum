@@ -220,8 +220,28 @@ ela, uma senha esquecida significa que ninguém consegue decifrar seus
 backups na nuvem. Na janela Wails o mesmo fica em **Configurações >
 Cloudsync**, com campo de senha. O endereço do servidor tem que ser `https://` (`http://`
 só para `localhost`). Este PC guarda o token da sessão e a chave de dados
-decifrada em `cloudsync.json`, ao lado do `archivum.json`, legível só por
+decifrada em `cloudsync.json`, ao lado do `config.json`, legível só por
 você; a senha nunca é guardada.
+
+### `archivum device [show | set [--name N] [--comment C] | forget <id>]`
+
+A identidade deste PC para a sincronização. O archivum cria uma única vez
+um **id de dispositivo** aleatório (guardado no `config.json`) e todo
+backup que ele envia leva esse id, então dá para separar os backups por PC
+mesmo depois de sair e entrar de novo na conta (as sessões de login do
+servidor mudam a cada login; o id do dispositivo não). O nome padrão é o
+nome do computador; o comentário é texto livre (por exemplo, "PC da sala").
+
+- `archivum device`: nome, id e comentário deste PC; com remoto Cloudsync,
+  também os PCs da conta (visto por último, número de backups, comentário).
+- `archivum device set --name "PC de jogos" --comment "sala"`: altera
+  esses dados (com Cloudsync, também na lista da conta).
+- `archivum device forget <id>`: tira outro PC da lista da conta; os backups
+  dele ficam.
+
+Com Cloudsync a lista de dispositivos fica dentro da lista de backups
+criptografada, então o servidor nunca vê nomes, comentários nem ids.
+`archivum cloud devices` é outra coisa: as sessões de login do servidor.
 
 ## Informações
 

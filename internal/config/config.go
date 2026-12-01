@@ -2,6 +2,9 @@
 package config
 
 import (
+	"cmp"
+	"crypto/rand"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -9,6 +12,8 @@ import (
 	"path/filepath"
 	"sort"
 	"strings"
+	"unicode"
+	"unicode/utf8"
 
 	"shiva.ddns.net/aerona-bot/archivum/internal/gameinstall"
 )
@@ -31,8 +36,90 @@ type Config struct {
 	// (0 = default, see autosync); SyncPaused stops the automatic syncs.
 	SyncInterval int  `json:"sync_interval_min,omitempty"`
 	SyncPaused   bool `json:"sync_paused,omitempty"`
+	// Device identifies this install across sign-ins (see EnsureDevice).
+	Device *Device `json:"device,omitempty"`
 
 	path string
+}
+
+// Device is this install's identity for sync: a random ID made once
+// (backups uploaded from here carry it, so they can be grouped by PC even
+// after a re-login), a name (default: host name) and a free comment.
+type Device struct {
+	ID      string `json:"id"`
+	Name    string `json:"name"`
+	Comment string `json:"comment,omitempty"`
+}
+
+// Limits of the user-editable device fields (runes).
+const (
+	MaxDeviceName    = 64
+	MaxDeviceComment = 200
+)
+
+// EnsureDevice returns this install's device, making a new random ID (and
+// the host name as name) the first time. changed says the caller must Save.
+func (c *Config) EnsureDevice() (d Device, changed bool, err error) {
+	if c.Device != nil && len(c.Device.ID) == 32 && isLowerHex(c.Device.ID) {
+		d = *c.Device
+		if d.Name == "" {
+			d.Name, changed = hostName(), true
+			c.Device.Name = d.Name
+		}
+		return d, changed, nil
+	}
+	var b [16]byte
+	if _, err := rand.Read(b[:]); err != nil {
+		return d, false, err
+	}
+	d = Device{ID: hex.EncodeToString(b[:]), Name: hostName()}
+	if c.Device != nil {
+		d.Name, d.Comment = cmp.Or(c.Device.Name, d.Name), c.Device.Comment
+	}
+	c.Device = &d
+	return d, true, nil
+}
+
+// SetDevice changes the name and/or comment (nil = keep).
+func (c *Config) SetDevice(name, comment *string) error {
+	if _, _, err := c.EnsureDevice(); err != nil {
+		return err
+	}
+	if name != nil {
+		n := strings.TrimSpace(*name)
+		if n == "" || utf8.RuneCountInString(n) > MaxDeviceName || strings.ContainsFunc(n, unicode.IsControl) {
+			return fmt.Errorf("device name must be 1-%d characters, no control characters", MaxDeviceName)
+		}
+		c.Device.Name = n
+	}
+	if comment != nil {
+		m := strings.TrimSpace(*comment)
+		if utf8.RuneCountInString(m) > MaxDeviceComment || strings.ContainsFunc(m, unicode.IsControl) {
+			return fmt.Errorf("device comment must be at most %d characters, no control characters", MaxDeviceComment)
+		}
+		c.Device.Comment = m
+	}
+	return nil
+}
+
+func isLowerHex(s string) bool {
+	for _, r := range s {
+		if (r < '0' || r > '9') && (r < 'a' || r > 'f') {
+			return false
+		}
+	}
+	return true
+}
+
+func hostName() string {
+	h, err := os.Hostname()
+	if err != nil || h == "" {
+		return "unknown"
+	}
+	if utf8.RuneCountInString(h) > MaxDeviceName {
+		h = string([]rune(h)[:MaxDeviceName])
+	}
+	return h
 }
 
 // Remote is where backups are synced (see docs/sync.md). Type is "folder"

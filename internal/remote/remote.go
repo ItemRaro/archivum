@@ -32,12 +32,29 @@ const RecordFormat = 1
 
 // Object is one backup on a backend, as described by its checksum record.
 type Object struct {
-	Key      string    `json:"key"`     // "<flavor>/<backup file name>"
-	Size     int64     `json:"size"`    // bytes of the .tar.gz
-	SHA256   string    `json:"sha256"`  // hex, lower case
-	Machine  string    `json:"machine"` // who uploaded it (informational)
+	Key     string `json:"key"`     // "<flavor>/<backup file name>"
+	Size    int64  `json:"size"`    // bytes of the .tar.gz
+	SHA256  string `json:"sha256"`  // hex, lower case
+	Machine string `json:"machine"` // who uploaded it (informational)
+	// Device is the uploading install's archivum device ID (config
+	// Device.ID); empty for backups uploaded before 0.6.
+	Device   string    `json:"device,omitempty"`
 	Uploaded time.Time `json:"uploaded"`
 }
+
+// Origin says which install uploads a backup: its device ID, its name
+// (shown as "from") and the user's comment about it. Name and Comment are
+// informational; ID groups backups by PC across re-logins.
+type Origin struct {
+	Device  string
+	Machine string
+	Comment string
+}
+
+var reDevice = regexp.MustCompile(`^[0-9a-f]{32}$`)
+
+// ValidDevice reports whether s is a device ID as made by config.
+func ValidDevice(s string) bool { return reDevice.MatchString(s) }
 
 // Record is the JSON checksum record stored next to every backup.
 type Record struct {
@@ -51,8 +68,8 @@ type Record struct {
 type Backend interface {
 	// List returns the complete backups of one flavor, oldest first.
 	List(ctx context.Context, flavor string) ([]Object, error)
-	// Put uploads the file at srcPath under key. machine is informational.
-	Put(ctx context.Context, key, srcPath, machine string) (Object, error)
+	// Put uploads the file at srcPath under key, stamped with from.
+	Put(ctx context.Context, key, srcPath string, from Origin) (Object, error)
 	// Get downloads key to dstPath. dstPath only appears once the size and
 	// checksum match the record; on any error nothing is left behind.
 	Get(ctx context.Context, key, dstPath string) (Object, error)
@@ -107,6 +124,10 @@ func (r Record) Check(key string) error {
 		return fmt.Errorf("remote: %s: bad size %d", key, r.Size)
 	case !reHex.MatchString(r.SHA256):
 		return fmt.Errorf("remote: %s: bad checksum", key)
+	case r.Device != "" && !ValidDevice(r.Device):
+		return fmt.Errorf("remote: %s: bad device id", key)
+	case len(r.Machine) > 256:
+		return fmt.Errorf("remote: %s: machine name too long", key)
 	}
 	return nil
 }

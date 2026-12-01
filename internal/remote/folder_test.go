@@ -61,14 +61,14 @@ func TestFolderRoundTrip(t *testing.T) {
 	f, root := newFolder(t)
 	src := writeSrc(t, "archive bytes")
 
-	obj, err := f.Put(ctx, testKey, src, "desktop")
+	obj, err := f.Put(ctx, testKey, src, Origin{Machine: "desktop"})
 	if err != nil {
 		t.Fatal(err)
 	}
 	if obj.Size != 13 || len(obj.SHA256) != 64 || obj.Machine != "desktop" {
 		t.Fatalf("Put = %+v", obj)
 	}
-	if _, err := f.Put(ctx, testKey, src, "desktop"); err == nil {
+	if _, err := f.Put(ctx, testKey, src, Origin{Machine: "desktop"}); err == nil {
 		t.Fatal("second Put of the same key succeeded")
 	}
 	list, err := f.List(ctx, "forever")
@@ -121,7 +121,7 @@ func TestFolderListMissingFlavor(t *testing.T) {
 func TestFolderHalfSynced(t *testing.T) {
 	ctx := context.Background()
 	f, root := newFolder(t)
-	if _, err := f.Put(ctx, testKey, writeSrc(t, "complete archive"), "desktop"); err != nil {
+	if _, err := f.Put(ctx, testKey, writeSrc(t, "complete archive"), Origin{Machine: "desktop"}); err != nil {
 		t.Fatal(err)
 	}
 	data := filepath.Join(root, filepath.FromSlash(testKey))
@@ -232,10 +232,10 @@ func TestFolderBadRecords(t *testing.T) {
 func TestFolderPutRefusesBadInput(t *testing.T) {
 	ctx := context.Background()
 	f, root := newFolder(t)
-	if _, err := f.Put(ctx, "forever/../../x.tar.gz", writeSrc(t, "x"), "m"); err == nil {
+	if _, err := f.Put(ctx, "forever/../../x.tar.gz", writeSrc(t, "x"), Origin{Machine: "m"}); err == nil {
 		t.Fatal("Put accepted a traversal key")
 	}
-	if _, err := f.Put(ctx, testKey, writeSrc(t, ""), "m"); err == nil {
+	if _, err := f.Put(ctx, testKey, writeSrc(t, ""), Origin{Machine: "m"}); err == nil {
 		t.Fatal("Put accepted an empty file")
 	}
 	ents, _ := os.ReadDir(filepath.Join(root, "forever"))
@@ -244,7 +244,7 @@ func TestFolderPutRefusesBadInput(t *testing.T) {
 	}
 	cctx, cancel := context.WithCancel(ctx)
 	cancel()
-	if _, err := f.Put(cctx, testKey, writeSrc(t, "x"), "m"); !errors.Is(err, context.Canceled) {
+	if _, err := f.Put(cctx, testKey, writeSrc(t, "x"), Origin{Machine: "m"}); !errors.Is(err, context.Canceled) {
 		t.Fatalf("Put with canceled context = %v", err)
 	}
 }

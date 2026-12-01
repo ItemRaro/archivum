@@ -215,7 +215,27 @@ password means nobody can decrypt your cloud backups. In the Wails window
 the same is under **Settings > Cloudsync**, with a password field. The server address
 must be `https://` (plain `http://` only for `localhost`). This PC keeps
 the session token and the decrypted data key in `cloudsync.json` next to
-`archivum.json`, readable only by you; the password is never stored.
+`config.json`, readable only by you; the password is never stored.
+
+### `archivum device [show | set [--name N] [--comment C] | forget <id>]`
+
+This PC's identity for sync. archivum makes a random **device id** once
+(stored in `config.json`) and every backup it uploads carries it, so
+backups can be told apart by PC even after you sign out and in again
+(the server's sign-in sessions change on every login; the device id
+doesn't). The name defaults to the host name; the comment is free text
+(e.g. "living room PC").
+
+- `archivum device`: this PC's name, id and comment; with a Cloudsync remote
+  also the account's PCs (last seen, number of backups, comment).
+- `archivum device set --name "Gaming PC" --comment "living room"`: changes
+  them (with Cloudsync, the account's list too).
+- `archivum device forget <id>`: removes another PC from the account's list;
+  its backups stay.
+
+With Cloudsync the device list lives inside the encrypted backup list, so
+the server never sees names, comments or ids. `archivum cloud devices` is
+something else: the server's sign-in sessions.
 
 ## Information
 

@@ -74,6 +74,10 @@ Usage:
   archivum cloud   signup|login <username> [--server URL] [--device NAME]
                    [--email E] [--invite CODE]   password: one line on stdin
   archivum cloud   logout | devices [--remove ID]
+  archivum device  [show | set [--name N] [--comment C] | forget <id>]
+                                      this PC's sync identity (random id made
+                                      once; backups carry it) and, with
+                                      Cloudsync, the account's PCs
   archivum version
 
 <ref> is: latest (newest manual backup), undo (state before the last
@@ -169,6 +173,8 @@ func (a *app) dispatch(args []string) error {
 		return a.launcher(rest)
 	case "cloud":
 		return a.cloud(rest)
+	case "device":
+		return a.device(rest)
 	}
 	return fmt.Errorf("unknown command %q (see: archivum help)", cmd)
 }

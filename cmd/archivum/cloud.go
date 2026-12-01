@@ -25,7 +25,12 @@ func sessionPath() (string, error) {
 	return filepath.Join(filepath.Dir(p), "cloudsync.json"), nil
 }
 
-func defaultDevice() string {
+// defaultDevice names this PC's sign-in session: the device name when
+// one was set (archivum device set --name), else the host name.
+func (a *app) defaultDevice() string {
+	if a.cfg.Device != nil && a.cfg.Device.Name != "" {
+		return a.cfg.Device.Name
+	}
 	if h, err := os.Hostname(); err == nil && h != "" {
 		return h
 	}
@@ -115,7 +120,7 @@ func (a *app) cloudSignIn(ctx context.Context, path string, signup bool, args []
 	}
 	fs := flag.NewFlagSet("cloud "+name, flag.ContinueOnError)
 	server := fs.String("server", cloudsync.DefaultServer, "server address")
-	device := fs.String("device", defaultDevice(), "name of this PC on the server")
+	device := fs.String("device", a.defaultDevice(), "name of this PC on the server")
 	email := fs.String("email", "", "e-mail (signup, optional)")
 	invite := fs.String("invite", "", "invite code (signup, when the server asks)")
 	pos, err := parse(fs, args)

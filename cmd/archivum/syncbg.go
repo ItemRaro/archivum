@@ -42,6 +42,10 @@ func (a *app) syncBackground(ctx context.Context, b remote.Backend, s *backup.Se
 	if err != nil {
 		return err
 	}
+	from, err := a.origin()
+	if err != nil {
+		return err
+	}
 	local := make(map[string]backup.Entry, len(entries))
 	var pushed, downloaded, conflicts int
 	var errs []error
@@ -56,7 +60,7 @@ func (a *app) syncBackground(ctx context.Context, b remote.Backend, s *backup.Se
 		if _, ok := onRemote[key]; ok {
 			continue
 		}
-		o, err := b.Put(ctx, key, e.Path, machineName())
+		o, err := b.Put(ctx, key, e.Path, from)
 		if err != nil {
 			errs = append(errs, err)
 			continue

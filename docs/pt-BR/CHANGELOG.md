@@ -10,6 +10,13 @@ e o projeto usa [Versionamento Semântico](https://semver.org/lang/pt-BR/spec/v2
 ## [Unreleased]
 
 ### Adicionado
+- Id de dispositivo: o archivum cria uma única vez um id aleatório para
+  esta instalação (guardado no `config.json`) e marca com ele todo backup
+  enviado, junto com o nome do dispositivo e um comentário opcional, para
+  agrupar os backups por PC mesmo depois de um novo login. Com Cloudsync a
+  lista de dispositivos da conta fica dentro da lista de backups
+  criptografada. Novo `archivum device [set --name/--comment | forget
+  <id>]`; a sessão de login usa o nome do dispositivo por padrão.
 - Fila de instalação de addons: `archivum addons install <zip> --queue`
   (com o jogo aberto) confere o zip e guarda uma cópia na pasta de dados do
   archivum, nunca em AddOns/WTF; `archivum addons queue [--remove <id>]
