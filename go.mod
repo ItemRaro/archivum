@@ -2,7 +2,11 @@ module shiva.ddns.net/aerona-bot/archivum
 
 go 1.26.0
 
-require fyne.io/fyne/v2 v2.8.3
+require (
+	fyne.io/fyne/v2 v2.8.3
+	github.com/wailsapp/wails/v2 v2.17.1
+	golang.org/x/crypto v0.57.0
+)
 
 require (
 	fyne.io/systray v1.12.3-0.20260810170012-af4e8e793ec4 // indirect
@@ -56,9 +60,7 @@ require (
 	github.com/valyala/bytebufferpool v1.0.0 // indirect
 	github.com/valyala/fasttemplate v1.2.2 // indirect
 	github.com/wailsapp/go-webview2 v1.0.22 // indirect
-	github.com/wailsapp/wails/v2 v2.17.1 // indirect
 	github.com/yuin/goldmark v1.8.2 // indirect
-	golang.org/x/crypto v0.57.0 // indirect
 	golang.org/x/image v0.41.0 // indirect
 	golang.org/x/net v0.60.0 // indirect
 	golang.org/x/sys v0.48.0 // indirect
