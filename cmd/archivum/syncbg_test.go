@@ -117,3 +117,24 @@ func TestSyncBackground(t *testing.T) {
 		t.Fatal("--background --yes accepted")
 	}
 }
+
+func TestConfigSyncKeys(t *testing.T) {
+	t.Setenv("ARCHIVUM_CONFIG", filepath.Join(t.TempDir(), "config.json"))
+	if out := cli(t, "config"); !strings.Contains(out, "sync-interval: default (30 minutes)") || !strings.Contains(out, "sync-pause:  off") {
+		t.Fatal(out)
+	}
+	cli(t, "config", "sync-interval", "15")
+	cli(t, "config", "sync-pause", "on")
+	if out := cli(t, "config"); !strings.Contains(out, "sync-interval: 15 minutes") || !strings.Contains(out, "sync-pause:  on") {
+		t.Fatal(out)
+	}
+	for _, bad := range [][]string{{"sync-interval", "1"}, {"sync-interval", "x"}, {"sync-pause", "maybe"}} {
+		if _, err := runErr(append([]string{"config"}, bad...)...); err == nil {
+			t.Fatalf("accepted %v", bad)
+		}
+	}
+	cli(t, "config", "sync-interval", "default")
+	if out := cli(t, "config"); !strings.Contains(out, "default (30 minutes)") {
+		t.Fatal(out)
+	}
+}

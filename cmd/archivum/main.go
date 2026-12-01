@@ -15,6 +15,7 @@ import (
 	"unicode/utf8"
 
 	"shiva.ddns.net/aerona-bot/archivum/internal/addons"
+	"shiva.ddns.net/aerona-bot/archivum/internal/autosync"
 	"shiva.ddns.net/aerona-bot/archivum/internal/backup"
 	"shiva.ddns.net/aerona-bot/archivum/internal/cloudsync"
 	"shiva.ddns.net/aerona-bot/archivum/internal/config"
@@ -780,14 +781,31 @@ func (a *app) compareAddons(s *backup.Service, ref string, installed []addons.Ad
 
 func (a *app) config(args []string) error {
 	if len(args) == 0 {
-		a.printf("config file: %s\nbackup-dir:  %s\nkeep:        %d manual backups per game\nkeep-auto:   %d automatic backups per game\nlanguage:    %s\n",
-			a.cfg.Path(), a.cfg.BackupDir, a.cfg.KeepManual, a.cfg.KeepAuto, dashAuto(a.cfg.Language))
+		a.printf("config file: %s\nbackup-dir:  %s\nkeep:        %d manual backups per game\nkeep-auto:   %d automatic backups per game\nlanguage:    %s\nsync-interval: %s\nsync-pause:  %s\n",
+			a.cfg.Path(), a.cfg.BackupDir, a.cfg.KeepManual, a.cfg.KeepAuto, dashAuto(a.cfg.Language),
+			syncIntervalText(a.cfg.SyncInterval), onOff(a.cfg.SyncPaused))
 		return nil
 	}
 	if len(args) != 2 {
-		return errors.New("usage: archivum config [backup-dir <path> | keep <N> | keep-auto <N> | language en|pt-BR|auto]")
+		return errors.New("usage: archivum config [backup-dir <path> | keep <N> | keep-auto <N> | language en|pt-BR|auto |\n" +
+			"                       sync-interval <minutes>|default | sync-pause on|off]")
 	}
 	switch args[0] {
+	case "sync-interval":
+		n := 0
+		if args[1] != "default" {
+			v, err := strconv.Atoi(args[1])
+			if err != nil || v < int(autosync.MinInterval/time.Minute) || v > 24*60 {
+				return fmt.Errorf("sync-interval must be %d to 1440 minutes, or default", int(autosync.MinInterval/time.Minute))
+			}
+			n = v
+		}
+		a.cfg.SyncInterval = n
+	case "sync-pause":
+		if args[1] != "on" && args[1] != "off" {
+			return errors.New("sync-pause must be on or off")
+		}
+		a.cfg.SyncPaused = args[1] == "on"
 	case "language":
 		l, ok := i18n.Parse(args[1])
 		if !ok {

@@ -21,6 +21,7 @@ import (
 	"strings"
 	"sync"
 
+	"shiva.ddns.net/aerona-bot/archivum/internal/autosync"
 	"shiva.ddns.net/aerona-bot/archivum/internal/backup"
 	"shiva.ddns.net/aerona-bot/archivum/internal/config"
 	"shiva.ddns.net/aerona-bot/archivum/internal/gameinstall"
@@ -59,10 +60,21 @@ type App struct {
 	mu    sync.Mutex
 	lang  string
 	icons map[string]iconCache // exe path -> icon
+	sched *autosync.Scheduler  // the tray timer; nil in tests
 }
 
 // New creates the bound object.
 func New(b Backend) *App {
+	// The timer runs CLI commands from its own goroutine: one command at a
+	// time, so a background sync never overlaps a click's backup/restore.
+	if run := b.Run; run != nil {
+		var mu sync.Mutex
+		b.Run = func(args ...string) (string, error) {
+			mu.Lock()
+			defer mu.Unlock()
+			return run(args...)
+		}
+	}
 	a := &App{b: b, lang: i18n.FromLocale(b.Locale), icons: map[string]iconCache{}}
 	if cfg, err := b.LoadConfig(); err == nil && cfg.Language != "" {
 		a.lang = cfg.Language
@@ -87,6 +99,9 @@ type Host interface {
 	// LangChanged lets the toolkit relabel what lives outside the page
 	// (the tray menu).
 	LangChanged()
+	// Notify shows a desktop notification (the result of the automatic
+	// work while the window is hidden).
+	Notify(title, body string) error
 }
 
 func (a *App) t(key string, args ...any) string {

@@ -281,6 +281,8 @@ With no arguments, shows the config file path and the current settings.
 | `archivum config keep <N>` | Manual backups kept per game |
 | `archivum config keep-auto <N>` | Automatic backups kept per game |
 | `archivum config language <en\|pt-BR\|auto>` | Language of the window (`auto` = system language) |
+| `archivum config sync-interval <minutes\|default>` | How often the tray app syncs (5 to 1440 minutes; default 30) |
+| `archivum config sync-pause <on\|off>` | Pause the tray app's automatic syncs (the game-exit backup still happens) |
 
 ### `archivum` / `archivum gui`
 

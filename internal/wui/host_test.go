@@ -13,12 +13,17 @@ type fakeHost struct {
 	auto     bool
 	setErr   error
 	relabels int
+	notes    []string
 }
 
 func (h *fakeHost) OpenURL(string) error                    { return nil }
 func (h *fakeHost) OpenFile(string, string) (string, error) { return "", nil }
 func (h *fakeHost) OpenDir(string) (string, error)          { return "", nil }
 func (h *fakeHost) LangChanged()                            { h.relabels++ }
+func (h *fakeHost) Notify(title, body string) error {
+	h.notes = append(h.notes, title+": "+body)
+	return nil
+}
 func (h *fakeHost) Autostart() (bool, string, error) {
 	if h.auto {
 		return true, "/home/u/.config/autostart/archivum.desktop", nil

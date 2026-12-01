@@ -67,10 +67,18 @@ e o projeto usa [Versionamento Semântico](https://semver.org/lang/pt-BR/spec/v2
   com o mesmo nome e outro conteúdo é um conflito informado e o arquivo
   local vence. `archivum backup --exit` faz o backup de saída do jogo
   (`_auto-exit`, limpo junto com os automáticos, sincronizado como os
-  manuais; recusado com o jogo aberto). Timer interno `autosync` (ainda
-  não ligado à janela): nada automático com o jogo aberto, saída do jogo
+  manuais; recusado com o jogo aberto). Timer interno `autosync`: nada automático com o jogo aberto, saída do jogo
   -> espera -> backup de saída -> sincronização, sincronização periódica
   pausável, verificação manual imediata.
+- Janela Wails: o timer roda no app da bandeja. O menu da bandeja ganha
+  "Procurar atualizações" (sincronização em segundo plano na hora, mesmo
+  pausada ou com o jogo aberto) e o item marcável "Pausar sincronização".
+  Quando o jogo fecha: backup de saída de cada jogo cadastrado, depois a
+  sincronização em segundo plano (se houver remoto); nada automático com
+  o jogo aberto. Notificação na área de trabalho só para novidades
+  (backups de outros PCs baixados, conflitos, erros) pelo serviço de
+  notificações do Wails. `archivum config sync-interval` / `sync-pause`.
+  Os comandos da janela e do timer rodam um de cada vez.
 
 ## [0.5.2] - 2026-11-30
 

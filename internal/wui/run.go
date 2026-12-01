@@ -3,8 +3,14 @@
 package wui
 
 import (
+	"context"
+	"errors"
+	"strconv"
+	"time"
+
 	"github.com/wailsapp/wails/v3/pkg/application"
 	"github.com/wailsapp/wails/v3/pkg/events"
+	"github.com/wailsapp/wails/v3/pkg/services/notifications"
 )
 
 // Run opens the window and blocks until the application quits. Only built
@@ -31,6 +37,9 @@ func Run(b Backend) error {
 		b.Hidden = false // nothing would bring a hidden window back
 	}
 	var win *application.WebviewWindow
+	// Desktop notifications (D-Bus org.freedesktop.Notifications on Linux,
+	// toasts on Windows) for what the timer did while the window is hidden.
+	notes := notifications.New()
 	show := func() {
 		if win != nil {
 			win.Show()
@@ -41,7 +50,7 @@ func Run(b Backend) error {
 		Name:         "archivum",
 		Description:  "World of Warcraft addon and settings manager",
 		Icon:         TrayIcon(256),
-		Services:     []application.Service{application.NewService(a)},
+		Services:     []application.Service{application.NewService(a), application.NewService(notes)},
 		Assets:       application.AssetOptions{Handler: application.BundledAssetFileServer(Assets())},
 		ErrorHandler: func(err error) { warn(err.Error()) },
 	}
@@ -52,8 +61,13 @@ func Run(b Backend) error {
 		}
 	}
 	app := application.New(opts)
-	host := &v3Host{app: app, relabel: func() {}}
+	host := &v3Host{app: app, relabel: func() {}, notes: notes, bus: tray}
 	a.host = host
+	// The timer (package autosync) runs as long as the app does.
+	a.sched = a.newScheduler()
+	ctx, stop := context.WithCancel(context.Background())
+	app.OnShutdown(stop)
+	go a.sched.Run(ctx)
 	win = app.Window.NewWithOptions(application.WebviewWindowOptions{
 		Name:             "main",
 		Title:            "archivum " + b.Version,
@@ -80,13 +94,20 @@ func Run(b Backend) error {
 	st.SetTooltip("archivum")
 	menu := app.NewMenu()
 	showItem := menu.Add(a.t("tray_show")).OnClick(func(*application.Context) { show() })
+	checkItem := menu.Add(a.t("tray_check")).OnClick(func(*application.Context) { a.CheckNow() })
+	pauseItem := menu.AddCheckbox(a.t("tray_pause"), a.AutoSync().Paused)
+	pauseItem.OnClick(func(*application.Context) { a.SetSyncPaused(pauseItem.Checked()) })
 	menu.AddSeparator()
 	quitItem := menu.Add(a.t("tray_quit")).OnClick(func(*application.Context) { app.Quit() })
 	st.SetMenu(menu)
 	st.OnClick(show)
-	// The tray menu follows the language switch (SetLang -> LangChanged).
+	// The tray menu follows the language switch (SetLang -> LangChanged)
+	// and the pause state set from Settings (SetSyncPaused -> LangChanged).
 	host.relabel = func() {
 		showItem.SetLabel(a.t("tray_show"))
+		checkItem.SetLabel(a.t("tray_check"))
+		pauseItem.SetLabel(a.t("tray_pause"))
+		pauseItem.SetChecked(a.AutoSync().Paused)
 		quitItem.SetLabel(a.t("tray_quit"))
 		menu.Update()
 	}
@@ -100,9 +121,19 @@ const autostartID = "archivum"
 type v3Host struct {
 	app     *application.App
 	relabel func()
+	notes   *notifications.NotificationService
+	bus     bool // Linux notifications need the session bus
 }
 
 func (h *v3Host) LangChanged() { h.relabel() }
+
+func (h *v3Host) Notify(title, body string) error {
+	if !h.bus {
+		return errors.New("no session bus")
+	}
+	return h.notes.SendNotification(notifications.NotificationOptions{
+		ID: "archivum-" + strconv.FormatInt(time.Now().UnixNano(), 36), Title: title, Body: body})
+}
 
 func (h *v3Host) Autostart() (bool, string, error) {
 	st, err := h.app.Autostart.Status()

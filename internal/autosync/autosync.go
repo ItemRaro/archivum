@@ -159,12 +159,20 @@ func (s *Scheduler) isPaused() bool {
 	return s.paused
 }
 
+// exitDue is when a seen game exit is due (zero = none pending).
+func (s *Scheduler) exitDue() time.Time {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.exitAt
+}
+
 // Run polls until ctx ends. The first poll is right away; an Interval
 // sync is due on it unless the game runs or sync is paused.
 func (s *Scheduler) Run(ctx context.Context) {
 	s.init()
 	t := time.NewTicker(or(s.Poll, DefaultPoll))
 	defer t.Stop()
+	var settled <-chan time.Time // fires when a seen game exit has settled
 	step := func() {
 		switch s.Step(time.Now(), s.Running()) {
 		case DoExit:
@@ -177,6 +185,11 @@ func (s *Scheduler) Run(ctx context.Context) {
 			s.Sync(ctx)
 			s.synced(time.Now())
 		}
+		// Don't wait a whole poll after the settle time.
+		settled = nil
+		if at := s.exitDue(); !at.IsZero() {
+			settled = time.After(time.Until(at))
+		}
 	}
 	step()
 	for {
@@ -184,6 +197,8 @@ func (s *Scheduler) Run(ctx context.Context) {
 		case <-ctx.Done():
 			return
 		case <-t.C:
+			step()
+		case <-settled:
 			step()
 		case <-s.manual:
 			s.Sync(ctx)

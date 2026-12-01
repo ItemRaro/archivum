@@ -5,10 +5,13 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"errors"
+	"fmt"
 	"io"
 	"os"
 	"path/filepath"
+	"time"
 
+	"shiva.ddns.net/aerona-bot/archivum/internal/autosync"
 	"shiva.ddns.net/aerona-bot/archivum/internal/backup"
 	"shiva.ddns.net/aerona-bot/archivum/internal/remote"
 	"shiva.ddns.net/aerona-bot/archivum/internal/wtf"
@@ -104,6 +107,21 @@ func (a *app) syncBackground(ctx context.Context, b remote.Backend, s *backup.Se
 	}
 	a.printf("Background sync: pushed %d, downloaded %d, conflicts %d.\n", pushed, downloaded, conflicts)
 	return errors.Join(errs...)
+}
+
+// syncIntervalText shows the configured tray sync interval.
+func syncIntervalText(minutes int) string {
+	if minutes <= 0 {
+		return fmt.Sprintf("default (%d minutes)", int(autosync.DefaultInterval/time.Minute))
+	}
+	return fmt.Sprintf("%d minutes", minutes)
+}
+
+func onOff(b bool) string {
+	if b {
+		return "on"
+	}
+	return "off"
 }
 
 // sameFile reports whether the local file has o's size and SHA-256.

@@ -27,6 +27,10 @@ type Config struct {
 	Remote     *Remote               `json:"remote,omitempty"`
 	// Language of the desktop window: "en" or "pt-BR"; empty = system locale.
 	Language string `json:"language,omitempty"`
+	// SyncInterval is the tray app's automatic sync interval in minutes
+	// (0 = default, see autosync); SyncPaused stops the automatic syncs.
+	SyncInterval int  `json:"sync_interval_min,omitempty"`
+	SyncPaused   bool `json:"sync_paused,omitempty"`
 
 	path string
 }

@@ -66,9 +66,18 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   other content is a reported conflict and the local file wins.
   `archivum backup --exit` takes a game-exit backup (`_auto-exit`, pruned
   with the automatic ones, synced like manual ones; refused while the game
-  runs). Internal `autosync` timer (not wired to the window yet): nothing
+  runs). Internal `autosync` timer: nothing
   automatic while the game runs, game exit -> wait -> exit backup -> sync,
   interval sync pausable, manual check-now.
+- Wails window: the timer runs in the tray app. Tray menu gains "Check for
+  updates" (background sync now, also while paused or while the game
+  runs) and a "Pause sync" check item. When the game closes: game-exit
+  backup of every registered game, then background sync (if a remote is
+  set); nothing automatic while the game runs. Desktop notification only
+  for news (backups from other PCs downloaded, conflicts, errors) through
+  Wails' notification service. `archivum config sync-interval` /
+  `sync-pause`. CLI commands from the window and the timer run one at a
+  time.
 
 ## [0.5.2] - 2026-11-30
 
