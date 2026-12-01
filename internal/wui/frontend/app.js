@@ -1,0 +1,399 @@
+// archivum window: plain JS, no framework, no npm. The Go side is bound by
+// Wails as window.go.wui.App; every user-visible text comes from the Go
+// i18n catalog (the t function), and user data only ever goes into textContent.
+"use strict";
+
+const S = {
+  lang: "en", texts: {}, version: "",
+  tab: "games",
+  side: { games: "home", addons: "diff", settings: "backups" },
+  open: new Set(),       // expanded game cards
+  addonsGame: "",        // game picked on the Addons tab
+  addonsBackup: "",      // backup the differences compare with ("" = newest)
+  addonOpen: new Set(),  // expanded addon cards
+  detection: null,
+};
+
+const api = () => window.go.wui.App;
+
+// ---- helpers -------------------------------------------------------------
+
+function t(key, ...args) {
+  let s = (S.texts[S.lang] || {})[key];
+  if (s === undefined) return key;
+  let i = 0;
+  return s.replace(/%[-+# 0-9.]*([sdqv%])/g, (m, verb) => {
+    if (verb === "%") return "%";
+    const v = args[i++];
+    return verb === "q" ? JSON.stringify(String(v)) : String(v);
+  });
+}
+
+// el("div.card", {onclick: f, title: "x"}, child, "text", ...)
+function el(spec, attrs, ...kids) {
+  const [tag, ...cls] = spec.split(".");
+  const n = document.createElement(tag || "div");
+  if (cls.length) n.className = cls.join(" ");
+  for (const [k, v] of Object.entries(attrs || {})) {
+    if (v === undefined || v === null || v === false) continue;
+    if (k.startsWith("on")) n.addEventListener(k.slice(2), v);
+    else if (k === "text") n.textContent = v;
+    else n.setAttribute(k, v === true ? "" : v);
+  }
+  for (const k of kids.flat()) {
+    if (k === null || k === undefined || k === false) continue;
+    n.append(k instanceof Node ? k : document.createTextNode(String(k)));
+  }
+  return n;
+}
+
+function btn(label, onclick, kind = "") {
+  return el("button.btn" + (kind ? "." + kind : ""), { type: "button", onclick }, label);
+}
+
+function output(r) {
+  const out = document.getElementById("out");
+  const head = document.getElementById("out-title");
+  let text = (r && r.out) || "";
+  if (r && r.err) text = (text ? text + "\n" : "") + t("error_prefix") + r.err;
+  out.textContent = text || t("output_empty");
+  out.classList.toggle("error", !!(r && r.err));
+  head.textContent = r && r.err ? t("output_error") : t("output");
+}
+
+// call runs a bound method behind the busy overlay; errors land in output.
+async function call(method, ...args) {
+  const busy = document.getElementById("busy");
+  const timer = setTimeout(() => { busy.hidden = false; }, 150);
+  try {
+    return await api()[method](...args);
+  } catch (e) {
+    output({ err: String(e) });
+    throw e;
+  } finally {
+    clearTimeout(timer);
+    busy.hidden = true;
+  }
+}
+
+// ask shows the modal dialog; resolves true on OK.
+function ask(title, body, okLabel, danger = false) {
+  const dlg = document.getElementById("dlg");
+  document.getElementById("dlg-title").textContent = title;
+  const b = document.getElementById("dlg-body");
+  b.replaceChildren(...[].concat(body));
+  const ok = document.getElementById("dlg-ok");
+  ok.textContent = okLabel;
+  ok.className = "btn " + (danger ? "danger" : "primary");
+  document.getElementById("dlg-cancel").textContent = t("cancel");
+  return new Promise((resolve) => {
+    dlg.addEventListener("close", () => resolve(dlg.returnValue === "ok"), { once: true });
+    dlg.returnValue = "";
+    dlg.showModal();
+  });
+}
+
+// ---- shell -----------------------------------------------------------------
+
+const SIDES = {
+  games: [["home", () => t("side_my_games")], ["add", () => t("side_add_game")]],
+  addons: [["diff", () => t("side_diff")], ["manage", () => t("side_manage")], ["install", () => t("side_install")]],
+  settings: [["backups", () => t("backups")], ["language", () => t("side_language")], ["cloudsync", () => t("side_cloudsync")]],
+};
+
+function applyTexts() {
+  document.documentElement.lang = S.lang;
+  for (const n of document.querySelectorAll("[data-t]")) n.textContent = t(n.dataset.t);
+  const other = S.lang === "pt-BR" ? "en" : "pt-BR";
+  const flag = document.getElementById("flag");
+  flag.firstElementChild.src = other === "pt-BR" ? "img/flag-br.svg" : "img/flag-us.svg";
+  flag.title = t("lang_switch");
+  flag.setAttribute("aria-label", t("lang_switch"));
+}
+
+async function render() {
+  applyTexts();
+  for (const b of document.querySelectorAll(".tab")) b.classList.toggle("active", b.dataset.tab === S.tab);
+  const side = document.getElementById("side");
+  side.replaceChildren(...SIDES[S.tab].map(([id, label]) =>
+    el("button.side-tab" + (S.side[S.tab] === id ? ".active" : ""), {
+      type: "button", "data-side": id,
+      onclick: () => { S.side[S.tab] = id; render(); },
+    }, el("span", {}, label()), el("span.count", { id: "count-" + id }))));
+  const content = document.getElementById("content");
+  const page = PAGES[S.tab + "/" + S.side[S.tab]];
+  content.replaceChildren(el("p.muted", {}, t("loading")));
+  try {
+    content.replaceChildren(...[].concat(await page()));
+  } catch (e) {
+    content.replaceChildren(el("p.error", {}, t("error_prefix") + String(e)));
+  }
+}
+
+// ---- Games -----------------------------------------------------------------
+
+function logo() {
+  return el("img.logo", { src: "img/game.svg", alt: "" });
+}
+
+async function gamesHome() {
+  const games = await call("Games");
+  const title = el("h1.center", {}, t("detected_games"));
+  if (!games || games.length === 0) {
+    return [title, el("div.empty", {}, el("p", {}, t("no_games")), el("p.muted", {}, t("no_games_add")),
+      btn(t("side_add_game"), () => { S.side.games = "add"; render(); }, "primary"))];
+  }
+  return [title, el("div.cards", {}, games.map(gameCard))];
+}
+
+function gameCard(g) {
+  const state = g.running ? el("span.pill.warn", {}, t("game_running", g.pid))
+    : el("span.pill.ok", {}, t("game_not_running"));
+  const body = el("div.card-body", {});
+  const card = el("details.card", { open: S.open.has(g.name) },
+    el("summary", {},
+      logo(),
+      el("div.card-main", {},
+        el("div.card-title", {}, g.name),
+        el("div.muted", {}, t("game_sub", g.flavor, g.version || "-")),
+        el("div.meta", {}, el("span", {}, t("card_backups", g.backups)),
+          el("span", {}, t("card_last", g.lastBackup || t("never"))), state)),
+      el("span.btn.primary.summary-btn", {}, S.open.has(g.name) ? t("hide") : t("details"))),
+    body);
+  card.addEventListener("toggle", () => {
+    if (card.open) { S.open.add(g.name); fillGame(body, g); } else { S.open.delete(g.name); }
+    card.querySelector(".summary-btn").textContent = card.open ? t("hide") : t("details");
+  });
+  if (card.open) fillGame(body, g);
+  return card;
+}
+
+async function fillGame(body, g) {
+  const note = el("input.grow", { type: "text", placeholder: t("note_placeholder") });
+  const actions = el("div.row", {},
+    note,
+    btn(t("backup_now"), async () => {
+      const r = await call("BackupNow", g.name, note.value);
+      output(r);
+      if (!r.err) render();
+    }, "primary"),
+    el("button.btn", { type: "button", disabled: true, title: t("soon") }, t("launch_bnet") + " (" + t("soon") + ")"));
+  const list = el("div.list", {}, el("p.muted", {}, t("loading")));
+  body.replaceChildren(el("div.muted.mono", {}, g.exe), actions, el("h3", {}, t("backups")), list);
+  const items = await call("Backups", g.name);
+  if (!items || items.length === 0) { list.replaceChildren(el("p.muted", {}, t("no_backups"))); return; }
+  list.replaceChildren(...items.map((b, i) => el("div.item", {},
+    el("div.item-main", {},
+      el("div", {}, el("b", {}, (i + 1) + ". " + b.time), " ",
+        el("span.pill", {}, b.kind ? t("kind_auto", b.kind) : t("kind_manual")), " ",
+        el("span.muted", {}, (b.build || "-") + "  " + b.size)),
+      b.note ? el("div.note", {}, b.note) : null),
+    btn(t("restore"), () => restoreFlow(g, b.file, false)),
+    btn(t("delete"), () => deleteFlow(g, b.file), "danger"))));
+}
+
+async function restoreFlow(g, file, keepConf) {
+  const plan = await call("Restore", g.name, file, keepConf, true);
+  if (plan.err) { output(plan); return; }
+  const check = el("input", { type: "checkbox", id: "keepconf", checked: keepConf });
+  check.addEventListener("change", () => {
+    document.getElementById("dlg").close("cancel");
+    restoreFlow(g, file, check.checked);
+  });
+  const body = [el("p", {}, t("restore_ask", file)), el("pre.plan", {}, plan.out)];
+  if (!g.runCheck) body.push(el("p.warn-text", {}, t("cant_check_running")));
+  body.push(el("label.check", {}, check, t("keep_conf")));
+  if (!(await ask(t("restore_preview"), body, t("restore_confirm")))) return;
+  const r = await call("Restore", g.name, file, keepConf, false);
+  output(r);
+  render();
+}
+
+async function deleteFlow(g, file) {
+  if (!(await ask(t("delete_title"), [el("p", {}, t("delete_ask", file))], t("delete"), true))) return;
+  output(await call("Delete", g.name, file));
+  render();
+}
+
+async function gamesAdd() {
+  const path = el("input.grow", { type: "text", placeholder: t("path_placeholder") });
+  const row = el("div.row", {}, path,
+    btn(t("browse"), async () => { const p = await call("BrowseExe"); if (p) path.value = p; }),
+    btn(t("detect"), async () => { S.detection = await call("Detect", path.value); render(); }),
+    btn(t("add"), async () => { const r = await call("Add", path.value); output(r); if (!r.err) render(); }, "primary"));
+  const out = [el("h1", {}, t("add_game")), el("p.muted", {}, t("add_game_hint")), row];
+  const d = S.detection;
+  if (d) {
+    out.push(el("pre.muted", {}, t("searched_in", d.searched.join("\n"))));
+    if (d.found.length === 0) out.push(el("p", {}, t("nothing_found")));
+    for (const c of d.found) {
+      let right;
+      if (c.err) right = el("span.error", {}, c.err);
+      else if (c.registered) right = el("span.pill.ok", {}, t("registered_as", c.registered));
+      else right = btn(t("add"), async () => { const r = await call("Add", c.exe); output(r); if (!r.err) { S.detection = null; render(); } }, "primary");
+      out.push(el("div.item", {}, el("div.item-main", {}, el("div.mono", {}, c.exe),
+        el("div.muted", {}, c.flavor ? t("game_sub", c.flavor, c.version || "-") : "")), right));
+    }
+  }
+  const games = await call("Games");
+  out.push(el("h2", {}, t("registered_games")));
+  if (!games || games.length === 0) out.push(el("p.muted", {}, t("no_games")));
+  for (const g of games || []) {
+    out.push(el("div.item", {}, logo(), el("div.item-main", {}, el("b", {}, g.name),
+      el("div.muted.mono", {}, g.exe)),
+    btn(t("forget"), async () => {
+      if (await ask(t("forget"), [el("p", {}, t("forget_ask", g.name))], t("forget"), true)) {
+        output(await call("Forget", g.name)); render();
+      }
+    }, "danger")));
+  }
+  return out;
+}
+
+// ---- Addons ----------------------------------------------------------------
+
+async function addonsHeader() {
+  const games = (await call("Games")) || [];
+  if (games.length === 0) return { games, head: [el("p.muted", {}, t("no_games"))] };
+  if (!games.some((g) => g.name === S.addonsGame)) S.addonsGame = games[0].name;
+  const head = [];
+  if (games.length > 1) {
+    const sel = el("select", { onchange: (e) => { S.addonsGame = e.target.value; S.addonsBackup = ""; render(); } },
+      games.map((g) => el("option", { value: g.name, selected: g.name === S.addonsGame }, g.name)));
+    head.push(el("div.row", {}, el("label", {}, t("addons_game")), sel));
+  }
+  return { games, head };
+}
+
+function addonCard(a, extra) {
+  const key = a.name + "|" + a.folders.join(",");
+  const name = a.folders.length > 1 ? a.name + "  " + t("addons_folders", a.folders.length) : a.name;
+  const card = el("details.card.small", { open: S.addonOpen.has(key) },
+    el("summary", {}, el("div.card-main", {}, el("div.card-title", {}, name),
+      el("div.muted", {}, extra || a.installed || a.expected || "-"))),
+    el("div.card-body", {},
+      a.author ? el("div", {}, t("addon_author", a.author)) : null,
+      el("div", {}, t("addon_folders_list", a.folders.join(", "))),
+      a.curseId ? el("div", {}, t("addon_curse_id", a.curseId)) : null,
+      el("div.row", {},
+        btn(a.curseId ? t("addons_get") : t("addons_search"), async () => output(await call("OpenURL", a.link))),
+        el("button.btn", { type: "button", disabled: true, title: t("soon") }, t("update") + " (" + t("soon") + ")"),
+        el("button.btn.danger", { type: "button", disabled: true, title: t("soon") }, t("uninstall") + " (" + t("soon") + ")"))));
+  card.addEventListener("toggle", () => { if (card.open) S.addonOpen.add(key); else S.addonOpen.delete(key); });
+  return card;
+}
+
+function setCount(id, text) {
+  const n = document.getElementById("count-" + id);
+  if (n) n.textContent = text;
+}
+
+async function addonsDiff() {
+  const { games, head } = await addonsHeader();
+  if (games.length === 0) return head;
+  const v = await call("Addons", S.addonsGame, S.addonsBackup);
+  setCount("diff", "(-" + v.missing.length + "/+" + v.extra.length + ")");
+  setCount("manage", "(" + v.installed.length + ")");
+  const out = [...head];
+  if (v.backups.length === 0) { out.push(el("p.muted", {}, t("no_backups"))); return out; }
+  const sel = el("select", { onchange: (e) => { S.addonsBackup = e.target.value; render(); } },
+    v.backups.map((b) => el("option", { value: b.file, selected: b.file === v.chosen },
+      b.time + "  " + (b.kind ? t("kind_auto", b.kind) : t("kind_manual")))));
+  out.push(el("div.row", {}, el("label", {}, t("addons_compare_with")), sel));
+  out.push(el("p.muted.mono", {}, t("addons_dir", v.dir)));
+  if (v.noList) out.push(el("p", {}, t("addons_none_in_backup")));
+  out.push(el("p.summary", {}, t("addons_summary", v.missing.length, v.update.length, v.ok.length, v.extra.length)));
+  const section = (title, list, extra) => {
+    if (list.length === 0) return;
+    out.push(el("h3", {}, title), el("div.cards", {}, list.map((a) => addonCard(a, extra && extra(a)))));
+  };
+  section(t("addons_missing", v.missing.length), v.missing, (a) => a.expected || "-");
+  section(t("addons_update", v.update.length), v.update, (a) => t("addons_versions", a.installed || "-", a.expected || "-"));
+  section(t("addons_extra", v.extra.length), v.extra);
+  section(t("addons_ok", v.ok.length), v.ok);
+  return out;
+}
+
+async function addonsManage() {
+  const { games, head } = await addonsHeader();
+  if (games.length === 0) return head;
+  const v = await call("Addons", S.addonsGame, S.addonsBackup);
+  setCount("diff", "(-" + v.missing.length + "/+" + v.extra.length + ")");
+  setCount("manage", "(" + v.installed.length + ")");
+  return [...head, el("p.muted.mono", {}, t("addons_dir", v.dir)), el("p.summary", {}, t("installed_count", v.installed.length)),
+    el("div.cards", {}, v.installed.map((a) => addonCard(a)))];
+}
+
+async function addonsInstall() {
+  const { head } = await addonsHeader();
+  return [...head, el("h1", {}, t("side_install")), el("p.muted", {}, t("install_soon"))];
+}
+
+// ---- Settings --------------------------------------------------------------
+
+async function settingsBackups() {
+  const s = await call("GetSettings");
+  const dir = el("input.grow", { type: "text", value: s.backupDir });
+  const keep = el("input.num", { type: "number", min: "0", value: String(s.keep) });
+  const keepAuto = el("input.num", { type: "number", min: "0", value: String(s.keepAuto) });
+  const sizes = el("div.list", {});
+  const measure = async () => {
+    sizes.replaceChildren(el("p.muted", {}, t("loading")));
+    const list = await call("Sizes");
+    sizes.replaceChildren(...list.map((x) => el("div.item", {},
+      el("div.item-main", {}, el("b", {}, x.label), el("div.muted.mono", {}, x.path)),
+      el("span.size", {}, x.err ? t("error_prefix") + x.err : x.size))));
+  };
+  return [el("h1", {}, t("backups")),
+    el("div.form", {},
+      el("label", {}, t("backup_dir")),
+      el("div.row", {}, dir, btn(t("browse_folder"), async () => { const p = await call("BrowseFolder"); if (p) dir.value = p; })),
+      el("label", {}, t("keep")), keep,
+      el("label", {}, t("keep_auto")), keepAuto),
+    el("div.row", {}, btn(t("save"), async () => {
+      output(await call("SaveSettings", { backupDir: dir.value, keep: Number(keep.value), keepAuto: Number(keepAuto.value) }));
+    }, "primary")),
+    el("h2", {}, t("sizes")), el("div.row", {}, btn(t("measure"), measure)), sizes];
+}
+
+async function settingsLanguage() {
+  return [el("h1", {}, t("side_language")), el("p", {}, t("language_hint"))];
+}
+
+async function settingsCloudsync() {
+  return [el("h1", {}, t("side_cloudsync")), el("p.muted", {}, t("cloudsync_soon"))];
+}
+
+const PAGES = {
+  "games/home": gamesHome, "games/add": gamesAdd,
+  "addons/diff": addonsDiff, "addons/manage": addonsManage, "addons/install": addonsInstall,
+  "settings/backups": settingsBackups, "settings/language": settingsLanguage, "settings/cloudsync": settingsCloudsync,
+};
+
+// ---- boot ------------------------------------------------------------------
+
+async function boot() {
+  const b = await api().Init();
+  S.lang = b.lang; S.texts = b.texts; S.version = b.version;
+  document.getElementById("version").textContent = b.version;
+  for (const tab of document.querySelectorAll(".tab")) {
+    tab.addEventListener("click", () => { S.tab = tab.dataset.tab; render(); });
+  }
+  document.getElementById("flag").addEventListener("click", async () => {
+    S.lang = S.lang === "pt-BR" ? "en" : "pt-BR";
+    const r = await call("SetLang", S.lang);
+    if (r.err) output(r);
+    render();
+  });
+  // Optional start page for screenshots/tests: #tab/side
+  const m = location.hash.match(/^#(\w+)\/(\w+)$/);
+  if (m && SIDES[m[1]]) { S.tab = m[1]; S.side[m[1]] = m[2]; }
+  output(null);
+  render();
+}
+
+window.addEventListener("DOMContentLoaded", () => {
+  // the Wails bindings are injected right after the page loads
+  const wait = () => (window.go && window.go.wui ? boot() : setTimeout(wait, 20));
+  wait();
+});

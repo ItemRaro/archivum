@@ -143,4 +143,50 @@ var catalog = map[string]text{
 	"keep_auto":        {"Keep automatic", "Manter automáticos"},
 	"save":             {"Save", "Salvar"},
 	"nothing_changed":  {"Nothing changed.", "Nada mudou."},
+
+	// Wails window (internal/wui)
+	"nav_addons":          {"Addons", "Addons"},
+	"lang_switch":         {"Mudar para português", "Switch to English"},
+	"side_my_games":       {"My games", "Meus jogos"},
+	"side_add_game":       {"Add game", "Adicionar"},
+	"detected_games":      {"Detected games", "Jogos detectados"},
+	"details":             {"Details", "Detalhes"},
+	"hide":                {"Hide", "Recolher"},
+	"no_games_add":        {"Open \"Add game\" on the left and pick your Wow.exe, or let archivum find it.", "Abra \"Adicionar\" à esquerda e escolha o seu Wow.exe, ou deixe o archivum encontrar."},
+	"card_backups":        {"%d backups", "%d backups"},
+	"card_last":           {"last manual backup: %s", "último backup manual: %s"},
+	"launch_bnet":         {"Open Battle.net", "Abrir Battle.net"},
+	"soon":                {"soon", "em breve"},
+	"path_empty":          {"Type or choose the path first.", "Digite ou escolha o caminho antes."},
+	"addons_game":         {"Game", "Jogo"},
+	"side_install":        {"Install", "Instalar"},
+	"side_manage":         {"Manage", "Gerenciar"},
+	"side_diff":           {"Differences", "Divergências"},
+	"install_soon":        {"Installing from a .zip or a CurseForge link is the next step of this prototype.", "Instalar de um .zip ou de um link do CurseForge é o próximo passo deste protótipo."},
+	"installed_count":     {"%d addons installed", "%d addons instalados"},
+	"addon_author":        {"Author: %s", "Autor: %s"},
+	"addon_folders_list":  {"Folders: %s", "Pastas: %s"},
+	"addon_curse_id":      {"CurseForge id: %d", "Id no CurseForge: %d"},
+	"uninstall":           {"Uninstall", "Desinstalar"},
+	"update":              {"Update", "Atualizar"},
+	"side_language":       {"Language", "Idioma"},
+	"side_cloudsync":      {"Cloudsync", "Cloudsync"},
+	"cloudsync_soon":      {"Sign-in to an archivum-cloudsync server (self-hostable) comes here.", "O login num servidor archivum-cloudsync (pode ser o seu) vem aqui."},
+	"language_hint":       {"The flag at the top right switches the language at once; it is saved.", "A bandeira no alto à direita troca o idioma na hora; a escolha fica salva."},
+	"sizes":               {"Disk usage", "Uso de disco"},
+	"size_backups_total":  {"Backups (all)", "Backups (todos)"},
+	"size_backups_flavor": {"Backups of %s", "Backups de %s"},
+	"size_wtf":            {"%s: WTF", "%s: WTF"},
+	"size_addons":         {"%s: AddOns", "%s: AddOns"},
+	"measure":             {"Measure", "Medir"},
+}
+
+// All returns the whole catalog in lang (for the web view, which formats
+// the %d/%s verbs itself).
+func All(lang string) map[string]string {
+	out := make(map[string]string, len(catalog))
+	for k := range catalog {
+		out[k] = T(lang, k)
+	}
+	return out
 }

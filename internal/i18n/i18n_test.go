@@ -21,14 +21,19 @@ func TestCatalogComplete(t *testing.T) {
 	}
 }
 
-// TestKeysUsedExist scans the GUI sources for g.t("key") calls: every key
-// must be in the catalog, and every catalog key must be used somewhere.
+// TestKeysUsedExist scans the window sources (Fyne gui, Wails wui and its
+// HTML/JS) for t("key") calls and data-t="key" attributes: every key must
+// be in the catalog, and every catalog key must be used somewhere.
 func TestKeysUsedExist(t *testing.T) {
-	files, err := filepath.Glob("../gui/*.go")
-	if err != nil || len(files) == 0 {
-		t.Fatalf("no gui sources found: %v", err)
+	var files []string
+	for _, pat := range []string{"../gui/*.go", "../wui/*.go", "../wui/frontend/*.js", "../wui/frontend/*.html"} {
+		m, err := filepath.Glob(pat)
+		if err != nil || len(m) == 0 {
+			t.Fatalf("no sources for %s: %v", pat, err)
+		}
+		files = append(files, m...)
 	}
-	re := regexp.MustCompile(`\bt\("([a-z_]+)"`)
+	re := regexp.MustCompile(`(?:\bt\(|data-t=)"([a-z_]+)"`)
 	used := map[string]bool{}
 	for _, f := range files {
 		if strings.HasSuffix(f, "_test.go") {

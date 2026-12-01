@@ -1,0 +1,138 @@
+package main
+
+import (
+	"io/fs"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	"shiva.ddns.net/aerona-bot/archivum/internal/i18n"
+	"shiva.ddns.net/aerona-bot/archivum/internal/testutil"
+	"shiva.ddns.net/aerona-bot/archivum/internal/wui"
+)
+
+// TestWailsBackend drives the methods the Wails page calls, without a
+// webview: the same in-process CLI underneath.
+func TestWailsBackend(t *testing.T) {
+	t.Setenv("ARCHIVUM_CONFIG", filepath.Join(t.TempDir(), "config.json"))
+	exe := testutil.Game(t)
+	cli(t, "add", exe)
+	cli(t, "config", "backup-dir", t.TempDir())
+	cli(t, "config", "language", "pt-BR")
+	running := false
+	a := wui.New(wui.Backend{Run: cliRun, LoadConfig: loadConfig, Version: "test",
+		Running: func(string) (bool, int, bool) { return running, 4242, true }})
+
+	boot := a.Init()
+	if boot.Lang != i18n.PT || boot.Texts[i18n.EN]["details"] != "Details" || boot.Texts[i18n.PT]["details"] != "Detalhes" {
+		t.Fatalf("Init: lang %q, texts %v", boot.Lang, boot.Texts[i18n.PT]["details"])
+	}
+	games, err := a.Games()
+	if err != nil || len(games) != 1 || games[0].Backups != 0 || games[0].LastBackup != "" {
+		t.Fatalf("Games = %+v, %v", games, err)
+	}
+	name := games[0].Name
+
+	running = true
+	if r := a.BackupNow(name, ""); !strings.Contains(r.Err, "4242") {
+		t.Fatalf("backup while running: %+v", r)
+	}
+	running = false
+	if r := a.BackupNow(name, "first"); r.Err != "" {
+		t.Fatalf("backup: %+v", r)
+	}
+	items, err := a.Backups(name)
+	if err != nil || len(items) != 1 || items[0].Note != "first" || items[0].Kind != "" {
+		t.Fatalf("Backups = %+v, %v", items, err)
+	}
+	file := items[0].File
+
+	wtfFile := filepath.Join(filepath.Dir(exe), "WTF", "Account", "ACC", "SavedVariables", "Test.lua")
+	if err := os.MkdirAll(filepath.Dir(wtfFile), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(wtfFile, []byte("x = 1\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	plan := a.Restore(name, file, true, true)
+	if plan.Err != "" || !strings.Contains(plan.Out, "1 file(s) not in the backup will be removed") {
+		t.Fatalf("restore plan: %+v", plan)
+	}
+	if _, err := os.Stat(wtfFile); err != nil {
+		t.Fatal("dry run changed WTF")
+	}
+	if r := a.Restore(name, file, false, false); r.Err != "" {
+		t.Fatalf("restore: %+v", r)
+	}
+	if _, err := os.Stat(wtfFile); !os.IsNotExist(err) {
+		t.Fatal("restore kept a file the backup doesn't have")
+	}
+	if r := a.Restore(name, "../../etc/passwd", false, true); r.Err == "" {
+		t.Fatal("restore accepted a path")
+	}
+
+	v, err := a.Addons(name, "")
+	if err != nil || len(v.Backups) != 2 || v.Chosen != v.Backups[0].File || len(v.OK) != 2 {
+		t.Fatalf("Addons = %+v, %v", v, err)
+	}
+	if v, err := a.Addons(name, file); err != nil || v.Chosen != file {
+		t.Fatalf("Addons(%s) chose %q, %v", file, v.Chosen, err)
+	}
+
+	if r := a.SaveSettings(wui.Settings{BackupDir: "", Keep: 7, KeepAuto: 3}); r.Err != "" {
+		t.Fatalf("save settings: %+v", r)
+	}
+	if s, _ := a.GetSettings(); s.Keep != 7 || s.KeepAuto != 3 {
+		t.Fatalf("settings = %+v", s)
+	}
+	if r := a.SaveSettings(wui.Settings{Keep: 7, KeepAuto: 3}); r.Out != "Nada mudou." {
+		t.Fatalf("unchanged settings: %+v", r)
+	}
+	sizes, err := a.Sizes()
+	if err != nil || len(sizes) != 4 || sizes[0].Size == "0 B" {
+		t.Fatalf("Sizes = %+v, %v", sizes, err)
+	}
+
+	if r := a.OpenURL("file:///etc/passwd"); r.Err == "" {
+		t.Fatal("OpenURL accepted a non-CurseForge link")
+	}
+	if r := a.OpenURL("https://www.curseforge.com/projects/1"); r.Err != "" {
+		t.Fatalf("OpenURL: %+v", r)
+	}
+
+	if r := a.Delete(name, file); r.Err != "" || !strings.Contains(r.Out, file) {
+		t.Fatalf("delete: %+v", r)
+	}
+	if items, _ := a.Backups(name); len(items) != 1 || items[0].File == file {
+		t.Fatalf("after delete: %+v", items)
+	}
+
+	d, err := a.Detect(filepath.Dir(filepath.Dir(exe)))
+	if err != nil || len(d.Found) == 0 || d.Found[0].Registered != name {
+		t.Fatalf("Detect = %+v, %v", d, err)
+	}
+	if r := a.SetLang("en"); r.Err != "" {
+		t.Fatalf("SetLang: %+v", r)
+	}
+	if cfg, _ := loadConfig(); cfg.Language != i18n.EN {
+		t.Fatalf("language not saved: %q", cfg.Language)
+	}
+	if r := a.Forget(name); r.Err != "" {
+		t.Fatalf("forget: %+v", r)
+	}
+	if games, _ := a.Games(); len(games) != 0 {
+		t.Fatalf("after forget: %+v", games)
+	}
+}
+
+// TestWailsAssets makes sure the page files are embedded.
+func TestWailsAssets(t *testing.T) {
+	for _, f := range []string{"index.html", "app.js", "style.css", "img/flag-br.svg", "img/flag-us.svg", "img/game.svg", "img/logo.svg"} {
+		if b, err := fsRead(f); err != nil || len(b) == 0 {
+			t.Errorf("asset %s: %v", f, err)
+		}
+	}
+}
+
+func fsRead(name string) ([]byte, error) { return fs.ReadFile(wui.Assets(), name) }

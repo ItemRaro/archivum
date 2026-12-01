@@ -1,0 +1,159 @@
+package wui
+
+import (
+	"net/url"
+	"sort"
+	"strconv"
+	"strings"
+
+	"shiva.ddns.net/aerona-bot/archivum/internal/addons"
+	"shiva.ddns.net/aerona-bot/archivum/internal/backup"
+)
+
+// AddonGroup is one addon as the user knows it. Addons made of many folders
+// (DBM, ElvUI, WeakAuras) share a CurseForge ID and are shown once.
+type AddonGroup struct {
+	Name      string   `json:"name"`
+	Folders   []string `json:"folders"`
+	Expected  string   `json:"expected"`  // version in the backup
+	Installed string   `json:"installed"` // installed version ("" when missing)
+	Author    string   `json:"author"`
+	CurseID   int      `json:"curseId"`
+	Link      string   `json:"link"` // CurseForge page, or a search by name
+}
+
+// groupAddons merges folders with the same CurseForge ID (folders without an
+// ID are never merged). The group is named after its shortest folder, which
+// is the main one for the usual "Addon", "Addon_Options" layouts.
+func groupAddons(list []addons.Addon, installed func(addons.Addon) string) []AddonGroup {
+	type acc struct {
+		g    AddonGroup
+		main string
+	}
+	byKey := map[string]*acc{}
+	var order []string
+	for _, a := range list {
+		k := "f:" + strings.ToLower(a.Folder)
+		if a.CurseID != 0 {
+			k = "c:" + strconv.Itoa(a.CurseID)
+		}
+		x := byKey[k]
+		if x == nil {
+			x = &acc{g: AddonGroup{CurseID: a.CurseID}}
+			byKey[k] = x
+			order = append(order, k)
+		}
+		if x.main == "" || len(a.Folder) < len(x.main) {
+			x.main = a.Folder
+			x.g.Name, x.g.Expected, x.g.Author = displayName(a), a.Version, a.Author
+			if installed != nil {
+				x.g.Installed = installed(a)
+			}
+		}
+		x.g.Folders = append(x.g.Folders, a.Folder)
+	}
+	out := make([]AddonGroup, 0, len(order))
+	for _, k := range order {
+		g := byKey[k].g
+		sort.Strings(g.Folders)
+		g.Link = curseLink(g)
+		out = append(out, g)
+	}
+	sort.SliceStable(out, func(i, j int) bool { return strings.ToLower(out[i].Name) < strings.ToLower(out[j].Name) })
+	return out
+}
+
+func displayName(a addons.Addon) string {
+	if t := addons.CleanTitle(a.Title); t != "" {
+		return t
+	}
+	return a.Folder
+}
+
+func curseLink(g AddonGroup) string {
+	if g.CurseID != 0 {
+		return "https://www.curseforge.com/projects/" + strconv.Itoa(g.CurseID)
+	}
+	return (&url.URL{Scheme: "https", Host: "www.curseforge.com", Path: "/wow/search",
+		RawQuery: url.Values{"search": {g.Name}}.Encode()}).String()
+}
+
+// AddonsView compares the addons a backup expects with Interface/AddOns.
+type AddonsView struct {
+	Dir       string       `json:"dir"`
+	Backups   []BackupItem `json:"backups"` // choices, newest first
+	Chosen    string       `json:"chosen"`  // file compared with ("" = no backups)
+	NoList    bool         `json:"noList"`  // the chosen backup has no addon list
+	Missing   []AddonGroup `json:"missing"`
+	Update    []AddonGroup `json:"update"`
+	OK        []AddonGroup `json:"ok"`
+	Extra     []AddonGroup `json:"extra"`
+	Installed []AddonGroup `json:"installed"` // everything in AddOns, grouped
+}
+
+// Addons builds the comparison with backup file ("" = the newest one) plus
+// the grouped installed list.
+func (a *App) Addons(game, file string) (AddonsView, error) {
+	v := AddonsView{Backups: []BackupItem{}, Missing: []AddonGroup{}, Update: []AddonGroup{},
+		OK: []AddonGroup{}, Extra: []AddonGroup{}, Installed: []AddonGroup{}}
+	svc, err := a.service(game)
+	if err != nil {
+		return v, err
+	}
+	v.Dir = svc.Inst.AddOnsDir()
+	installed, err := addons.Scan(v.Dir)
+	if err != nil {
+		return v, err
+	}
+	have := map[string]string{}
+	for _, in := range installed {
+		have[strings.ToLower(in.Folder)] = in.Version
+	}
+	installedVer := func(x addons.Addon) string { return have[strings.ToLower(x.Folder)] }
+	v.Installed = groupAddons(installed, installedVer)
+
+	entries, err := svc.List()
+	if err != nil {
+		return v, err
+	}
+	if len(entries) == 0 {
+		v.Extra = v.Installed
+		return v, nil
+	}
+	chosen := entries[len(entries)-1] // newest by default
+	for i := len(entries) - 1; i >= 0; i-- {
+		it := item(entries[i])
+		v.Backups = append(v.Backups, it)
+		if it.File == file {
+			chosen = entries[i]
+		}
+	}
+	v.Chosen = item(chosen).File
+	m, err := backup.ReadManifest(chosen.Path)
+	if err != nil {
+		return v, err
+	}
+	v.NoList = len(m.Addons) == 0
+	changes, extra := addons.Check(m.Addons, installed)
+	var missing, update []addons.Addon
+	changed := map[string]bool{}
+	for _, c := range changes {
+		changed[strings.ToLower(c.Expected.Folder)] = true
+		if c.Status == addons.Missing {
+			missing = append(missing, c.Expected)
+		} else {
+			update = append(update, c.Expected)
+		}
+	}
+	var ok []addons.Addon
+	for _, e := range m.Addons {
+		if !changed[strings.ToLower(e.Folder)] {
+			ok = append(ok, e)
+		}
+	}
+	v.Missing = groupAddons(missing, nil)
+	v.Update = groupAddons(update, installedVer)
+	v.OK = groupAddons(ok, installedVer)
+	v.Extra = groupAddons(extra, installedVer)
+	return v, nil
+}

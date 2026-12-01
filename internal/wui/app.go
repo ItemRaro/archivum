@@ -1,0 +1,500 @@
+// Package wui is archivum's next desktop window: a Wails v2 shell (system
+// webview) around plain HTML + CSS + vanilla JS embedded in the binary.
+// No JS framework, no npm package, no local server: Wails serves the
+// embedded files to the webview and exposes the exported methods of App to
+// JS as window.go.wui.App.<Method>.
+//
+// Like the Fyne window it stays thin: actions run the same in-process CLI
+// command a terminal user would type (Backend.Run), so window and CLI never
+// drift. The methods below are plain Go and are tested without a webview.
+package wui
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"net/url"
+	"os"
+	"path/filepath"
+	"strconv"
+	"strings"
+	"sync"
+
+	"shiva.ddns.net/aerona-bot/archivum/internal/backup"
+	"shiva.ddns.net/aerona-bot/archivum/internal/config"
+	"shiva.ddns.net/aerona-bot/archivum/internal/gameinstall"
+	"shiva.ddns.net/aerona-bot/archivum/internal/i18n"
+)
+
+// Backend is what the window needs from the rest of the program.
+type Backend struct {
+	// Run executes an archivum CLI command in-process and returns its output.
+	Run func(args ...string) (string, error)
+	// Running reports whether the game exe is running (proc.Running).
+	Running func(exe string) (running bool, pid int, supported bool)
+	// LoadConfig reads archivum.json (config.DefaultPath + config.Load).
+	LoadConfig func() (*config.Config, error)
+	Version    string
+	// Locale is the system locale used when no language is configured.
+	Locale string
+}
+
+// App is bound to the webview. Every exported method is callable from JS.
+type App struct {
+	b   Backend
+	ctx context.Context // set by Wails on startup; nil in tests
+
+	mu   sync.Mutex
+	lang string
+}
+
+// New creates the bound object.
+func New(b Backend) *App {
+	a := &App{b: b, lang: i18n.FromLocale(b.Locale)}
+	if cfg, err := b.LoadConfig(); err == nil && cfg.Language != "" {
+		a.lang = cfg.Language
+	}
+	return a
+}
+
+func (a *App) startup(ctx context.Context) { a.ctx = ctx }
+
+func (a *App) t(key string, args ...any) string {
+	a.mu.Lock()
+	l := a.lang
+	a.mu.Unlock()
+	return i18n.T(l, key, args...)
+}
+
+// Result is the outcome of an action: CLI output and, on failure, the error.
+type Result struct {
+	Out string `json:"out"`
+	Err string `json:"err"`
+}
+
+func result(out string, err error) Result {
+	r := Result{Out: strings.TrimRight(out, "\n")}
+	if err != nil {
+		r.Err = err.Error()
+	}
+	return r
+}
+
+// Boot is everything the page needs on load.
+type Boot struct {
+	Version string                       `json:"version"`
+	Lang    string                       `json:"lang"`
+	Texts   map[string]map[string]string `json:"texts"`
+}
+
+// Init returns the version, the active language and both catalogs, so the
+// page can switch language without a round trip.
+func (a *App) Init() Boot {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	return Boot{Version: a.b.Version, Lang: a.lang, Texts: map[string]map[string]string{
+		i18n.EN: i18n.All(i18n.EN), i18n.PT: i18n.All(i18n.PT),
+	}}
+}
+
+// SetLang switches the language and saves it in archivum.json.
+func (a *App) SetLang(l string) Result {
+	norm, ok := i18n.Parse(l)
+	if !ok || norm == "" {
+		return Result{Err: fmt.Sprintf("unknown language %q", l)}
+	}
+	a.mu.Lock()
+	a.lang = norm
+	a.mu.Unlock()
+	return result(a.b.Run("config", "language", norm))
+}
+
+// Game is one registered install as the games page shows it.
+type Game struct {
+	Name       string `json:"name"`
+	Flavor     string `json:"flavor"`
+	Version    string `json:"version"`
+	Exe        string `json:"exe"`
+	Backups    int    `json:"backups"`
+	LastBackup string `json:"lastBackup"` // newest manual backup, local time ("" = never)
+	Running    bool   `json:"running"`
+	PID        int    `json:"pid"`
+	RunCheck   bool   `json:"runCheck"` // false: this OS can't tell whether it runs
+}
+
+// Games lists the registered installs.
+func (a *App) Games() ([]Game, error) {
+	cfg, err := a.b.LoadConfig()
+	if err != nil {
+		return nil, err
+	}
+	out := make([]Game, 0, len(cfg.Installs))
+	for _, in := range cfg.Installs {
+		g := Game{Name: in.Name, Flavor: in.Flavor, Version: in.Version, Exe: in.Exe}
+		svc := &backup.Service{Cfg: cfg, Inst: in, Version: a.b.Version}
+		if entries, err := svc.List(); err == nil {
+			g.Backups = len(entries)
+			for i := len(entries) - 1; i >= 0; i-- {
+				if entries[i].Name.Kind == backup.KindManual {
+					g.LastBackup = entries[i].Name.Time.Local().Format("2006-01-02 15:04")
+					break
+				}
+			}
+		}
+		g.Running, g.PID, g.RunCheck = a.b.Running(in.Exe)
+		out = append(out, g)
+	}
+	return out, nil
+}
+
+func (a *App) service(game string) (*backup.Service, error) {
+	cfg, err := a.b.LoadConfig()
+	if err != nil {
+		return nil, err
+	}
+	in, err := cfg.Find(game)
+	if err != nil {
+		return nil, err
+	}
+	return &backup.Service{Cfg: cfg, Inst: in, Version: a.b.Version}, nil
+}
+
+// BackupItem is one backup file, newest first in lists.
+type BackupItem struct {
+	File  string `json:"file"`
+	Time  string `json:"time"`
+	Kind  string `json:"kind"` // "" = manual, else the auto kind
+	Build string `json:"build"`
+	Note  string `json:"note"`
+	Size  string `json:"size"`
+}
+
+// Backups lists a game's backups, newest first.
+func (a *App) Backups(game string) ([]BackupItem, error) {
+	svc, err := a.service(game)
+	if err != nil {
+		return nil, err
+	}
+	entries, err := svc.List()
+	if err != nil {
+		return nil, err
+	}
+	out := make([]BackupItem, 0, len(entries))
+	for i := len(entries) - 1; i >= 0; i-- {
+		out = append(out, item(entries[i]))
+	}
+	return out, nil
+}
+
+func item(e backup.Entry) BackupItem {
+	it := BackupItem{File: filepath.Base(e.Path), Time: e.Name.Time.Local().Format("2006-01-02 15:04:05")}
+	if e.Name.Kind != backup.KindManual {
+		it.Kind = e.Name.Kind
+	}
+	if m, err := backup.ReadManifest(e.Path); err == nil {
+		it.Build, it.Note = m.GameVersion, m.Note
+	}
+	if st, err := os.Stat(e.Path); err == nil {
+		it.Size = humanSize(st.Size())
+	}
+	return it
+}
+
+// entry resolves a backup by plain file name from List(): the page never
+// hands us a path.
+func entry(svc *backup.Service, file string) (backup.Entry, error) {
+	entries, err := svc.List()
+	if err != nil {
+		return backup.Entry{}, err
+	}
+	for _, e := range entries {
+		if filepath.Base(e.Path) == file {
+			return e, nil
+		}
+	}
+	return backup.Entry{}, fmt.Errorf("no backup named %q", file)
+}
+
+// Status is the `archivum status` output for a game.
+func (a *App) Status(game string) Result { return result(a.b.Run("status", "-g", game)) }
+
+// blocked returns the "game is running" message for key, or "".
+func (a *App) blocked(svc *backup.Service, key string) string {
+	if running, pid, _ := a.b.Running(svc.Inst.Exe); running {
+		return a.t(key, pid)
+	}
+	return ""
+}
+
+// BackupNow makes a manual backup with an optional note.
+func (a *App) BackupNow(game, note string) Result {
+	svc, err := a.service(game)
+	if err != nil {
+		return result("", err)
+	}
+	if msg := a.blocked(svc, "blocked_backup"); msg != "" {
+		return Result{Err: msg}
+	}
+	args := []string{"backup", "-g", svc.Inst.Name}
+	if n := strings.TrimSpace(note); n != "" {
+		args = append(args, "--note", n)
+	}
+	return result(a.b.Run(args...))
+}
+
+// Restore previews (dryRun) or runs a restore. keepConf keeps this PC's
+// Config.wtf (--no-conf).
+func (a *App) Restore(game, file string, keepConf, dryRun bool) Result {
+	svc, err := a.service(game)
+	if err != nil {
+		return result("", err)
+	}
+	if msg := a.blocked(svc, "blocked_restore"); msg != "" {
+		return Result{Err: msg}
+	}
+	e, err := entry(svc, file)
+	if err != nil {
+		return result("", err)
+	}
+	args := []string{"restore", "-g", svc.Inst.Name, e.Path}
+	if keepConf {
+		args = append(args, "--no-conf")
+	}
+	if dryRun {
+		args = append(args, "--dry-run")
+	} else {
+		args = append(args, "--yes")
+	}
+	return result(a.b.Run(args...))
+}
+
+// Delete removes one backup file.
+func (a *App) Delete(game, file string) Result {
+	svc, err := a.service(game)
+	if err != nil {
+		return result("", err)
+	}
+	e, err := entry(svc, file)
+	if err == nil {
+		err = os.Remove(e.Path)
+	}
+	if err != nil {
+		return result("", err)
+	}
+	return Result{Out: a.t("deleted", file)}
+}
+
+// Add registers a game by its exe path.
+func (a *App) Add(path string) Result {
+	p := strings.TrimSpace(path)
+	if p == "" {
+		return Result{Err: a.t("path_empty")}
+	}
+	return result(a.b.Run("add", p))
+}
+
+// Forget removes a game's registration (files and backups stay).
+func (a *App) Forget(name string) Result { return result(a.b.Run("forget", name)) }
+
+// Candidate is a game exe found by Detect.
+type Candidate struct {
+	Exe        string `json:"exe"`
+	Flavor     string `json:"flavor"`
+	Version    string `json:"version"`
+	Err        string `json:"err"`
+	Registered string `json:"registered"`
+}
+
+// Detection is what Detect searched and found.
+type Detection struct {
+	Searched []string    `json:"searched"`
+	Found    []Candidate `json:"found"`
+}
+
+// Detect looks for game exes under path, the common install locations and
+// the folders of the games already registered.
+func (a *App) Detect(path string) (Detection, error) {
+	cfg, err := a.b.LoadConfig()
+	if err != nil {
+		return Detection{}, err
+	}
+	roots := gameinstall.CommonLocations()
+	if p := strings.TrimSpace(path); p != "" {
+		if st, err := os.Stat(p); err == nil && !st.IsDir() {
+			p = filepath.Dir(p)
+		}
+		roots = append([]string{p}, roots...)
+	}
+	for _, in := range cfg.Installs {
+		roots = append(roots, in.GameRoot())
+	}
+	d := Detection{Searched: []string{}, Found: []Candidate{}}
+	seen := map[string]bool{}
+	for _, root := range roots {
+		if !seen[root] {
+			seen[root] = true
+			d.Searched = append(d.Searched, root)
+		}
+		for _, exe := range gameinstall.FindExes(root) {
+			if seen[exe] {
+				continue
+			}
+			seen[exe] = true
+			c := Candidate{Exe: exe}
+			if inst, err := gameinstall.Detect(exe, ""); err != nil {
+				c.Err = err.Error()
+			} else {
+				c.Flavor, c.Version = inst.Flavor, inst.Version
+			}
+			for _, in := range cfg.Installs {
+				if in.Exe == exe {
+					c.Registered = in.Name
+				}
+			}
+			d.Found = append(d.Found, c)
+		}
+	}
+	return d, nil
+}
+
+// Settings are the editable backup settings.
+type Settings struct {
+	BackupDir string `json:"backupDir"`
+	Keep      int    `json:"keep"`
+	KeepAuto  int    `json:"keepAuto"`
+}
+
+// GetSettings reads the backup settings.
+func (a *App) GetSettings() (Settings, error) {
+	cfg, err := a.b.LoadConfig()
+	if err != nil {
+		return Settings{}, err
+	}
+	return Settings{BackupDir: cfg.BackupDir, Keep: cfg.KeepManual, KeepAuto: cfg.KeepAuto}, nil
+}
+
+// SaveSettings runs `archivum config <key> <value>` for every changed field.
+func (a *App) SaveSettings(s Settings) Result {
+	cur, err := a.GetSettings()
+	if err != nil {
+		return result("", err)
+	}
+	var outs []string
+	var errs []error
+	for _, k := range []struct{ key, val, cur string }{
+		{"backup-dir", strings.TrimSpace(s.BackupDir), cur.BackupDir},
+		{"keep", strconv.Itoa(s.Keep), strconv.Itoa(cur.Keep)},
+		{"keep-auto", strconv.Itoa(s.KeepAuto), strconv.Itoa(cur.KeepAuto)},
+	} {
+		if k.val == "" || k.val == k.cur {
+			continue
+		}
+		out, err := a.b.Run("config", k.key, k.val)
+		outs = append(outs, strings.TrimRight(out, "\n"))
+		if err != nil {
+			errs = append(errs, err)
+		}
+	}
+	if len(outs) == 0 && len(errs) == 0 {
+		return Result{Out: a.t("nothing_changed")}
+	}
+	return result(strings.Join(outs, "\n"), errors.Join(errs...))
+}
+
+// Size is one measured folder.
+type Size struct {
+	Label string `json:"label"`
+	Path  string `json:"path"`
+	Size  string `json:"size"`
+	Err   string `json:"err"`
+}
+
+// Sizes measures the backup folder (total and per flavor) and each game's
+// WTF and AddOns folders. It walks the trees, so the page calls it lazily.
+func (a *App) Sizes() ([]Size, error) {
+	cfg, err := a.b.LoadConfig()
+	if err != nil {
+		return nil, err
+	}
+	measure := func(label, dir string) Size {
+		n, err := dirSize(dir)
+		s := Size{Label: label, Path: dir, Size: humanSize(n)}
+		if err != nil {
+			s.Err = err.Error()
+		}
+		return s
+	}
+	out := []Size{measure(a.t("size_backups_total"), cfg.BackupDir)}
+	seen := map[string]bool{}
+	for _, in := range cfg.Installs {
+		if !seen[in.Flavor] {
+			seen[in.Flavor] = true
+			out = append(out, measure(a.t("size_backups_flavor", in.Flavor), filepath.Join(cfg.BackupDir, in.Flavor)))
+		}
+	}
+	for _, in := range cfg.Installs {
+		out = append(out, measure(a.t("size_wtf", in.Name), in.WTFDir()), measure(a.t("size_addons", in.Name), in.AddOnsDir()))
+	}
+	return out, nil
+}
+
+func dirSize(dir string) (int64, error) {
+	var n int64
+	err := filepath.WalkDir(dir, func(_ string, d os.DirEntry, err error) error {
+		if err != nil {
+			if os.IsNotExist(err) {
+				return nil
+			}
+			return err
+		}
+		if d.Type().IsRegular() {
+			if info, err := d.Info(); err == nil {
+				n += info.Size()
+			}
+		}
+		return nil
+	})
+	return n, err
+}
+
+// OpenURL opens a CurseForge page in the system browser. Only https links to
+// curseforge.com are allowed: the page must not become a generic opener.
+func (a *App) OpenURL(link string) Result {
+	u, err := url.Parse(link)
+	if err != nil || u.Scheme != "https" || (u.Host != "www.curseforge.com" && u.Host != "curseforge.com") {
+		return Result{Err: fmt.Sprintf("refusing to open %q", link)}
+	}
+	if a.ctx != nil {
+		openURL(a.ctx, u.String())
+	}
+	return Result{}
+}
+
+// BrowseExe asks for the game exe with the system file dialog ("" = cancelled).
+func (a *App) BrowseExe() (string, error) {
+	if a.ctx == nil {
+		return "", errors.New("no window")
+	}
+	return openFile(a.ctx, a.t("browse"))
+}
+
+// BrowseFolder asks for a folder with the system dialog ("" = cancelled).
+func (a *App) BrowseFolder() (string, error) {
+	if a.ctx == nil {
+		return "", errors.New("no window")
+	}
+	return openDir(a.ctx, a.t("browse_folder"))
+}
+
+func humanSize(b int64) string {
+	const unit = 1024
+	if b < unit {
+		return fmt.Sprintf("%d B", b)
+	}
+	div, exp := int64(unit), 0
+	for n := b / unit; n >= unit; n /= unit {
+		div *= unit
+		exp++
+	}
+	return fmt.Sprintf("%.1f %ciB", float64(b)/float64(div), "KMGTPE"[exp])
+}
