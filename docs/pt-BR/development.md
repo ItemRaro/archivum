@@ -13,6 +13,7 @@ cmd/archivum/ui/       modelos das páginas e CSS embutidos (sem JavaScript)
 internal/gui/          a janela do programa (Fyne): páginas, diálogos, bandeiras desenhadas
 internal/wui/          a próxima janela (Wails): métodos Go ligados à página
 internal/wui/frontend/ a página dela: HTML + CSS + JavaScript puros, embutidos, sem npm
+internal/peicon/       o ícone do próprio exe do jogo (recursos PE) para os cartões
 internal/i18n/         catálogo de textos da janela em en + pt-BR
 internal/gameinstall/  exe → detecção da versão, leitor do .build.info, busca de instalações
 internal/config/       configuração da máquina (JSON)

@@ -135,8 +135,10 @@ async function render() {
 
 // ---- Games -----------------------------------------------------------------
 
-function logo() {
-  return el("img.logo", { src: "img/game.svg", alt: "" });
+// logo is the game exe's own icon (extracted by Go), else a generic one.
+function logo(g) {
+  const src = g && /^data:image\/(png|x-icon);base64,/.test(g.icon) ? g.icon : "img/game.svg";
+  return el("img.logo", { src, alt: "" });
 }
 
 async function gamesHome() {
@@ -155,7 +157,7 @@ function gameCard(g) {
   const body = el("div.card-body", {});
   const card = el("details.card", { open: S.open.has(g.name) },
     el("summary", {},
-      logo(),
+      logo(g),
       el("div.card-main", {},
         el("div.card-title", {}, g.name),
         el("div.muted", {}, t("game_sub", g.flavor, g.version || "-")),
@@ -242,7 +244,7 @@ async function gamesAdd() {
   out.push(el("h2", {}, t("registered_games")));
   if (!games || games.length === 0) out.push(el("p.muted", {}, t("no_games")));
   for (const g of games || []) {
-    out.push(el("div.item", {}, logo(), el("div.item-main", {}, el("b", {}, g.name),
+    out.push(el("div.item", {}, logo(g), el("div.item-main", {}, el("b", {}, g.name),
       el("div.muted.mono", {}, g.exe)),
     btn(t("forget"), async () => {
       if (await ask(t("forget"), [el("p", {}, t("forget_ask", g.name))], t("forget"), true)) {

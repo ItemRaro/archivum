@@ -15,7 +15,8 @@ e o projeto usa [Versionamento Semântico](https://semver.org/lang/pt-BR/spec/v2
   Configurações com abas laterais, cartões de jogo que expandem (backup com
   nota, backups com prévia da restauração e apagar), divergências de addons
   com contagens e lista de addons instalados, configurações com o uso de
-  disco das pastas de backup, WTF e AddOns. Compilada com `-tags wails`; a
+  disco das pastas de backup, WTF e AddOns. Os cartões mostram o ícone lido
+  do próprio exe do jogo (sem arte do jogo embutida). Compilada com `-tags wails`; a
   CI gera os binários como artefatos para teste. A janela publicada ainda é
   a do Fyne.
 

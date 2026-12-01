@@ -13,6 +13,7 @@ cmd/archivum/ui/       embedded page templates and CSS (no JavaScript)
 internal/gui/          the desktop window (Fyne): pages, dialogs, drawn flags
 internal/wui/          the next window (Wails): Go methods bound to the page
 internal/wui/frontend/ its page: plain HTML + CSS + JavaScript, embedded, no npm
+internal/peicon/       the game exe's own icon (PE resources) for the game cards
 internal/i18n/         en + pt-BR string catalog of the window
 internal/gameinstall/  exe → flavor detection, .build.info parser, finding installs
 internal/config/       per-machine config (JSON)

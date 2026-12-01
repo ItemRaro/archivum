@@ -11,6 +11,7 @@ package wui
 
 import (
 	"context"
+	"encoding/base64"
 	"errors"
 	"fmt"
 	"net/url"
@@ -24,6 +25,7 @@ import (
 	"shiva.ddns.net/aerona-bot/archivum/internal/config"
 	"shiva.ddns.net/aerona-bot/archivum/internal/gameinstall"
 	"shiva.ddns.net/aerona-bot/archivum/internal/i18n"
+	"shiva.ddns.net/aerona-bot/archivum/internal/peicon"
 )
 
 // Backend is what the window needs from the rest of the program.
@@ -44,13 +46,14 @@ type App struct {
 	b   Backend
 	ctx context.Context // set by Wails on startup; nil in tests
 
-	mu   sync.Mutex
-	lang string
+	mu    sync.Mutex
+	lang  string
+	icons map[string]iconCache // exe path -> icon
 }
 
 // New creates the bound object.
 func New(b Backend) *App {
-	a := &App{b: b, lang: i18n.FromLocale(b.Locale)}
+	a := &App{b: b, lang: i18n.FromLocale(b.Locale), icons: map[string]iconCache{}}
 	if cfg, err := b.LoadConfig(); err == nil && cfg.Language != "" {
 		a.lang = cfg.Language
 	}
@@ -120,6 +123,35 @@ type Game struct {
 	Running    bool   `json:"running"`
 	PID        int    `json:"pid"`
 	RunCheck   bool   `json:"runCheck"` // false: this OS can't tell whether it runs
+	Icon       string `json:"icon"`     // data: URL of the exe's own icon ("" = generic)
+}
+
+type iconCache struct {
+	mod  int64
+	size int64
+	url  string
+}
+
+// icon returns the exe's icon as a data: URL, cached per exe file state.
+func (a *App) icon(exe string) string {
+	st, err := os.Stat(exe)
+	if err != nil {
+		return ""
+	}
+	a.mu.Lock()
+	c, ok := a.icons[exe]
+	a.mu.Unlock()
+	if ok && c.mod == st.ModTime().UnixNano() && c.size == st.Size() {
+		return c.url
+	}
+	url := ""
+	if data, mime, err := peicon.Icon(exe); err == nil {
+		url = "data:" + mime + ";base64," + base64.StdEncoding.EncodeToString(data)
+	}
+	a.mu.Lock()
+	a.icons[exe] = iconCache{mod: st.ModTime().UnixNano(), size: st.Size(), url: url}
+	a.mu.Unlock()
+	return url
 }
 
 // Games lists the registered installs.
@@ -142,6 +174,7 @@ func (a *App) Games() ([]Game, error) {
 			}
 		}
 		g.Running, g.PID, g.RunCheck = a.b.Running(in.Exe)
+		g.Icon = a.icon(in.Exe)
 		out = append(out, g)
 	}
 	return out, nil
