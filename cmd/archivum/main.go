@@ -61,6 +61,11 @@ Usage:
                                       (never restores; see docs/sync.md)
   archivum sync    [-g game] [--keep local|remote] [--yes]
                                       push or pull, whichever side changed
+
+  archivum cloud   [status]           archivum-cloudsync account (preview)
+  archivum cloud   signup|login <username> [--server URL] [--device NAME]
+                   [--email E] [--invite CODE]   password: one line on stdin
+  archivum cloud   logout | devices [--remove ID]
   archivum version
 
 <ref> is: latest (newest manual backup), undo (state before the last
@@ -154,6 +159,8 @@ func (a *app) dispatch(args []string) error {
 		return a.syncCmd(rest)
 	case "launcher":
 		return a.launcher(rest)
+	case "cloud":
+		return a.cloud(rest)
 	}
 	return fmt.Errorf("unknown command %q (see: archivum help)", cmd)
 }

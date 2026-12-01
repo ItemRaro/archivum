@@ -176,6 +176,28 @@ backups, it changes nothing, shows both sides and exits with an error.
 Run it again with `--keep local` (push this PC's state) or `--keep remote`
 (restore the remote one here; `archivum restore undo` goes back).
 
+### `archivum cloud` (preview)
+
+Account on an [archivum-cloudsync](https://shiva.ddns.net/aerona-bot/archivum-cloudsync)
+server (self-hostable). Uploading backups to it comes in a later version;
+for now you can create the account and sign in and out.
+
+- `archivum cloud signup <username> [--server URL] [--invite CODE] [--email E] [--device NAME]`
+- `archivum cloud login <username> [--server URL] [--device NAME]`
+- `archivum cloud status`: server, user, device and storage used.
+- `archivum cloud devices [--remove ID]`: signed-in PCs; `--remove` signs one out.
+- `archivum cloud logout`
+
+The password is read as one line from standard input (for scripts:
+`printf '%s\n' "$PW" | archivum cloud login alice`); the window will have a
+password field. Backups are encrypted on your PC: the password derives the
+key, so the server can't read them, and the first sign-in on each PC needs
+the password. Sign-up prints a **recovery key** once; without it a forgotten
+password means nobody can decrypt your cloud backups. The server address
+must be `https://` (plain `http://` only for `localhost`). This PC keeps
+the session token and the decrypted data key in `cloudsync.json` next to
+`archivum.json`, readable only by you; the password is never stored.
+
 ## Information
 
 ### `archivum status`

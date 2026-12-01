@@ -38,6 +38,12 @@ e o projeto usa [Versionamento Semântico](https://semver.org/lang/pt-BR/spec/v2
   restauração, instalar/desinstalar addons e o launcher são recusados com o
   jogo aberto, como no Linux; um processo com o mesmo nome de exe cujo
   caminho não dá para ler conta como aberto.
+- `archivum cloud signup|login|logout|status|devices` (prévia): conta num
+  servidor archivum-cloudsync com criptografia de ponta a ponta (a senha
+  gera a chave no seu PC; os parâmetros do argon2id vindos do servidor têm
+  limites conferidos). O cadastro mostra a chave de recuperação uma vez. O
+  token da sessão e a chave de dados ficam em `cloudsync.json` (modo 0600),
+  nunca a senha. O envio de backups vem depois.
 
 ## [0.5.2] - 2026-11-30
 

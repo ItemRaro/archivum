@@ -36,6 +36,12 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   install/uninstall and the launcher are refused while it runs, as on Linux;
   a process with the same exe name whose path can't be read counts as
   running.
+- `archivum cloud signup|login|logout|status|devices` (preview): account on
+  an archivum-cloudsync server with end-to-end encryption (the password
+  derives the key on your PC; argon2id parameters from the server are
+  bounds-checked). Sign-up shows the recovery key once. The session token
+  and data key are kept in `cloudsync.json` (mode 0600), never the
+  password. Uploading backups comes later.
 
 ## [0.5.2] - 2026-11-30
 

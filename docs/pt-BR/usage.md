@@ -181,6 +181,29 @@ tem backups, ele não muda nada, mostra os dois lados e sai com erro. Rode
 de novo com `--keep local` (envia o estado deste PC) ou `--keep remote`
 (restaura o remoto aqui; `archivum restore undo` desfaz).
 
+### `archivum cloud` (prévia)
+
+Conta num servidor [archivum-cloudsync](https://shiva.ddns.net/aerona-bot/archivum-cloudsync)
+(dá para hospedar o seu). O envio de backups para ele vem numa versão
+futura; por enquanto dá para criar a conta, entrar e sair.
+
+- `archivum cloud signup <usuário> [--server URL] [--invite CÓDIGO] [--email E] [--device NOME]`
+- `archivum cloud login <usuário> [--server URL] [--device NOME]`
+- `archivum cloud status`: servidor, usuário, dispositivo e espaço usado.
+- `archivum cloud devices [--remove ID]`: PCs conectados; `--remove` desconecta um.
+- `archivum cloud logout`
+
+A senha é lida como uma linha da entrada padrão (para scripts:
+`printf '%s\n' "$PW" | archivum cloud login alice`); a janela terá um campo
+de senha. Os backups são criptografados no seu PC: a senha gera a chave,
+então o servidor não consegue lê-los, e o primeiro login em cada PC precisa
+da senha. O cadastro mostra uma **chave de recuperação** uma única vez; sem
+ela, uma senha esquecida significa que ninguém consegue decifrar seus
+backups na nuvem. O endereço do servidor tem que ser `https://` (`http://`
+só para `localhost`). Este PC guarda o token da sessão e a chave de dados
+decifrada em `cloudsync.json`, ao lado do `archivum.json`, legível só por
+você; a senha nunca é guardada.
+
 ## Informações
 
 ### `archivum status`
