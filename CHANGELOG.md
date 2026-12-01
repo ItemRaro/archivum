@@ -17,7 +17,9 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   game-exit backup first, then installs the queue (each copy checked again
   by SHA-256 and in full), then syncs, and notifies the result; failed
   items stay queued with the reason. A plain `addons install` while the
-  game runs now points to `--queue`.
+  game runs now points to `--queue`. In the Wails window: Addons > Queue
+  (count on the side tab, remove items, "Install now" when the game is
+  closed), and Addons > Install offers "Add to queue" while the game runs.
 - Prototype of the new window built with Wails (system web view, plain
   HTML/CSS/JavaScript, no npm): main tabs Games | Addons | Settings with
   side tabs, expandable game cards (back up with a note, backups with

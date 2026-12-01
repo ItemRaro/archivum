@@ -193,3 +193,50 @@ func TestWailsAssets(t *testing.T) {
 }
 
 func fsRead(name string) ([]byte, error) { return fs.ReadFile(wui.Assets(), name) }
+
+// TestWailsAddonQueue: the Queue page's methods (queue while "running",
+// list, run refused while running, remove, run after exit).
+func TestWailsAddonQueue(t *testing.T) {
+	t.Setenv("ARCHIVUM_CONFIG", filepath.Join(t.TempDir(), "config.json"))
+	exe := testutil.Game(t)
+	cli(t, "add", exe)
+	running := true
+	a := wui.New(wui.Backend{Run: cliRun, LoadConfig: loadConfig, Version: "test",
+		Running: func(string) (bool, int, bool) { return running, 4242, true }})
+	games, err := a.Games()
+	if err != nil || len(games) != 1 {
+		t.Fatal(games, err)
+	}
+	name := games[0].Name
+	dir := filepath.Join(filepath.Dir(exe), "Interface", "AddOns")
+	z1 := writeZip(t, map[string]string{"Grid/Grid.toc": "## Version: 7\n"})
+	z2 := writeZip(t, map[string]string{"Bag/Bag.toc": "## Version: 1\n"})
+	for _, z := range []string{z1, z2} {
+		if r := a.QueueZip(name, z); r.Err != "" || !strings.Contains(r.Out, "Queued") {
+			t.Fatalf("queue: %+v", r)
+		}
+	}
+	q, err := a.Queue(name)
+	if err != nil || len(q) != 2 || q[0].Folders[0] != "Grid" {
+		t.Fatalf("list: %+v %v", q, err)
+	}
+	if r := a.QueueRun(name); !strings.Contains(r.Err, "4242") {
+		t.Fatalf("run while running: %+v", r)
+	}
+	if r := a.QueueRemove([]string{q[1].ID}); r.Err != "" {
+		t.Fatalf("remove: %+v", r)
+	}
+	running = false
+	if r := a.QueueRun(name); r.Err != "" || !strings.Contains(r.Out, "installed 1, failed 0") {
+		t.Fatalf("run: %+v", r)
+	}
+	if _, err := os.Stat(filepath.Join(dir, "Grid", "Grid.toc")); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(filepath.Join(dir, "Bag")); !os.IsNotExist(err) {
+		t.Fatal("removed item installed")
+	}
+	if q, _ := a.Queue(name); len(q) != 0 {
+		t.Fatalf("left: %+v", q)
+	}
+}

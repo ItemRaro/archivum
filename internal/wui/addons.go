@@ -102,6 +102,66 @@ func (a *App) InstallZip(game, zipPath string, preview bool) Result {
 	return result(a.b.Run(args...))
 }
 
+// QueueItem is one queued install for the Addons > Queue page.
+type QueueItem struct {
+	ID      string   `json:"id"`
+	Name    string   `json:"name"`
+	Added   string   `json:"added"` // local time
+	Folders []string `json:"folders"`
+	Replace bool     `json:"replace"`
+	Error   string   `json:"error"`
+}
+
+// QueueZip puts a checked zip into the install queue (the page asked the
+// user first, replace confirmation included). Allowed while the game runs:
+// nothing is written into AddOns until the game closes.
+func (a *App) QueueZip(game, zipPath string) Result {
+	svc, err := a.service(game)
+	if err != nil {
+		return result("", err)
+	}
+	p := strings.TrimSpace(zipPath)
+	if p == "" {
+		return Result{Err: a.t("zip_empty")}
+	}
+	return result(a.b.Run("addons", "install", "-g", svc.Inst.Name, p, "--queue", "--yes"))
+}
+
+// Queue lists the game's queued installs (read-only).
+func (a *App) Queue(game string) ([]QueueItem, error) {
+	svc, err := a.service(game)
+	if err != nil {
+		return nil, err
+	}
+	items, err := addonQueue().For(svc.Inst.Name)
+	out := []QueueItem{}
+	for _, it := range items {
+		out = append(out, QueueItem{ID: it.ID, Name: it.Name, Added: it.Added.Local().Format("2006-01-02 15:04"),
+			Folders: it.Folders, Replace: it.Replace, Error: it.Error})
+	}
+	return out, err
+}
+
+// QueueRemove drops queued installs (and their zip copies).
+func (a *App) QueueRemove(ids []string) Result {
+	if len(ids) == 0 {
+		return Result{Err: "no queued installs given"}
+	}
+	return result(a.b.Run(append([]string{"addons", "queue", "--remove", "--"}, ids...)...))
+}
+
+// QueueRun installs the game's queue now (game closed only).
+func (a *App) QueueRun(game string) Result {
+	svc, err := a.service(game)
+	if err != nil {
+		return result("", err)
+	}
+	if msg := a.blocked(svc, "blocked_addons"); msg != "" {
+		return Result{Err: msg}
+	}
+	return result(a.b.Run("addons", "queue", "-g", svc.Inst.Name, "--run"))
+}
+
 // Uninstall moves addon folders to Interface/archivum-trash (undo = move
 // them back). WTF SavedVariables are not touched.
 func (a *App) Uninstall(game string, folders []string) Result {

@@ -106,7 +106,7 @@ function ask(title, body, okLabel, danger = false, noCancel = false) {
 
 const SIDES = {
   games: [["home", () => t("side_my_games")], ["add", () => t("side_add_game")]],
-  addons: [["diff", () => t("side_diff")], ["manage", () => t("side_manage")], ["install", () => t("side_install")]],
+  addons: [["diff", () => t("side_diff")], ["manage", () => t("side_manage")], ["install", () => t("side_install")], ["queue", () => t("side_queue")]],
   settings: [["backups", () => t("backups")], ["general", () => t("side_general")], ["cloudsync", () => t("side_cloudsync")]],
 };
 
@@ -329,6 +329,12 @@ function setCount(id, text) {
 function counts(v) {
   setCount("diff", "(-" + v.missing.length + "/+" + v.extra.length + ")");
   setCount("manage", "(" + v.installed.length + ")");
+  queueCount();
+}
+
+// queueCount fills the Queue side-tab count (no busy overlay).
+async function queueCount() {
+  try { setCount("queue", "(" + ((await api().Queue(S.addonsGame)) || []).length + ")"); } catch (e) { /* optional */ }
 }
 
 // refreshCounts updates the counts without the busy overlay (Install page).
@@ -379,11 +385,12 @@ async function addonsInstall() {
     if (plan.err) { output(plan); return; }
     // the CLI's "Dry run: nothing changed." line is noise in a confirm dialog
     const preview = plan.out.split("\n").filter((l) => !l.startsWith("Dry run:")).join("\n");
-    const body = [el("p", {}, t("install_ask", S.addonsGame)), el("pre.plan", {}, preview)];
     const g = games.find((x) => x.name === S.addonsGame);
+    const queue = g && g.running; // game open: nothing written now, queued for its exit
+    const body = [el("p", {}, queue ? t("queue_ask", S.addonsGame) : t("install_ask", S.addonsGame)), el("pre.plan", {}, preview)];
     if (g && !g.runCheck) body.push(el("p.warn-text", {}, t("cant_check_running")));
-    if (!(await ask(t("install_title"), body, t("install_confirm")))) return;
-    output(await call("InstallZip", S.addonsGame, zip.value, false));
+    if (!(await ask(t("install_title"), body, queue ? t("queue_confirm") : t("install_confirm")))) return;
+    output(queue ? await call("QueueZip", S.addonsGame, zip.value) : await call("InstallZip", S.addonsGame, zip.value, false));
     refreshCounts();
   };
   refreshCounts();
@@ -391,6 +398,35 @@ async function addonsInstall() {
     el("div.row", {}, zip,
       btn(t("browse_zip"), async () => { const p = await call("BrowseZip"); if (p) zip.value = p; }),
       btn(t("install_check"), go, "primary"))];
+}
+
+// addonsQueue: installs waiting for the game to close (Marcus: the game
+// runs -> queue; on exit: backup first, then the queue, then sync).
+async function addonsQueue() {
+  const { games, head } = await addonsHeader();
+  if (games.length === 0) return head;
+  const items = (await call("Queue", S.addonsGame)) || [];
+  setCount("queue", "(" + items.length + ")");
+  const out = [...head, el("h1", {}, t("side_queue")), el("p.muted", {}, t("queue_hint"))];
+  if (items.length === 0) { out.push(el("p.muted", {}, t("queue_empty"))); return out; }
+  const g = games.find((x) => x.name === S.addonsGame);
+  const run = btn(t("queue_run"), async () => {
+    output(await call("QueueRun", S.addonsGame));
+    render();
+  }, "primary");
+  if (g && g.running) { run.disabled = true; run.title = t("blocked_addons", g.pid); }
+  out.push(el("div.row", {}, run));
+  out.push(el("div.cards", {}, items.map((it) => el("div.card.small.queue-item", {},
+    el("div.card-main", {}, el("div.card-title", {}, it.name),
+      el("div.muted", {}, it.added + "  ·  " + it.folders.join(", ")),
+      it.replace ? el("div.muted", {}, t("queue_replaces")) : null,
+      it.error ? el("div.warn-text", {}, t("queue_failed", it.error)) : null),
+    el("div.row", {}, btn(t("queue_remove"), async () => {
+      if (!(await ask(t("queue_remove"), [el("p", {}, t("queue_remove_ask", it.name))], t("queue_remove"), true))) return;
+      output(await call("QueueRemove", [it.id]));
+      render();
+    }))))));
+  return out;
 }
 
 // ---- Settings --------------------------------------------------------------
@@ -534,7 +570,7 @@ async function cloudAccount(st) {
 
 const PAGES = {
   "games/home": gamesHome, "games/add": gamesAdd,
-  "addons/diff": addonsDiff, "addons/manage": addonsManage, "addons/install": addonsInstall,
+  "addons/diff": addonsDiff, "addons/manage": addonsManage, "addons/install": addonsInstall, "addons/queue": addonsQueue,
   "settings/backups": settingsBackups, "settings/general": settingsGeneral, "settings/cloudsync": settingsCloudsync,
 };
 

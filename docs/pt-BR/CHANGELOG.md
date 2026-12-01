@@ -17,7 +17,9 @@ e o projeto usa [Versionamento Semântico](https://semver.org/lang/pt-BR/spec/v2
   bandeja faz primeiro o backup de saída, depois instala a fila (cada cópia
   conferida de novo por SHA-256 e por inteiro), depois sincroniza, e avisa o
   resultado; itens com falha ficam na fila com o motivo. Um `addons install`
-  comum com o jogo aberto agora indica o `--queue`.
+  comum com o jogo aberto agora indica o `--queue`. Na janela Wails:
+  Addons > Fila (contagem na aba lateral, tirar itens, "Instalar agora" com o jogo
+  fechado), e Addons > Instalar oferece "Pôr na fila" com o jogo aberto.
 - Protótipo da janela nova feita com Wails (visualização web do sistema,
   HTML/CSS/JavaScript puros, sem npm): abas principais Jogos | Addons |
   Configurações com abas laterais, cartões de jogo que expandem (backup com
