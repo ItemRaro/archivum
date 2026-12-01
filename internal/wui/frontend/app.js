@@ -318,12 +318,22 @@ function setCount(id, text) {
   if (n) n.textContent = text;
 }
 
+// counts fills the Addons side-tab counts from a comparison view.
+function counts(v) {
+  setCount("diff", "(-" + v.missing.length + "/+" + v.extra.length + ")");
+  setCount("manage", "(" + v.installed.length + ")");
+}
+
+// refreshCounts updates the counts without the busy overlay (Install page).
+async function refreshCounts() {
+  try { counts(await api().Addons(S.addonsGame, S.addonsBackup)); } catch (e) { /* counts are optional */ }
+}
+
 async function addonsDiff() {
   const { games, head } = await addonsHeader();
   if (games.length === 0) return head;
   const v = await call("Addons", S.addonsGame, S.addonsBackup);
-  setCount("diff", "(-" + v.missing.length + "/+" + v.extra.length + ")");
-  setCount("manage", "(" + v.installed.length + ")");
+  counts(v);
   const out = [...head];
   if (v.backups.length === 0) { out.push(el("p.muted", {}, t("no_backups"))); return out; }
   const sel = el("select", { onchange: (e) => { S.addonsBackup = e.target.value; render(); } },
@@ -348,8 +358,7 @@ async function addonsManage() {
   const { games, head } = await addonsHeader();
   if (games.length === 0) return head;
   const v = await call("Addons", S.addonsGame, S.addonsBackup);
-  setCount("diff", "(-" + v.missing.length + "/+" + v.extra.length + ")");
-  setCount("manage", "(" + v.installed.length + ")");
+  counts(v);
   return [...head, el("p.muted.mono", {}, t("addons_dir", v.dir)), el("p.summary", {}, t("installed_count", v.installed.length)),
     el("div.cards", {}, v.installed.map((a) => addonCard(a, null, true)))];
 }
@@ -361,12 +370,16 @@ async function addonsInstall() {
   const go = async () => {
     const plan = await call("InstallZip", S.addonsGame, zip.value, true);
     if (plan.err) { output(plan); return; }
-    const body = [el("p", {}, t("install_ask", S.addonsGame)), el("pre.plan", {}, plan.out)];
+    // the CLI's "Dry run: nothing changed." line is noise in a confirm dialog
+    const preview = plan.out.split("\n").filter((l) => !l.startsWith("Dry run:")).join("\n");
+    const body = [el("p", {}, t("install_ask", S.addonsGame)), el("pre.plan", {}, preview)];
     const g = games.find((x) => x.name === S.addonsGame);
     if (g && !g.runCheck) body.push(el("p.warn-text", {}, t("cant_check_running")));
     if (!(await ask(t("install_title"), body, t("install_confirm")))) return;
     output(await call("InstallZip", S.addonsGame, zip.value, false));
+    refreshCounts();
   };
+  refreshCounts();
   return [...head, el("h1", {}, t("install_title")), el("p.muted", {}, t("install_hint")),
     el("div.row", {}, zip,
       btn(t("browse_zip"), async () => { const p = await call("BrowseZip"); if (p) zip.value = p; }),
