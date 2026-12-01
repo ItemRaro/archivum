@@ -45,6 +45,10 @@ Usage:
   archivum addons  [-g game] [--compare latest|N|file]
                                       installed addons (from .toc files), or
                                       what a backup's addons need here
+  archivum addons install   [-g game] <file.zip> [--yes] [--dry-run]
+  archivum addons uninstall [-g game] <folder>... [--yes]
+                                      replaced/uninstalled folders are moved to
+                                      Interface/archivum-trash, never deleted
   archivum config  [backup-dir <path> | keep <N> | keep-auto <N> | language en|pt-BR|auto]
   archivum ui      [--port N] [--no-browser]   local web UI (deprecated: use the window)
   archivum launcher [-g game] [--set "command" | --auto] [--start]
@@ -674,6 +678,14 @@ func (a *app) status(args []string) error {
 }
 
 func (a *app) addons(args []string) error {
+	if len(args) > 0 {
+		switch args[0] {
+		case "install":
+			return a.addonsInstall(args[1:])
+		case "uninstall":
+			return a.addonsUninstall(args[1:])
+		}
+	}
 	fs := flag.NewFlagSet("addons", flag.ContinueOnError)
 	game := fs.String("g", "", "game name")
 	compare := fs.String("compare", "", "compare with a backup: latest, N or file")

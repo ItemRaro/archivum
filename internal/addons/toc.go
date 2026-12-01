@@ -4,6 +4,7 @@ package addons
 import (
 	"bufio"
 	"errors"
+	"io"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -98,7 +99,13 @@ func parseTOC(path string) (a Addon, err error) {
 		return Addon{}, err
 	}
 	defer func() { err = errors.Join(err, f.Close()) }()
-	sc := bufio.NewScanner(f)
+	return ParseTOC(f)
+}
+
+// ParseTOC reads the ## header fields of a .toc file (Folder stays empty).
+func ParseTOC(r io.Reader) (Addon, error) {
+	var a Addon
+	sc := bufio.NewScanner(r)
 	sc.Buffer(make([]byte, 64*1024), 1024*1024)
 	first := true
 	for sc.Scan() {
