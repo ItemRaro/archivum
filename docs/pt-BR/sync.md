@@ -2,11 +2,12 @@
 
 > 🇺🇸 [English version](../sync.md)
 
-> **Status:** o backend de pasta sincronizada funciona de ponta a ponta:
-> `remote`, `push`, `pull` e `sync` ([uso](usage.md#sincronização-início)),
-> avisos de backup novo e a base em `state.json`. Ainda planejado:
-> `archivum launch`, `archivum watch`, `sync_config_wtf`, o backend
-> archivum-cloudsync. Esta página é atualizada conforme eles saem.
+> **Status:** os backends de pasta sincronizada e archivum-cloudsync
+> funcionam de ponta a ponta: `remote`, `push`, `pull` e `sync`
+> ([uso](usage.md#sincronização-início)), avisos de backup novo e a base
+> em `state.json`. Ainda planejado: `archivum launch`, `archivum watch`,
+> `sync_config_wtf`, uma página de sincronização na janela. Esta página é
+> atualizada conforme eles saem.
 
 O objetivo do [roadmap](roadmap.md#fase-2-sincronização-entre-máquinas):
 jogar num PC, sentar em outro e encontrar lá as mesmas configurações de
@@ -26,16 +27,18 @@ ou se para e pergunta. Restaurar continua sendo a
 ## Remotos
 
 Um remoto é um entre vários **backends** com as mesmas quatro operações:
-listar, enviar, baixar, apagar. O primeiro é:
+listar, enviar, baixar, apagar. Há dois:
 
 - **Pasta sincronizada**: qualquer pasta que outro programa mantém
   sincronizada (Syncthing, os apps de desktop do Google Drive / Dropbox /
   OneDrive, um compartilhamento de NAS, um mount do rclone). O archivum só
   lê e grava arquivos ali.
+- **archivum-cloudsync**: uma conta num servidor
+  [archivum-cloudsync](https://shiva.ddns.net/aerona-bot/archivum-cloudsync)
+  (pode ser hospedado por você), com criptografia de ponta a ponta. Veja
+  [abaixo](#backend-archivum-cloudsync).
 
-Depois vêm o servidor
-[archivum-cloudsync](roadmap.md#fase-2-sincronização-entre-máquinas)
-(criptografia ponta a ponta) e, mais tarde, WebDAV, S3 e outros.
+WebDAV, S3 e outros podem vir depois.
 
 ### Estrutura da pasta sincronizada
 
@@ -97,8 +100,34 @@ desconhecido, ou com tamanho ou checksum inválidos são ignorados.
 Arquivos desconhecidos na pasta são ignorados, nunca apagados.
 
 A pasta sincronizada é sua, então os backups ficam ali como são (sem
-criptografia). O backend archivum-cloudsync vai criptografar no cliente
+criptografia). O backend archivum-cloudsync criptografa no cliente
 antes do envio; o servidor só vê dados cifrados.
+
+## Backend archivum-cloudsync
+
+Entre uma vez com `archivum cloud login` (ou `cloud signup`; veja o
+[uso](usage.md#archivum-cloud-prévia)) e depois `archivum remote set
+cloud`. A partir daí `push`, `pull`, `sync` e `remote show` funcionam
+igual à pasta sincronizada.
+
+- Cada backup é selado neste PC com a chave de dados da conta (derivada
+  da sua senha; AES-256-GCM em blocos de 64 KiB, o último bloco marcado
+  para que um arquivo cortado não abra). O servidor guarda só esse texto
+  cifrado, com um id dado por ele.
+- A lista de backups (nomes, tamanhos, SHA-256, qual PC enviou) é um
+  único **manifesto criptografado** no servidor. O servidor não consegue
+  ler nem alterar sem que a chave de dados perceba. Ele tem um contador
+  que só sobe; cada PC lembra o maior que já viu (em `cloudsync.json`) e
+  recusa uma lista mais antiga, então um servidor não consegue voltar a
+  conta no tempo nem esconder backups novos sem ser notado.
+- Dois PCs gravando ao mesmo tempo: o manifesto só é trocado se não mudou
+  desde a leitura (`If-Match`); senão o archivum lê o novo e tenta de novo.
+- Downloads são decifrados num arquivo temporário e só ficam se todos os
+  blocos se autenticam e o tamanho e o SHA-256 batem com o manifesto. Um
+  byte alterado no servidor faz o download falhar sem deixar nada para
+  trás. Depois o backup passa pelas verificações normais do restore.
+- Se gravar o manifesto falhar depois que o backup já subiu, esse envio
+  órfão é apagado de novo.
 
 ## O que viaja
 
@@ -118,6 +147,7 @@ antes do envio; o servidor só vê dados cifrados.
 | Comando | O que faz |
 | --- | --- |
 | `archivum remote set folder <caminho>` | Usa uma pasta sincronizada como remoto. |
+| `archivum remote set cloud` | Usa a conta archivum-cloudsync conectada como remoto. |
 | `archivum remote show` | Mostra o remoto e o que há nele para cada jogo. |
 | `archivum push [backup]` | Envia o backup manual mais novo (ou o indicado). |
 | `archivum pull [backup]` | Baixa o backup remoto mais novo (ou o indicado) para a pasta de backups local. Não restaura. |

@@ -43,10 +43,16 @@ e o projeto usa [Versionamento Semântico](https://semver.org/lang/pt-BR/spec/v2
   gera a chave no seu PC; os parâmetros do argon2id vindos do servidor têm
   limites conferidos). O cadastro mostra a chave de recuperação uma vez. O
   token da sessão e a chave de dados ficam em `cloudsync.json` (modo 0600),
-  nunca a senha. O envio de backups vem depois. Na janela Wails:
+  nunca a senha. Na janela Wails:
   **Configurações > Cloudsync** (entrar ou criar conta, chave de
   recuperação num diálogo que só fecha com "Já anotei", espaço usado, PCs
   conectados com opção de desconectar os outros, sair).
+- `archivum remote set cloud`: sincronização (`push`, `pull`, `sync`,
+  `remote show`) pela conta archivum-cloudsync conectada. Os backups são
+  selados no PC; a lista de backups é um manifesto criptografado com um
+  contador que só sobe (uma lista mais antiga vinda do servidor é
+  recusada); gravações simultâneas tentam de novo; downloads só ficam se
+  todos os blocos se autenticam e tamanho + SHA-256 batem.
 
 ## [0.5.2] - 2026-11-30
 

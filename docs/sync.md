@@ -2,10 +2,11 @@
 
 > 🇧🇷 [Versão em português](pt-BR/sync.md)
 
-> **Status:** the synced-folder backend works end to end: `remote`,
-> `push`, `pull` and `sync` ([usage](usage.md#sync-early)), new-backup
-> notices and the base in `state.json`. Still planned: `archivum launch`,
-> `archivum watch`, `sync_config_wtf`, the archivum-cloudsync backend.
+> **Status:** the synced-folder and the archivum-cloudsync backends work
+> end to end: `remote`, `push`, `pull` and `sync`
+> ([usage](usage.md#sync-early)), new-backup notices and the base in
+> `state.json`. Still planned: `archivum launch`, `archivum watch`,
+> `sync_config_wtf`, a sync page in the window.
 > This page is updated as they ship.
 
 The goal from the [roadmap](roadmap.md#phase-2-sync-between-machines):
@@ -26,14 +27,17 @@ and safety backup.
 ## Remotes
 
 A remote is one of several **backends** behind the same four operations:
-list, upload, download, delete. The first one is:
+list, upload, download, delete. There are two:
 
 - **Synced folder**: any folder that something else keeps in sync
   (Syncthing, the Google Drive / Dropbox / OneDrive desktop apps, a NAS
   share, an rclone mount). archivum only reads and writes files there.
+- **archivum-cloudsync**: an account on an
+  [archivum-cloudsync](https://shiva.ddns.net/aerona-bot/archivum-cloudsync)
+  server (self-hostable), end-to-end encrypted. See
+  [below](#archivum-cloudsync-backend).
 
-Next come the [archivum-cloudsync](roadmap.md#phase-2-sync-between-machines)
-server (end-to-end encrypted), then WebDAV, S3 and others.
+WebDAV, S3 and others may come later.
 
 ### Layout of a synced folder
 
@@ -92,8 +96,35 @@ checksum are skipped. Unknown files in the folder are ignored, never
 deleted.
 
 The synced folder is yours, so the backups are stored there as they are
-(not encrypted). The archivum-cloudsync backend will encrypt on the client
+(not encrypted). The archivum-cloudsync backend encrypts on the client
 before upload; the server only ever sees ciphertext.
+
+## archivum-cloudsync backend
+
+Sign in once with `archivum cloud login` (or `cloud signup`; see
+[usage](usage.md#archivum-cloud-preview)), then `archivum remote set
+cloud`. From then on `push`, `pull`, `sync` and `remote show` work exactly
+as with a synced folder.
+
+- Every backup is sealed on this PC with the account's data key (derived
+  from your password; AES-256-GCM in 64 KiB chunks, the last chunk marked
+  so a cut-off file doesn't open). The server stores only that ciphertext
+  under an id it hands out.
+- The list of backups (names, sizes, SHA-256, which PC uploaded) is one
+  **encrypted manifest** on the server. The server can't read or edit it
+  without the data key being noticed. It carries a counter that only goes
+  up; each PC remembers the highest one it has seen (in `cloudsync.json`)
+  and refuses an older list, so a server can't silently roll the account
+  back or hide new backups.
+- Two PCs writing at once: the manifest is replaced only if it hasn't
+  changed since it was read (`If-Match`); otherwise archivum reads the new
+  one and tries again.
+- Downloads are decrypted into a temporary file and kept only when every
+  chunk authenticates and the size and SHA-256 match the manifest. A
+  changed byte on the server means the download fails and nothing is left
+  behind. Then the backup goes through the usual restore checks.
+- If uploading the manifest fails after the backup itself was uploaded,
+  the orphan upload is deleted again.
 
 ## What travels
 
@@ -113,6 +144,7 @@ before upload; the server only ever sees ciphertext.
 | Command | What it does |
 | --- | --- |
 | `archivum remote set folder <path>` | Use a synced folder as the remote. |
+| `archivum remote set cloud` | Use the signed-in archivum-cloudsync account as the remote. |
 | `archivum remote show` | Show the remote and what's on it for each game. |
 | `archivum push [backup]` | Upload the newest (or the named) manual backup. |
 | `archivum pull [backup]` | Download the newest (or the named) remote backup into the local backup folder. Doesn't restore. |

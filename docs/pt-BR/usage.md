@@ -137,11 +137,14 @@ Os primeiros comandos de sincronização. Eles levam backups entre este PC
 e um **remoto**; nunca mexem na WTF. Veja [sync.md](sync.md) para o
 design e o que ainda vem (`archivum sync`, `launch`).
 
-### `archivum remote [show | set folder <caminho> | off]`
+### `archivum remote [show | set folder <caminho> | set cloud | off]`
 
 `set folder` usa como remoto uma pasta que outro programa mantém
 sincronizada (Syncthing, app de nuvem, compartilhamento de NAS); ela
-precisa existir. `show` (o padrão) lista os backups do remoto por jogo, do
+precisa existir. `set cloud` usa a conta archivum-cloudsync em que você
+entrou (`archivum cloud login` antes); os backups são criptografados neste
+PC antes do envio (veja [sync.md](sync.md#backend-archivum-cloudsync)).
+`show` (o padrão) lista os backups do remoto por jogo, do
 mais novo para o mais antigo, com a máquina que enviou cada um e se ele já
 está aqui. `off` esquece o remoto (nada nele é apagado).
 

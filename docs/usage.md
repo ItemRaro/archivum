@@ -133,10 +133,13 @@ The first sync commands. They move backups between this PC and a
 **remote**; they never change WTF. See [sync.md](sync.md) for the design
 and what's still to come (`archivum sync`, `launch`).
 
-### `archivum remote [show | set folder <path> | off]`
+### `archivum remote [show | set folder <path> | set cloud | off]`
 
 `set folder` uses a folder kept in sync by something else (Syncthing, a
-cloud drive app, a NAS share) as the remote; it must exist. `show` (the
+cloud drive app, a NAS share) as the remote; it must exist. `set cloud`
+uses the archivum-cloudsync account you're signed in to (`archivum cloud
+login` first); backups are encrypted on this PC before upload (see
+[sync.md](sync.md#archivum-cloudsync-backend)). `show` (the
 default) lists the remote's backups per game, newest first, with the
 machine that uploaded each one and whether it's already here. `off`
 forgets the remote (nothing on it is deleted).

@@ -7,6 +7,8 @@ package cloudsynctest
 import (
 	"bytes"
 	"encoding/json"
+	"fmt"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -27,12 +29,16 @@ type Server struct {
 	Devices    map[string]string // token -> device id
 	Names      map[string]string // device id -> name
 	LoggedOut  int
-	n          int
+	// Sync: sealed manifest + its version, sealed backups by id.
+	Manifest    []byte
+	ManifestVer int
+	Blobs       map[string][]byte
+	n           int
 }
 
 // New starts the fake; Close it when done.
 func New() *Server {
-	f := &Server{Devices: map[string]string{}, Names: map[string]string{}}
+	f := &Server{Devices: map[string]string{}, Names: map[string]string{}, Blobs: map[string][]byte{}}
 	f.Server = httptest.NewServer(http.HandlerFunc(f.serve))
 	return f
 }
@@ -60,7 +66,12 @@ func (f *Server) serve(w http.ResponseWriter, r *http.Request) {
 		RecWrapped []byte          `json:"recovery_key"`
 		Invite     string          `json:"invite"`
 	}
-	_ = json.NewDecoder(r.Body).Decode(&in)
+	var body []byte
+	if r.Header.Get("Content-Type") == "application/octet-stream" {
+		body, _ = io.ReadAll(r.Body)
+	} else {
+		_ = json.NewDecoder(r.Body).Decode(&in)
+	}
 	token := strings.TrimPrefix(r.Header.Get("Authorization"), "Bearer ")
 	dev, authed := f.Devices[token]
 	session := func(code int) {
@@ -114,6 +125,39 @@ func (f *Server) serve(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 		fail(w, 404, "not_found", "no such device")
+	case p == "/api/v1/manifest" && r.Method == http.MethodGet:
+		w.Header().Set("ETag", fmt.Sprintf(`"v%d"`, f.ManifestVer))
+		if f.ManifestVer == 0 {
+			w.WriteHeader(http.StatusNoContent)
+			return
+		}
+		_, _ = w.Write(f.Manifest)
+	case p == "/api/v1/manifest" && r.Method == http.MethodPut:
+		if r.Header.Get("If-Match") != fmt.Sprintf(`"v%d"`, f.ManifestVer) {
+			fail(w, 412, "conflict", "another device wrote first")
+			return
+		}
+		f.ManifestVer++
+		f.Manifest = body
+		w.Header().Set("ETag", fmt.Sprintf(`"v%d"`, f.ManifestVer))
+		w.WriteHeader(http.StatusNoContent)
+	case p == "/api/v1/backups" && r.Method == http.MethodPost:
+		f.n++
+		id := fmt.Sprintf("b_%d", f.n)
+		f.Blobs[id] = body
+		reply(w, 201, map[string]any{"id": id})
+	case strings.HasPrefix(p, "/api/v1/backups/"):
+		id := strings.TrimPrefix(p, "/api/v1/backups/")
+		b, ok := f.Blobs[id]
+		switch {
+		case !ok:
+			fail(w, 404, "not_found", "no such backup")
+		case r.Method == http.MethodDelete:
+			delete(f.Blobs, id)
+			w.WriteHeader(http.StatusNoContent)
+		default:
+			_, _ = w.Write(b)
+		}
 	default:
 		fail(w, 404, "not_found", "not found")
 	}

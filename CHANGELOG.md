@@ -41,10 +41,16 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   derives the key on your PC; argon2id parameters from the server are
   bounds-checked). Sign-up shows the recovery key once. The session token
   and data key are kept in `cloudsync.json` (mode 0600), never the
-  password. Uploading backups comes later. In the Wails window:
+  password. In the Wails window:
   **Settings > Cloudsync** (sign in or create an account, recovery key in a
   dialog that only closes with "I wrote it down", storage used, signed-in
   PCs with sign-out for the others, sign out).
+- `archivum remote set cloud`: sync (`push`, `pull`, `sync`, `remote
+  show`) through the signed-in archivum-cloudsync account. Backups are
+  sealed on the PC; the backup list is an encrypted manifest whose counter
+  only goes up (an older list from the server is refused); concurrent
+  writes retry; downloads are kept only if every chunk authenticates and
+  size + SHA-256 match.
 
 ## [0.5.2] - 2026-11-30
 
