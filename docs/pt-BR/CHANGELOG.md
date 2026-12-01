@@ -23,6 +23,9 @@ e o projeto usa [Versionamento Semântico](https://semver.org/lang/pt-BR/spec/v2
   (`-tags wails,gtk3,production`). Fica na bandeja do sistema (menu Mostrar
   / Sair, fechar a janela só esconde, abrir de novo mostra a janela que já
   está rodando); `archivum --tray` inicia escondido na bandeja.
+  Configurações > Geral (no lugar da aba Idioma) tem "Iniciar com o sistema"
+  (opcional; começa escondido na bandeja); o menu da bandeja acompanha a
+  troca de idioma.
 - `archivum launcher [--set "comando" | --auto] [--start]`: o comando que
   abre o Battle.net de um jogo, detectado pelo Lutris no Linux (sem banco de
   dados, basta o arquivo `.yml` do jogo) ou pela pasta Arquivos de Programas

@@ -146,7 +146,14 @@ escolhe qual. A CLI é a mesma.
   escondido na bandeja (para "iniciar com o sistema"). No Linux a bandeja é
   um StatusNotifierItem via D-Bus: KDE, Xfce e Cinnamon mostram, o GNOME
   precisa da extensão AppIndicator. O ícone da bandeja é desenhado em Go
-  (`wui.TrayIcon`, mesmas formas do `img/logo.svg`).
+  (`wui.TrayIcon`, mesmas formas do `img/logo.svg`). O menu da bandeja
+  acompanha a troca de idioma.
+- Iniciar com o sistema: Configurações > Geral tem a caixa de opção
+  (desligada por padrão). Usa o autostart do Wails: no Linux
+  `~/.config/autostart/archivum.desktop` (respeita `$XDG_CONFIG_HOME`), no
+  Windows o valor `archivum` em `HKCU\...\CurrentVersion\Run`; os dois rodam
+  `archivum --tray`. A entrada do sistema é o único estado (nada no
+  `archivum.json`), então a caixa sempre mostra o que vai acontecer de fato.
 
 ## CI
 

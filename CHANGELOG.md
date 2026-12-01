@@ -22,7 +22,9 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   there); on Linux it uses GTK 3 + WebKitGTK 4.1 (`-tags wails,gtk3,production`).
   It lives in the system tray (Show / Quit menu, closing the window hides
   it, a second launch shows the running window); `archivum --tray` starts
-  hidden in the tray.
+  hidden in the tray. Settings > General (replaces the Language side tab)
+  has "Start with the system" (opt-in; starts hidden in the tray); the tray
+  menu follows the language switch.
 - `archivum launcher [--set "command" | --auto] [--start]`: the command that
   opens Battle.net for a game, detected from Lutris on Linux (no database
   needed, the game's `.yml` file is enough) or from Program Files on

@@ -141,7 +141,14 @@ approved, both exist and a build tag picks one. The CLI is the same.
   tray (for "start with the system"). On Linux the tray is a
   StatusNotifierItem over D-Bus: KDE, Xfce and Cinnamon show it, GNOME needs
   the AppIndicator extension. The tray icon is drawn in Go
-  (`wui.TrayIcon`, same shapes as `img/logo.svg`).
+  (`wui.TrayIcon`, same shapes as `img/logo.svg`). The tray menu follows
+  the language switch.
+- Start with the system: Settings > General has the opt-in checkbox (off by
+  default). It uses Wails' autostart: on Linux
+  `~/.config/autostart/archivum.desktop` (`$XDG_CONFIG_HOME` respected), on
+  Windows the `archivum` value under `HKCU\...\CurrentVersion\Run`; both run
+  `archivum --tray`. The OS entry is the only state (nothing in
+  `archivum.json`), so the checkbox always shows what will really happen.
 
 ## CI
 

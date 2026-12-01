@@ -107,7 +107,7 @@ function ask(title, body, okLabel, danger = false, noCancel = false) {
 const SIDES = {
   games: [["home", () => t("side_my_games")], ["add", () => t("side_add_game")]],
   addons: [["diff", () => t("side_diff")], ["manage", () => t("side_manage")], ["install", () => t("side_install")]],
-  settings: [["backups", () => t("backups")], ["language", () => t("side_language")], ["cloudsync", () => t("side_cloudsync")]],
+  settings: [["backups", () => t("backups")], ["general", () => t("side_general")], ["cloudsync", () => t("side_cloudsync")]],
 };
 
 function applyTexts() {
@@ -420,8 +420,22 @@ async function settingsBackups() {
     el("h2", {}, t("sizes")), el("div.row", {}, btn(t("measure"), measure)), sizes];
 }
 
-async function settingsLanguage() {
-  return [el("h1", {}, t("side_language")), el("p", {}, t("language_hint"))];
+async function settingsGeneral() {
+  const a = await call("Autostart");
+  const box = el("input", { type: "checkbox", id: "autostart", checked: a.enabled, disabled: !a.supported });
+  box.addEventListener("change", async () => {
+    output(await call("SetAutostart", box.checked));
+    render();
+  });
+  const out = [el("h1", {}, t("side_general")),
+    el("h2", {}, t("language")), el("p", {}, t("language_hint")),
+    el("h2", {}, t("autostart")),
+    el("label.check", {}, box, t("autostart_label"))];
+  if (!a.supported) out.push(el("p.muted", {}, t("autostart_unsupported")));
+  else if (a.err) out.push(el("p.warn-text", {}, t("error_prefix") + a.err));
+  else if (a.enabled) out.push(el("p.muted.mono", {}, a.where));
+  out.push(el("p.muted", {}, t("autostart_hint")));
+  return out;
 }
 
 async function settingsCloudsync() {
@@ -492,7 +506,7 @@ async function cloudAccount(st) {
 const PAGES = {
   "games/home": gamesHome, "games/add": gamesAdd,
   "addons/diff": addonsDiff, "addons/manage": addonsManage, "addons/install": addonsInstall,
-  "settings/backups": settingsBackups, "settings/language": settingsLanguage, "settings/cloudsync": settingsCloudsync,
+  "settings/backups": settingsBackups, "settings/general": settingsGeneral, "settings/cloudsync": settingsCloudsync,
 };
 
 // ---- boot ------------------------------------------------------------------

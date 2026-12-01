@@ -76,6 +76,15 @@ type Host interface {
 	OpenFile(title, pattern string) (string, error)
 	// OpenDir returns the chosen folder ("" = cancelled).
 	OpenDir(title string) (string, error)
+	// Autostart reports whether archivum is registered to start at login
+	// and where (the .desktop file or the registry key).
+	Autostart() (enabled bool, where string, err error)
+	// SetAutostart registers (with --tray, so it starts hidden) or removes
+	// the start-at-login entry.
+	SetAutostart(on bool) error
+	// LangChanged lets the toolkit relabel what lives outside the page
+	// (the tray menu).
+	LangChanged()
 }
 
 func (a *App) t(key string, args ...any) string {
@@ -125,7 +134,46 @@ func (a *App) SetLang(l string) Result {
 	a.mu.Lock()
 	a.lang = norm
 	a.mu.Unlock()
+	if a.host != nil {
+		a.host.LangChanged()
+	}
 	return result(a.b.Run("config", "language", norm))
+}
+
+// AutostartInfo is the "start with the system" state.
+type AutostartInfo struct {
+	Supported bool   `json:"supported"`
+	Enabled   bool   `json:"enabled"`
+	Where     string `json:"where"`
+	Err       string `json:"err"`
+}
+
+// Autostart reports whether archivum starts at login.
+func (a *App) Autostart() AutostartInfo {
+	if a.host == nil {
+		return AutostartInfo{}
+	}
+	on, where, err := a.host.Autostart()
+	info := AutostartInfo{Supported: true, Enabled: on, Where: where}
+	if err != nil {
+		info.Err = err.Error()
+	}
+	return info
+}
+
+// SetAutostart turns "start with the system" on (hidden in the tray) or off.
+func (a *App) SetAutostart(on bool) Result {
+	if a.host == nil {
+		return Result{Err: a.t("autostart_unsupported")}
+	}
+	if err := a.host.SetAutostart(on); err != nil {
+		return result("", err)
+	}
+	if !on {
+		return Result{Out: a.t("autostart_off")}
+	}
+	_, where, err := a.host.Autostart()
+	return result(a.t("autostart_on", where), err)
 }
 
 // Game is one registered install as the games page shows it.

@@ -35,7 +35,7 @@ func Run(b Backend) error {
 			OnSecondInstanceLaunch: func(application.SecondInstanceData) { show() },
 		},
 	})
-	a.host = v3Host{app}
+	a.host = &v3Host{app: app, relabel: func() {}}
 	win = app.Window.NewWithOptions(application.WebviewWindowOptions{
 		Name:             "main",
 		Title:            "archivum " + b.Version,
@@ -57,25 +57,53 @@ func Run(b Backend) error {
 	tray.SetIcon(TrayIcon(64))
 	tray.SetTooltip("archivum")
 	menu := app.NewMenu()
-	menu.Add(a.t("tray_show")).OnClick(func(*application.Context) { show() })
+	showItem := menu.Add(a.t("tray_show")).OnClick(func(*application.Context) { show() })
 	menu.AddSeparator()
-	menu.Add(a.t("tray_quit")).OnClick(func(*application.Context) { app.Quit() })
+	quitItem := menu.Add(a.t("tray_quit")).OnClick(func(*application.Context) { app.Quit() })
 	tray.SetMenu(menu)
 	tray.OnClick(show)
+	// The tray menu follows the language switch (SetLang -> LangChanged).
+	a.host.(*v3Host).relabel = func() {
+		showItem.SetLabel(a.t("tray_show"))
+		quitItem.SetLabel(a.t("tray_quit"))
+		menu.Update()
+	}
 	return app.Run()
 }
 
+// autostartID names the login entry (archivum.desktop / Run value "archivum").
+const autostartID = "archivum"
+
 // v3Host is the Host on top of a Wails v3 application.
-type v3Host struct{ app *application.App }
+type v3Host struct {
+	app     *application.App
+	relabel func()
+}
 
-func (h v3Host) OpenURL(u string) error { return h.app.Browser.OpenURL(u) }
+func (h *v3Host) LangChanged() { h.relabel() }
 
-func (h v3Host) OpenFile(title, pattern string) (string, error) {
+func (h *v3Host) Autostart() (bool, string, error) {
+	st, err := h.app.Autostart.Status()
+	return st.Enabled, st.Path, err
+}
+
+func (h *v3Host) SetAutostart(on bool) error {
+	if !on {
+		return h.app.Autostart.Disable()
+	}
+	// Started at login = hidden in the tray, not a window in the face.
+	return h.app.Autostart.EnableWithOptions(application.AutostartOptions{
+		Identifier: autostartID, Arguments: []string{"--tray"}})
+}
+
+func (h *v3Host) OpenURL(u string) error { return h.app.Browser.OpenURL(u) }
+
+func (h *v3Host) OpenFile(title, pattern string) (string, error) {
 	return h.app.Dialog.OpenFile().SetTitle(title).AddFilter(pattern, pattern).
 		CanChooseFiles(true).PromptForSingleSelection()
 }
 
-func (h v3Host) OpenDir(title string) (string, error) {
+func (h *v3Host) OpenDir(title string) (string, error) {
 	return h.app.Dialog.OpenFile().SetTitle(title).CanChooseFiles(false).
 		CanChooseDirectories(true).CanCreateDirectories(true).PromptForSingleSelection()
 }
