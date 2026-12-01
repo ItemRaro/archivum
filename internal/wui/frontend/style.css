@@ -97,7 +97,7 @@ input.num { width: 120px; }
 .item-main { flex: 1; min-width: 0; }
 .note { color: var(--muted); font-style: italic; margin-top: 2px; }
 .size { font-family: var(--mono); }
-.summary { font-weight: 600; }
+.summary { font-weight: 600; white-space: pre-wrap; }
 
 /* output panel */
 .output { background: var(--panel); border-top: 1px solid var(--line); }

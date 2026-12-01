@@ -6,10 +6,13 @@
 
 ```
 cmd/archivum/          CLI: argument parsing and output only; no args = the window
-cmd/archivum/gui.go    starts the Fyne app with the in-process CLI as backend
+cmd/archivum/gui_fyne.go  starts the Fyne app with the in-process CLI as backend (default build)
+cmd/archivum/gui_wails.go starts the Wails window instead (build tag `wails`, prototype)
 cmd/archivum/ui.go     `archivum ui` (deprecated): net/http + html/template
 cmd/archivum/ui/       embedded page templates and CSS (no JavaScript)
 internal/gui/          the desktop window (Fyne): pages, dialogs, drawn flags
+internal/wui/          the next window (Wails): Go methods bound to the page
+internal/wui/frontend/ its page: plain HTML + CSS + JavaScript, embedded, no npm
 internal/i18n/         en + pt-BR string catalog of the window
 internal/gameinstall/  exe → flavor detection, .build.info parser, finding installs
 internal/config/       per-machine config (JSON)
@@ -26,7 +29,7 @@ docs/                  English docs; docs/pt-BR/ holds the Portuguese ones
 
 Rules the code follows:
 
-- **Standard library only, plus [Fyne](https://fyne.io) for the window.**
+- **Standard library only, plus [Fyne](https://fyne.io) for the window (and [Wails](https://wails.io) for the next one).**
   No other third-party modules. Fyne needs cgo, so building needs a C
   compiler and the OpenGL/X11/Wayland headers (see
   [installation](installation.md#build-from-source)).
@@ -67,7 +70,7 @@ display, clicks the given `x,y` points with xdotool and saves an `xwd`
 screenshot after each (convert with `ffmpeg -i 00.xwd 00.png`).
 
 The window is tested headless with Fyne's test driver
-(`cmd/archivum/gui_test.go`): it taps the real buttons and checks backup,
+(`cmd/archivum/gui_fyne_test.go`): it taps the real buttons and checks backup,
 restore (preview, confirm, files back), delete, the running-game block, the
 language switch and the settings page. `internal/i18n` fails if a key is
 missing in a language, unused, or has different `%` verbs.
@@ -88,6 +91,42 @@ archivum backup && archivum restore latest --yes
 diff -r /tmp/pristine "$WTF" && echo identical
 ```
 
+## Wails window (prototype)
+
+The window is moving from Fyne to [Wails](https://wails.io) v2 (the
+system web view: WebKitGTK on Linux, WebView2 on Windows), because a web
+page can look modern and adapt to the window size. Until the new window is
+approved, both exist and a build tag picks one. The CLI is the same.
+
+- The page is plain HTML, CSS and JavaScript in `internal/wui/frontend/`,
+  embedded with `go:embed`. No JavaScript framework, no npm, no bundler, no
+  Wails CLI needed. The Go methods of `wui.App` are called from the page as
+  `window.go.wui.App.<Method>()`; texts come from `internal/i18n` (the page
+  gets both catalogs at start). User data is only put into the page as
+  text, never as HTML, and the page has a `default-src 'self'` CSP.
+- Build (Linux needs `libgtk-3-dev libwebkit2gtk-4.1-dev pkg-config`; the
+  Windows build needs no cgo; Windows 10/11 already ship WebView2):
+
+  ```sh
+  go build -tags wails,desktop,production,webkit2_41 -o archivum ./cmd/archivum
+  CGO_ENABLED=0 GOOS=windows go build -tags wails,desktop,production \
+    -ldflags -H=windowsgui -o archivum.exe ./cmd/archivum
+  ```
+
+- `cmd/archivum/wui_test.go` drives the bound methods without a web view
+  (backup, running-game block, restore preview and restore, delete, addon
+  comparison, settings, sizes, language, detect, forget, link allowlist).
+- Real window under Xvfb (the dev image has WebKitGTK):
+
+  ```sh
+  scripts/dev.sh go build -tags wails,desktop,production,webkit2_41 -o .build/archivum-wails ./cmd/archivum
+  docker run --rm -u "$(id -u):$(id -g)" -e HOME=/tmp -e BIN=.build/archivum-wails -e WAIT=8 \
+    -e WEBKIT_DISABLE_COMPOSITING_MODE=1 -e WEBKIT_DISABLE_SANDBOX_THIS_IS_DANGEROUS=1 \
+    -v "$PWD":/src -w /src archivum-dev scripts/gui-smoke.sh .build/wails 995,200
+  ```
+
+  The sandbox variable is for the throwaway test container only.
+
 ## CI
 
 `.gitlab-ci.yml` runs on merge requests, on `main` and on version tags:
@@ -96,7 +135,7 @@ diff -r /tmp/pristine "$WTF" && echo identical
 | --- | --- |
 | check | `fmt` (gofmt), `vet`, `lint` (golangci-lint) |
 | test | `go test -race` with coverage |
-| build | `build:linux` (linux/amd64) and `build:windows` (MinGW, `-H windowsgui`) in parallel |
+| build | `build:linux` (linux/amd64) and `build:windows` (MinGW, `-H windowsgui`) in parallel; on branches also `build:wails-linux` and `build:wails-windows` (prototype window, job artifacts only, not released) |
 | release | tags only: write `SHA256SUMS`, upload the binaries to the package registry, create the GitLab release |
 
 Every job that compiles installs gcc and the OpenGL/X11/Wayland headers

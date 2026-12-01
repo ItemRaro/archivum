@@ -9,6 +9,15 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+- Prototype of the new window built with Wails (system web view, plain
+  HTML/CSS/JavaScript, no npm): main tabs Games | Addons | Settings with
+  side tabs, expandable game cards (back up with a note, backups with
+  restore preview and delete), addon differences with counts and an
+  installed-addons list, settings with disk usage of the backup, WTF and
+  AddOns folders. Built with `-tags wails`; CI builds it as job artifacts
+  for testing. The released window is still the Fyne one.
+
 ## [0.5.2] - 2026-11-30
 
 ### Added

@@ -9,6 +9,16 @@ e o projeto usa [Versionamento Semântico](https://semver.org/lang/pt-BR/spec/v2
 
 ## [Unreleased]
 
+### Adicionado
+- Protótipo da janela nova feita com Wails (visualização web do sistema,
+  HTML/CSS/JavaScript puros, sem npm): abas principais Jogos | Addons |
+  Configurações com abas laterais, cartões de jogo que expandem (backup com
+  nota, backups com prévia da restauração e apagar), divergências de addons
+  com contagens e lista de addons instalados, configurações com o uso de
+  disco das pastas de backup, WTF e AddOns. Compilada com `-tags wails`; a
+  CI gera os binários como artefatos para teste. A janela publicada ainda é
+  a do Fyne.
+
 ## [0.5.2] - 2026-11-30
 
 ### Adicionado

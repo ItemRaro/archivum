@@ -8,6 +8,7 @@ const S = {
   tab: "games",
   side: { games: "home", addons: "diff", settings: "backups" },
   open: new Set(),       // expanded game cards
+  last: null,            // last action result shown in the output panel
   addonsGame: "",        // game picked on the Addons tab
   addonsBackup: "",      // backup the differences compare with ("" = newest)
   addonOpen: new Set(),  // expanded addon cards
@@ -52,6 +53,7 @@ function btn(label, onclick, kind = "") {
 }
 
 function output(r) {
+  S.last = r;
   const out = document.getElementById("out");
   const head = document.getElementById("out-title");
   let text = (r && r.out) || "";
@@ -113,6 +115,7 @@ function applyTexts() {
 
 async function render() {
   applyTexts();
+  output(S.last); // the empty-output hint follows the language too
   for (const b of document.querySelectorAll(".tab")) b.classList.toggle("active", b.dataset.tab === S.tab);
   const side = document.getElementById("side");
   side.replaceChildren(...SIDES[S.tab].map(([id, label]) =>

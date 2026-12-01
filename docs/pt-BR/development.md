@@ -6,10 +6,13 @@
 
 ```
 cmd/archivum/          CLI: só leitura de argumentos e saída; sem argumentos = a janela
-cmd/archivum/gui.go    inicia o app Fyne com a CLI no mesmo processo como backend
+cmd/archivum/gui_fyne.go  inicia o app Fyne com a CLI no mesmo processo como backend (build padrão)
+cmd/archivum/gui_wails.go inicia a janela Wails no lugar (build tag `wails`, protótipo)
 cmd/archivum/ui.go     `archivum ui` (obsoleto): net/http + html/template
 cmd/archivum/ui/       modelos das páginas e CSS embutidos (sem JavaScript)
 internal/gui/          a janela do programa (Fyne): páginas, diálogos, bandeiras desenhadas
+internal/wui/          a próxima janela (Wails): métodos Go ligados à página
+internal/wui/frontend/ a página dela: HTML + CSS + JavaScript puros, embutidos, sem npm
 internal/i18n/         catálogo de textos da janela em en + pt-BR
 internal/gameinstall/  exe → detecção da versão, leitor do .build.info, busca de instalações
 internal/config/       configuração da máquina (JSON)
@@ -26,7 +29,7 @@ docs/                  documentação em inglês; docs/pt-BR/ tem a versão em p
 
 Regras que o código segue:
 
-- **Só a biblioteca padrão, mais o [Fyne](https://fyne.io) para a janela.**
+- **Só a biblioteca padrão, mais o [Fyne](https://fyne.io) para a janela (e o [Wails](https://wails.io) para a próxima).**
   Nenhum outro módulo de terceiros. O Fyne precisa de cgo, então compilar
   exige um compilador C e os headers de OpenGL/X11/Wayland (veja
   [instalação](installation.md#compilar-a-partir-do-código)).
@@ -68,7 +71,7 @@ display virtual, clica nos pontos `x,y` dados com o xdotool e salva um
 screenshot `xwd` depois de cada um (converta com `ffmpeg -i 00.xwd 00.png`).
 
 A janela é testada sem tela com o driver de testes do Fyne
-(`cmd/archivum/gui_test.go`): os testes clicam nos botões de verdade e
+(`cmd/archivum/gui_fyne_test.go`): os testes clicam nos botões de verdade e
 conferem backup, restauração (prévia, confirmação, arquivos de volta),
 apagar, o bloqueio com o jogo aberto, a troca de idioma e a página de
 configurações. O `internal/i18n` falha se uma chave faltar num idioma, não
@@ -90,6 +93,46 @@ archivum backup && archivum restore latest --yes
 diff -r /tmp/original "$WTF" && echo idênticas
 ```
 
+## Janela Wails (protótipo)
+
+A janela está passando do Fyne para o [Wails](https://wails.io) v2 (a
+visualização web do sistema: WebKitGTK no Linux, WebView2 no Windows),
+porque uma página web consegue ter visual moderno e se adaptar ao tamanho
+da janela. Até a janela nova ser aprovada, as duas existem e uma build tag
+escolhe qual. A CLI é a mesma.
+
+- A página é HTML, CSS e JavaScript puros em `internal/wui/frontend/`,
+  embutidos com `go:embed`. Sem framework JavaScript, sem npm, sem bundler,
+  sem precisar da CLI do Wails. Os métodos Go de `wui.App` são chamados pela
+  página como `window.go.wui.App.<Método>()`; os textos vêm do
+  `internal/i18n` (a página recebe os dois catálogos ao abrir). Dados do
+  usuário só entram na página como texto, nunca como HTML, e a página tem
+  CSP `default-src 'self'`.
+- Compilar (no Linux precisa de `libgtk-3-dev libwebkit2gtk-4.1-dev
+  pkg-config`; a build do Windows não precisa de cgo; Windows 10/11 já vêm
+  com o WebView2):
+
+  ```sh
+  go build -tags wails,desktop,production,webkit2_41 -o archivum ./cmd/archivum
+  CGO_ENABLED=0 GOOS=windows go build -tags wails,desktop,production \
+    -ldflags -H=windowsgui -o archivum.exe ./cmd/archivum
+  ```
+
+- `cmd/archivum/wui_test.go` chama os métodos sem visualização web
+  (backup, bloqueio com o jogo aberto, prévia e restauração, apagar,
+  comparação de addons, configurações, tamanhos, idioma, procurar, esquecer,
+  lista de links permitidos).
+- Janela de verdade no Xvfb (a imagem de dev tem o WebKitGTK):
+
+  ```sh
+  scripts/dev.sh go build -tags wails,desktop,production,webkit2_41 -o .build/archivum-wails ./cmd/archivum
+  docker run --rm -u "$(id -u):$(id -g)" -e HOME=/tmp -e BIN=.build/archivum-wails -e WAIT=8 \
+    -e WEBKIT_DISABLE_COMPOSITING_MODE=1 -e WEBKIT_DISABLE_SANDBOX_THIS_IS_DANGEROUS=1 \
+    -v "$PWD":/src -w /src archivum-dev scripts/gui-smoke.sh .build/wails 995,200
+  ```
+
+  A variável do sandbox é só para o contêiner descartável de teste.
+
 ## CI
 
 O `.gitlab-ci.yml` roda em merge requests, na `main` e em tags de versão:
@@ -98,7 +141,7 @@ O `.gitlab-ci.yml` roda em merge requests, na `main` e em tags de versão:
 | --- | --- |
 | check | `fmt` (gofmt), `vet`, `lint` (golangci-lint) |
 | test | `go test -race` com cobertura |
-| build | `build:linux` (linux/amd64) e `build:windows` (MinGW, `-H windowsgui`) em paralelo |
+| build | `build:linux` (linux/amd64) e `build:windows` (MinGW, `-H windowsgui`) em paralelo; fora de tags também `build:wails-linux` e `build:wails-windows` (janela protótipo, só artefatos do job, fora das releases) |
 | release | só em tags: gera o `SHA256SUMS`, envia os binários para o registro de pacotes e cria a release no GitLab |
 
 Todo job que compila instala antes o gcc e os headers de
