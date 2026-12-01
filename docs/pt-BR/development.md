@@ -161,15 +161,39 @@ escolhe qual. A CLI é a mesma.
   `archivum --tray`. A entrada do sistema é o único estado (nada no
   `archivum.json`), então a caixa sempre mostra o que vai acontecer de fato.
 
+## Compilar e rodar a partir de um clone
+
+```sh
+git clone https://shiva.ddns.net/aerona-bot/archivum.git && cd archivum
+git checkout dev
+./run.sh              # compila se o código mudou e abre a janela
+./run.sh status       # qualquer subcomando; ./run.sh --tray abre na bandeja
+./build.sh --windows  # dist/archivum.exe (Go puro, sem cgo)
+```
+
+O `./build.sh` compila a janela Wails para este PC em `dist/archivum`
+(`--fyne` = a janela antiga da 0.5.x). Precisa de Go, gcc, pkg-config, GTK 3
+e WebKitGTK 4.1 (Arch/CachyOS: `sudo pacman -S --needed go gcc pkgconf gtk3
+webkit2gtk-4.1`) e avisa o que estiver faltando. O CI compila com o mesmo
+script.
+
+## Branches
+
+- `dev`: o trabalho do dia a dia. O pipeline dela é o rápido: verificações,
+  testes e os builds Wails (artefatos do job, sem release).
+- `main`: só recebe merges da `dev` quando uma versão foi testada; pipeline
+  completo. As releases saem de tags na `main`.
+
 ## CI
 
-O `.gitlab-ci.yml` roda em merge requests, na `main` e em tags de versão:
+O `.gitlab-ci.yml` roda em merge requests, na `main`, na `dev` e em tags de
+versão. Um push novo cancela o pipeline anterior que ainda estiver rodando:
 
 | Etapa | Jobs |
 | --- | --- |
 | check | `fmt` (gofmt), `vet`, `lint` (golangci-lint) |
 | test | `go test -race` com cobertura |
-| build | `build:linux` (linux/amd64) e `build:windows` (MinGW, `-H windowsgui`) em paralelo; fora de tags também `build:wails-linux` e `build:wails-windows` (janela protótipo, só artefatos do job, fora das releases) |
+| build | `build:linux` (linux/amd64) e `build:windows` (MinGW, `-H windowsgui`) em paralelo, só na `main`, em MRs para a `main` e em tags; fora de tags também `build:wails-linux` e `build:wails-windows` (janela protótipo, só artefatos do job, fora das releases) |
 | release | só em tags: gera o `SHA256SUMS`, envia os binários para o registro de pacotes e cria a release no GitLab |
 
 Todo job que compila instala antes o gcc e os headers de

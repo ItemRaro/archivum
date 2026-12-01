@@ -155,15 +155,38 @@ approved, both exist and a build tag picks one. The CLI is the same.
   `archivum --tray`. The OS entry is the only state (nothing in
   `archivum.json`), so the checkbox always shows what will really happen.
 
+## Build and run from a clone
+
+```sh
+git clone https://shiva.ddns.net/aerona-bot/archivum.git && cd archivum
+git checkout dev
+./run.sh              # builds when the code changed, then opens the window
+./run.sh status       # any subcommand; ./run.sh --tray starts in the tray
+./build.sh --windows  # dist/archivum.exe (pure Go cross build, no cgo)
+```
+
+`./build.sh` builds the Wails window for this PC into `dist/archivum`
+(`--fyne` = the old 0.5.x window). It needs Go, gcc, pkg-config, GTK 3 and
+WebKitGTK 4.1 (Arch/CachyOS: `sudo pacman -S --needed go gcc pkgconf gtk3
+webkit2gtk-4.1`) and says what is missing. CI builds with the same script.
+
+## Branches
+
+- `dev`: day-to-day work. Its pipeline is the fast one: checks, tests and
+  the Wails builds (job artifacts, no release).
+- `main`: only merges from `dev`, once a version is tested; full pipeline.
+  Releases are cut by tagging `main`.
+
 ## CI
 
-`.gitlab-ci.yml` runs on merge requests, on `main` and on version tags:
+`.gitlab-ci.yml` runs on merge requests, on `main`, on `dev` and on version
+tags. A newer push cancels the older running pipeline:
 
 | Stage | Jobs |
 | --- | --- |
 | check | `fmt` (gofmt), `vet`, `lint` (golangci-lint) |
 | test | `go test -race` with coverage |
-| build | `build:linux` (linux/amd64) and `build:windows` (MinGW, `-H windowsgui`) in parallel; on branches also `build:wails-linux` and `build:wails-windows` (prototype window, job artifacts only, not released) |
+| build | `build:linux` (linux/amd64) and `build:windows` (MinGW, `-H windowsgui`) in parallel, on `main`, MRs into `main` and tags only; on branches also `build:wails-linux` and `build:wails-windows` (prototype window, job artifacts only, not released) |
 | release | tags only: write `SHA256SUMS`, upload the binaries to the package registry, create the GitLab release |
 
 Every job that compiles installs gcc and the OpenGL/X11/Wayland headers

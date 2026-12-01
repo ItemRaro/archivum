@@ -88,6 +88,12 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ### Changed
 - `archivum backup` is refused while the game is running (it used to warn
   and back up anyway): no backups while you play.
+- Work moves to the `dev` branch with a fast pipeline (checks, tests, Wails
+  builds); the slow Fyne cgo builds run only on `main`, MRs into `main` and
+  tags. Newer pushes cancel older pipelines. Releases v0.1.0-v0.5.2 removed
+  (the tags stay); the next release comes from `main` after the merge.
+- New `./build.sh` (`--windows`, `--fyne`) and `./run.sh` to build and run
+  from a clone; CI's Wails jobs use the same script.
 - CI lint job downloads the Go modules first, with retries (proxy
   timeouts used to fail it as a lint finding).
 

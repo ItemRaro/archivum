@@ -10,6 +10,11 @@
 #   release - on a vX.Y.Z tag: SHA256SUMS, upload binaries + create the
 #             GitLab release
 #
+# Branches: work happens on `dev` (fast pipeline: checks, tests and the
+# Wails builds made with ./build.sh, artifacts only). `main` only gets
+# merges from dev and runs the full pipeline; a release is cut by tagging
+# main (vX.Y.Z). Newer pushes cancel older running pipelines (interruptible).
+#
 # Fyne needs cgo + OpenGL/X11/Wayland headers in every job that compiles
 # (vet, lint, test, build). Local equivalent: scripts/dev.Dockerfile.
 image: golang:1.27.1-bookworm
@@ -26,6 +31,7 @@ stages: [check, test, build, release]
 
 default:
   tags: [docker, linux, amd64, golang]
+  interruptible: true
 
 cache:
   key: go-$CI_COMMIT_REF_SLUG
@@ -38,9 +44,15 @@ cache:
       wayland-protocols gcc-mingw-w64-x86-64 >/dev/null
 
 workflow:
+  # No duplicate branch + MR pipelines for the same push.
+  auto_cancel:
+    on_new_commit: interruptible
   rules:
     - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_BRANCH && $CI_OPEN_MERGE_REQUESTS
+      when: never
     - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+    - if: $CI_COMMIT_BRANCH == "dev"
     - if: $CI_COMMIT_TAG =~ /^v\d+\.\d+\.\d+$/
 
 fmt:
@@ -109,6 +121,12 @@ test:
 
 .build: &build
   stage: build
+  # The Fyne cgo builds (the Windows cross build takes ~25 min) run on main,
+  # MRs into main and tags only, not on every dev push.
+  rules:
+    - if: $CI_COMMIT_TAG
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+    - if: $CI_MERGE_REQUEST_TARGET_BRANCH_NAME == $CI_DEFAULT_BRANCH
   before_script: *gui-deps
   script:
     - |
@@ -151,13 +169,10 @@ build:windows:
   needs: []
   rules:
     - if: $CI_COMMIT_TAG == null
+  # Built with the same ./build.sh Marcus uses, so the script is tested too.
   script:
-    - |
-      VERSION="$(cat VERSION)-wails+${CI_COMMIT_SHORT_SHA}"
-      mkdir -p dist
-      go build -trimpath -tags "$WAILS_TAGS" -ldflags "-s -w -X main.version=$VERSION $EXTRA_LDFLAGS" \
-        -o "dist/$OUT" ./cmd/archivum
-      ls -l dist
+    - ./build.sh $BUILD_FLAG
+    - mv "dist/$BUILT" "dist/$OUT" && ls -l dist
   artifacts:
     paths: [dist/]
     expire_in: 30 days
@@ -171,24 +186,24 @@ build:wails-linux:
   variables:
     GOOS: linux
     GOARCH: amd64
-    WAILS_TAGS: wails,gtk3,production
+    BUILD_FLAG: ""
+    BUILT: archivum
     OUT: archivum-wails-linux-amd64
-    EXTRA_LDFLAGS: ""
 
 build:wails-windows:
   <<: *wails
   variables:
     GOOS: windows
     GOARCH: amd64
-    CGO_ENABLED: "0"
-    WAILS_TAGS: wails,production
+    BUILD_FLAG: --windows
+    BUILT: archivum.exe
     OUT: archivum-wails-windows-amd64.exe
-    EXTRA_LDFLAGS: -H windowsgui
 
 release:
   stage: release
   needs: [build:linux, build:windows]
   cache: []
+  interruptible: false
   rules:
     - if: $CI_COMMIT_TAG =~ /^v\d+\.\d+\.\d+$/
   script:
