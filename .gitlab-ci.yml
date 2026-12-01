@@ -82,6 +82,15 @@ lint:
         [ "$i" = 4 ] && exit 1
         echo "apk add failed, retry $i in $((i * 15))s"; sleep $((i * 15))
       done
+    # proxy.golang.org TLS handshakes time out now and then on a cold
+    # cache; golangci-lint then reports it as a typecheck finding. Fetch
+    # the modules first, with retries.
+    - |
+      for i in 1 2 3 4; do
+        go mod download && break
+        [ "$i" = 4 ] && exit 1
+        echo "go mod download failed, retry $i in $((i * 15))s"; sleep $((i * 15))
+      done
   script:
     - golangci-lint run --timeout=20m ./...
     - GOOS=windows golangci-lint run --timeout=20m --build-tags wails,production ./cmd/... ./internal/wui/...

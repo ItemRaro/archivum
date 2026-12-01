@@ -88,6 +88,8 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ### Changed
 - `archivum backup` is refused while the game is running (it used to warn
   and back up anyway): no backups while you play.
+- CI lint job downloads the Go modules first, with retries (proxy
+  timeouts used to fail it as a lint finding).
 
 ### Fixed
 - Wails tray app: the timer starts only after the app has started; a sync

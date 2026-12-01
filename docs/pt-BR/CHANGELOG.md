@@ -90,6 +90,8 @@ e o projeto usa [Versionamento Semântico](https://semver.org/lang/pt-BR/spec/v2
 ### Alterado
 - `archivum backup` é recusado com o jogo aberto (antes avisava e fazia o
   backup mesmo assim): nada de backup enquanto você joga.
+- O job de lint do CI baixa os módulos Go antes, com novas tentativas
+  (timeouts do proxy o faziam falhar como se fosse um achado do lint).
 
 ### Corrigido
 - App da bandeja do Wails: o timer só começa depois que o app iniciou; um
