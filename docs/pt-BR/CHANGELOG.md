@@ -124,6 +124,13 @@ e o projeto usa [Versionamento Semântico](https://semver.org/lang/pt-BR/spec/v2
   lentos, rodam só na `main`, em MRs para a `main` e em tags. Um push novo
   cancela o pipeline anterior. Releases v0.1.0-v0.5.2 removidas (as tags
   ficam); a próxima release sai da `main` depois do merge.
+- Script de instalação para Linux `install.sh` (por usuário, sem root):
+  instala a última versão (SHA-256 conferido), `--build` a partir de um
+  clone ou `--local`; entrada no menu + ícone; verificação diária de versões
+  (timer de usuário do systemd) que avisa uma vez a cada versão nova, ou a
+  instala com `auto-update on`; `update`, `status`, `uninstall [--purge]`
+  (pergunta antes de apagar configurações/backups). CI: job `shellcheck` e
+  `install-test` (versão falsa via file://).
 - Novos `./build.sh` (`--windows`, `--fyne`) e `./run.sh` para compilar e
   rodar a partir de um clone; os jobs Wails do CI usam o mesmo script.
 - O job de lint do CI baixa os módulos Go antes, com novas tentativas

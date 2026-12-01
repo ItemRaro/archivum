@@ -2,6 +2,40 @@
 
 > 🇧🇷 [Versão em português](pt-BR/installation.md)
 
+## Linux: install script
+
+`install.sh` installs archivum for your user (no root): the program in
+`~/.local/bin`, an app menu entry with the icon, and a daily check for new
+releases that sends a desktop notification. With automatic updates on, the
+check installs the new release by itself (checksum verified against
+`SHA256SUMS`); otherwise you are notified once per new release.
+
+```sh
+git clone -b dev https://shiva.ddns.net/aerona-bot/archivum.git && cd archivum
+./install.sh install                 # latest release
+./install.sh install --auto-update   # ... and install new releases by themselves
+./install.sh install --build         # build this clone (./build.sh) and install it
+```
+
+While the repository is private, downloading releases needs a GitLab token
+with `read_api`: `--token <token>` once (saved with mode 600 for the update
+checks) or `ARCHIVUM_TOKEN`. It also checks GTK 3 / WebKitGTK 4.1 and offers
+to install them.
+
+After installing, the script lives in `~/.local/share/archivum-installer/`:
+
+```sh
+~/.local/share/archivum-installer/install.sh status
+~/.local/share/archivum-installer/install.sh update            # now
+~/.local/share/archivum-installer/install.sh auto-update on    # or off
+~/.local/share/archivum-installer/install.sh uninstall         # keeps settings and backups
+~/.local/share/archivum-installer/install.sh uninstall --purge # asks, then deletes them too
+```
+
+Uninstall also removes the menu entry, the icon, the "Start with the system"
+entry and the release check (`archivum-update.timer`). A running archivum
+keeps the old version until you quit it from the tray and open it again.
+
 ## Download a release
 
 Each release on the
@@ -100,11 +134,14 @@ don't need to edit it.
 
 ## Updating
 
-Download the new binary and replace the old one. The config and backups are
+With the install script: `install.sh update` (or automatic updates, above).
+By hand: download the new binary and replace the old one. The config and backups are
 kept. Every backup records its format version, and newer archivum versions
 keep reading older formats.
 
 ## Uninstalling
+
+With the install script: `install.sh uninstall [--purge]` (above). By hand:
 
 ```sh
 rm ~/.local/bin/archivum

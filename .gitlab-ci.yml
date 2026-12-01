@@ -107,6 +107,25 @@ lint:
     - golangci-lint run --timeout=20m ./...
     - GOOS=windows golangci-lint run --timeout=20m --build-tags wails,production ./cmd/... ./internal/wui/...
 
+# Shell scripts (installer, build/run helpers, dev scripts) on the shared
+# shell runner.
+shellcheck:
+  stage: check
+  image: koalaman/shellcheck-alpine:v0.10.0
+  tags: [docker, linux, amd64, shellscript]
+  cache: []
+  script:
+    - shellcheck install.sh build.sh run.sh scripts/*.sh
+
+# install.sh end to end against a fake release (file:// API) in a
+# temporary HOME.
+install-test:
+  stage: test
+  needs: []
+  cache: []
+  script:
+    - bash scripts/install_test.sh
+
 test:
   stage: test
   before_script: *gui-deps

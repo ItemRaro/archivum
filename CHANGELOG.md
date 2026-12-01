@@ -119,6 +119,13 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   builds); the slow Fyne cgo builds run only on `main`, MRs into `main` and
   tags. Newer pushes cancel older pipelines. Releases v0.1.0-v0.5.2 removed
   (the tags stay); the next release comes from `main` after the merge.
+- Linux install script `install.sh` (per user, no root): install from the
+  latest release (SHA-256 checked), `--build` from a clone or `--local`;
+  app menu entry + icon; daily release check (systemd user timer) that
+  notifies once per new release, or installs it with `auto-update on`;
+  `update`, `status`, `uninstall [--purge]` (asks before deleting
+  settings/backups). CI: `shellcheck` job and `install-test` (fake release
+  over file://).
 - New `./build.sh` (`--windows`, `--fyne`) and `./run.sh` to build and run
   from a clone; CI's Wails jobs use the same script.
 - CI lint job downloads the Go modules first, with retries (proxy

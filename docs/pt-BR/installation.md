@@ -2,6 +2,42 @@
 
 > 🇺🇸 [English version](../installation.md)
 
+## Linux: script de instalação
+
+O `install.sh` instala o archivum para o seu usuário (sem root): o programa
+em `~/.local/bin`, uma entrada no menu de aplicativos com o ícone e uma
+verificação diária de versões novas que manda uma notificação. Com a
+atualização automática ligada, a verificação instala a versão nova sozinha
+(com o checksum conferido no `SHA256SUMS`); senão, você é avisado uma vez a
+cada versão nova.
+
+```sh
+git clone -b dev https://shiva.ddns.net/aerona-bot/archivum.git && cd archivum
+./install.sh install                 # última versão
+./install.sh install --auto-update   # ... e instala as próximas sozinho
+./install.sh install --build         # compila este clone (./build.sh) e instala
+```
+
+Enquanto o repositório for privado, baixar as versões precisa de um token do
+GitLab com `read_api`: `--token <token>` uma vez (salvo com modo 600 para as
+verificações) ou `ARCHIVUM_TOKEN`. O script também confere o GTK 3 e o
+WebKitGTK 4.1 e oferece instalá-los.
+
+Depois de instalado, o script fica em `~/.local/share/archivum-installer/`:
+
+```sh
+~/.local/share/archivum-installer/install.sh status
+~/.local/share/archivum-installer/install.sh update            # agora
+~/.local/share/archivum-installer/install.sh auto-update on    # ou off
+~/.local/share/archivum-installer/install.sh uninstall         # mantém configurações e backups
+~/.local/share/archivum-installer/install.sh uninstall --purge # pergunta e apaga também
+```
+
+A desinstalação também remove a entrada do menu, o ícone, a entrada de
+"Iniciar com o sistema" e a verificação de versões (`archivum-update.timer`).
+Um archivum aberto continua na versão antiga até você sair pela bandeja e
+abrir de novo.
+
 ## Baixar uma versão pronta
 
 Cada release na
@@ -101,11 +137,14 @@ Normalmente não é preciso editá-lo.
 
 ## Atualizar
 
-Baixe o binário novo e substitua o antigo. A configuração e os backups são
+Com o script de instalação: `install.sh update` (ou a atualização automática,
+acima). À mão: baixe o binário novo e substitua o antigo. A configuração e os backups são
 mantidos. Cada backup registra a versão do seu formato, e versões novas do
 archivum continuam lendo os formatos antigos.
 
 ## Desinstalar
+
+Com o script de instalação: `install.sh uninstall [--purge]` (acima). À mão:
 
 ```sh
 rm ~/.local/bin/archivum
