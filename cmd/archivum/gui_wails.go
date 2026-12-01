@@ -15,7 +15,7 @@ import (
 // is closed.
 func runGUI() {
 	err := wui.Run(wui.Backend{Run: cliRun, Running: proc.Running, LoadConfig: loadConfig,
-		Launcher: launcherCmd, Version: version, Locale: wui.SystemLocale()})
+		Launcher: launcherCmd, SessionPath: sessionPath, Version: version, Locale: wui.SystemLocale()})
 	if err != nil {
 		attachConsole()
 		fmt.Fprintln(os.Stderr, "archivum:", err)

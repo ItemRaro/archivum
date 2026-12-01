@@ -79,7 +79,7 @@ async function call(method, ...args) {
 }
 
 // ask shows the modal dialog; resolves true on OK.
-function ask(title, body, okLabel, danger = false) {
+function ask(title, body, okLabel, danger = false, noCancel = false) {
   const dlg = document.getElementById("dlg");
   document.getElementById("dlg-title").textContent = title;
   const b = document.getElementById("dlg-body");
@@ -87,7 +87,9 @@ function ask(title, body, okLabel, danger = false) {
   const ok = document.getElementById("dlg-ok");
   ok.textContent = okLabel;
   ok.className = "btn " + (danger ? "danger" : "primary");
-  document.getElementById("dlg-cancel").textContent = t("cancel");
+  const cancel = document.getElementById("dlg-cancel");
+  cancel.textContent = t("cancel");
+  cancel.hidden = noCancel;
   return new Promise((resolve) => {
     dlg.addEventListener("close", () => resolve(dlg.returnValue === "ok"), { once: true });
     dlg.returnValue = "";
@@ -418,7 +420,68 @@ async function settingsLanguage() {
 }
 
 async function settingsCloudsync() {
-  return [el("h1", {}, t("side_cloudsync")), el("p.muted", {}, t("cloudsync_soon"))];
+  const st = await call("CloudStatus");
+  const head = [el("h1", {}, t("side_cloudsync")), el("p.muted", {}, t("cloud_intro"))];
+  if (st.signedIn) return head.concat(await cloudAccount(st));
+  const signup = S.cloudSignup === true;
+  const field = (label, input) => [el("label", {}, label), input];
+  const server = el("input.grow.mono", { type: "url", spellcheck: "false", value: S.cloudServer || st.defaultServer });
+  const user = el("input.grow", { type: "text", spellcheck: "false", autocomplete: "username" });
+  const pw = el("input.grow", { type: "password", autocomplete: signup ? "new-password" : "current-password" });
+  const pw2 = el("input.grow", { type: "password", autocomplete: "new-password" });
+  const device = el("input.grow", { type: "text", value: st.device });
+  const email = el("input.grow", { type: "email" });
+  const invite = el("input.grow.mono", { type: "text", spellcheck: "false" });
+  const mode = el("div.row.seg", {},
+    el("button.btn" + (signup ? "" : ".primary"), { type: "button", onclick: () => { S.cloudSignup = false; S.cloudServer = server.value; render(); } }, t("cloud_mode_signin")),
+    el("button.btn" + (signup ? ".primary" : ""), { type: "button", onclick: () => { S.cloudSignup = true; S.cloudServer = server.value; render(); } }, t("cloud_mode_signup")));
+  const form = el("div.form", {},
+    field(t("cloud_server"), server), field(t("cloud_username"), user), field(t("cloud_password"), pw),
+    signup ? field(t("cloud_password_again"), pw2) : null,
+    field(t("cloud_device"), device),
+    signup ? field(t("cloud_email"), email) : null,
+    signup ? field(t("cloud_invite"), invite) : null);
+  const go = async () => {
+    if (signup && pw.value !== pw2.value) { output({ err: t("cloud_pw_mismatch") }); return; }
+    const r = await call("CloudSignIn", server.value.trim(), user.value.trim(), pw.value, device.value.trim(), signup, email.value.trim(), invite.value.trim());
+    pw.value = ""; pw2.value = "";
+    output({ out: r.out, err: r.err });
+    if (r.err) return;
+    if (r.recovery) {
+      const body = [el("p", {}, t("cloud_recovery_text")), el("pre.recovery", {}, r.recovery)];
+      // shown until confirmed: closing with Esc would lose the key
+      while (!(await ask(t("cloud_recovery_title"), body, t("cloud_recovery_ok"), false, true))) { /* again */ }
+    }
+    S.cloudServer = "";
+    render();
+  };
+  return head.concat(mode, form, el("div.row", {}, btn(signup ? t("cloud_signup") : t("cloud_signin"), go, "primary")));
+}
+
+async function cloudAccount(st) {
+  const out = [el("div.item", {}, el("div.item-main", {},
+    el("b", {}, t("cloud_signed_as", st.username)),
+    el("div.muted.mono", {}, t("cloud_since", st.server, st.since)),
+    st.err ? el("div.warn-text", {}, t("cloud_offline", st.err)) : el("div", {}, t("cloud_storage", st.used, st.quota, st.backups))),
+  btn(t("cloud_signout"), async () => {
+    if (!(await ask(t("cloud_signout"), [el("p", {}, t("cloud_signout_ask", st.server))], t("cloud_signout"), true))) return;
+    output(await call("CloudSignOut"));
+    render();
+  }, "danger"))];
+  if (st.err) return out;
+  const devs = (await call("CloudDevices")) || [];
+  out.push(el("h2", {}, t("cloud_devices")));
+  for (const d of devs) {
+    out.push(el("div.item", {}, el("div.item-main", {},
+      el("b", {}, d.name || d.id), d.current ? el("span.pill.ok", {}, t("cloud_this_pc")) : null,
+      el("div.muted.mono", {}, d.id + "  " + t("cloud_last_used", d.lastUsed || "-"))),
+    d.current ? null : btn(t("cloud_remove_device"), async () => {
+      if (!(await ask(t("cloud_remove_device"), [el("p", {}, t("cloud_remove_ask", d.name || d.id))], t("cloud_remove_device"), true))) return;
+      output(await call("CloudRemoveDevice", d.id));
+      render();
+    }, "danger")));
+  }
+  return out;
 }
 
 const PAGES = {

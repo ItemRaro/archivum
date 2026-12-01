@@ -43,7 +43,10 @@ e o projeto usa [Versionamento Semântico](https://semver.org/lang/pt-BR/spec/v2
   gera a chave no seu PC; os parâmetros do argon2id vindos do servidor têm
   limites conferidos). O cadastro mostra a chave de recuperação uma vez. O
   token da sessão e a chave de dados ficam em `cloudsync.json` (modo 0600),
-  nunca a senha. O envio de backups vem depois.
+  nunca a senha. O envio de backups vem depois. Na janela Wails:
+  **Configurações > Cloudsync** (entrar ou criar conta, chave de
+  recuperação num diálogo que só fecha com "Já anotei", espaço usado, PCs
+  conectados com opção de desconectar os outros, sair).
 
 ## [0.5.2] - 2026-11-30
 

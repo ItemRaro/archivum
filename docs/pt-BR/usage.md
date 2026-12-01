@@ -199,7 +199,8 @@ de senha. Os backups são criptografados no seu PC: a senha gera a chave,
 então o servidor não consegue lê-los, e o primeiro login em cada PC precisa
 da senha. O cadastro mostra uma **chave de recuperação** uma única vez; sem
 ela, uma senha esquecida significa que ninguém consegue decifrar seus
-backups na nuvem. O endereço do servidor tem que ser `https://` (`http://`
+backups na nuvem. Na janela Wails o mesmo fica em **Configurações >
+Cloudsync**, com campo de senha. O endereço do servidor tem que ser `https://` (`http://`
 só para `localhost`). Este PC guarda o token da sessão e a chave de dados
 decifrada em `cloudsync.json`, ao lado do `archivum.json`, legível só por
 você; a senha nunca é guardada.

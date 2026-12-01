@@ -40,7 +40,9 @@ type Backend struct {
 	// Launcher returns the command that opens a game's launcher and where
 	// it came from (the CLI's launcherCmd).
 	Launcher func(in gameinstall.Install) (cmd []string, source string, err error)
-	Version  string
+	// SessionPath is the cloudsync session file (cloudsync.json, 0600).
+	SessionPath func() (string, error)
+	Version     string
 	// Locale is the system locale used when no language is configured.
 	Locale string
 }

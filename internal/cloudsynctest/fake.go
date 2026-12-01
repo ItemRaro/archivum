@@ -1,0 +1,120 @@
+// Package cloudsynctest is a small in-memory stand-in for an
+// archivum-cloudsync server (one account), for tests. It stores what the
+// client sends and checks the auth key and bearer token; it does no crypto,
+// which is the point: everything secret is derived on the client.
+package cloudsynctest
+
+import (
+	"bytes"
+	"encoding/json"
+	"net/http"
+	"net/http/httptest"
+	"strings"
+	"sync"
+	"time"
+)
+
+// Server is the fake. Fields are read by tests after the calls.
+type Server struct {
+	*httptest.Server
+	mu         sync.Mutex
+	KDF        json.RawMessage
+	Auth       []byte
+	Wrapped    []byte
+	RecAuth    []byte
+	RecWrapped []byte
+	Username   string
+	Devices    map[string]string // token -> device id
+	Names      map[string]string // device id -> name
+	LoggedOut  int
+	n          int
+}
+
+// New starts the fake; Close it when done.
+func New() *Server {
+	f := &Server{Devices: map[string]string{}, Names: map[string]string{}}
+	f.Server = httptest.NewServer(http.HandlerFunc(f.serve))
+	return f
+}
+
+func reply(w http.ResponseWriter, code int, v any) {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(code)
+	_ = json.NewEncoder(w).Encode(v)
+}
+
+func fail(w http.ResponseWriter, code int, c, msg string) {
+	reply(w, code, map[string]string{"error": c, "message": msg})
+}
+
+func (f *Server) serve(w http.ResponseWriter, r *http.Request) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	var in struct {
+		Username   string          `json:"username"`
+		Device     string          `json:"device_name"`
+		KDF        json.RawMessage `json:"kdf"`
+		Auth       []byte          `json:"auth_key"`
+		Wrapped    []byte          `json:"wrapped_key"`
+		RecAuth    []byte          `json:"recovery_auth_key"`
+		RecWrapped []byte          `json:"recovery_key"`
+		Invite     string          `json:"invite"`
+	}
+	_ = json.NewDecoder(r.Body).Decode(&in)
+	token := strings.TrimPrefix(r.Header.Get("Authorization"), "Bearer ")
+	dev, authed := f.Devices[token]
+	session := func(code int) {
+		f.n++
+		tok := "tok" + string(rune('a'+f.n))
+		id := "d_" + string(rune('a'+f.n))
+		f.Devices[tok], f.Names[id] = id, in.Device
+		reply(w, code, map[string]any{"token": tok, "device_id": id, "user_id": "u_1",
+			"username": f.Username, "wrapped_key": f.Wrapped, "kdf": f.KDF})
+	}
+	switch p := r.URL.Path; {
+	case p == "/api/v1/info":
+		reply(w, 200, map[string]any{"api": 1, "envelope_magic": "ARCVENC1", "registration": "invite"})
+	case p == "/api/v1/register":
+		if in.Invite != "good-invite" {
+			fail(w, 403, "invite_required", "an invite code is required to register on this server")
+			return
+		}
+		f.Username, f.KDF, f.Auth, f.Wrapped, f.RecAuth, f.RecWrapped = in.Username, in.KDF, in.Auth, in.Wrapped, in.RecAuth, in.RecWrapped
+		session(201)
+	case p == "/api/v1/prelogin":
+		reply(w, 200, map[string]any{"kdf": f.KDF})
+	case p == "/api/v1/login":
+		if in.Username != f.Username || f.Auth == nil || !bytes.Equal(in.Auth, f.Auth) {
+			fail(w, 401, "invalid_credentials", "wrong username or password")
+			return
+		}
+		session(200)
+	case !authed:
+		fail(w, 401, "unauthorized", "sign in first")
+	case p == "/api/v1/logout":
+		delete(f.Devices, token)
+		f.LoggedOut++
+		w.WriteHeader(http.StatusNoContent)
+	case p == "/api/v1/account":
+		reply(w, 200, map[string]any{"user_id": "u_1", "username": f.Username, "quota_bytes": 1 << 30,
+			"used_bytes": 0, "backups": 0, "device_id": dev})
+	case p == "/api/v1/devices":
+		var ds []map[string]any
+		for _, id := range f.Devices {
+			ds = append(ds, map[string]any{"id": id, "name": f.Names[id], "last_used": time.Now().UTC(), "current": id == dev})
+		}
+		reply(w, 200, map[string]any{"devices": ds})
+	case strings.HasPrefix(p, "/api/v1/devices/") && r.Method == http.MethodDelete:
+		id := strings.TrimPrefix(p, "/api/v1/devices/")
+		for tok, d := range f.Devices {
+			if d == id {
+				delete(f.Devices, tok)
+				w.WriteHeader(http.StatusNoContent)
+				return
+			}
+		}
+		fail(w, 404, "not_found", "no such device")
+	default:
+		fail(w, 404, "not_found", "not found")
+	}
+}

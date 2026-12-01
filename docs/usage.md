@@ -193,7 +193,8 @@ The password is read as one line from standard input (for scripts:
 password field. Backups are encrypted on your PC: the password derives the
 key, so the server can't read them, and the first sign-in on each PC needs
 the password. Sign-up prints a **recovery key** once; without it a forgotten
-password means nobody can decrypt your cloud backups. The server address
+password means nobody can decrypt your cloud backups. In the Wails window
+the same is under **Settings > Cloudsync**, with a password field. The server address
 must be `https://` (plain `http://` only for `localhost`). This PC keeps
 the session token and the decrypted data key in `cloudsync.json` next to
 `archivum.json`, readable only by you; the password is never stored.
