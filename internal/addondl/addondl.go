@@ -42,10 +42,44 @@ var (
 )
 
 // IsURL reports whether the Install field text is a link rather than a
-// local path.
+// local path (https://, http:// or a curseforge:// link).
 func IsURL(s string) bool {
 	s = strings.ToLower(strings.TrimSpace(s))
-	return strings.HasPrefix(s, "https://") || strings.HasPrefix(s, "http://")
+	return strings.HasPrefix(s, "https://") || strings.HasPrefix(s, "http://") || strings.HasPrefix(s, "curseforge:")
+}
+
+var numericID = regexp.MustCompile(`^[0-9]{1,12}$`)
+
+// SchemeURI turns a curseforge:// link (what the Install button on the
+// CurseForge site opens) into the API download link. Its exact form is
+// not documented, so the parsing is lenient about the host/path and the
+// key case: the query must carry a numeric addon id (addonId, projectId or
+// modId) and a numeric fileId, e.g. curseforge://install?addonId=1&fileId=2.
+func SchemeURI(raw string) (string, error) {
+	raw = strings.TrimSpace(raw)
+	if len(raw) > 2048 {
+		return "", errors.New("curseforge link too long")
+	}
+	u, err := url.Parse(raw)
+	if err != nil || !strings.EqualFold(u.Scheme, "curseforge") {
+		return "", fmt.Errorf("not a curseforge:// link: %q", raw)
+	}
+	var mod, file string
+	for k, v := range u.Query() {
+		if len(v) == 0 {
+			continue
+		}
+		switch strings.ToLower(k) {
+		case "addonid", "projectid", "modid":
+			mod = v[0]
+		case "fileid":
+			file = v[0]
+		}
+	}
+	if !numericID.MatchString(mod) || !numericID.MatchString(file) {
+		return "", fmt.Errorf("curseforge link without a numeric addon id and file id: %q", raw)
+	}
+	return "https://www.curseforge.com/api/v1/mods/" + mod + "/files/" + file + "/download", nil
 }
 
 // Link is a checked download link.
@@ -70,6 +104,13 @@ func Parse(raw string) (Link, error) {
 }
 
 func parse(raw string, allowed func(string) bool) (Link, error) {
+	if strings.HasPrefix(strings.ToLower(strings.TrimSpace(raw)), "curseforge:") {
+		api, err := SchemeURI(raw)
+		if err != nil {
+			return Link{}, err
+		}
+		raw = api
+	}
 	u, err := url.Parse(strings.TrimSpace(raw))
 	if err != nil {
 		return Link{}, fmt.Errorf("bad link: %w", err)

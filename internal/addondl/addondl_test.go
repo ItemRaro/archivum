@@ -14,6 +14,37 @@ import (
 	"time"
 )
 
+func TestSchemeURI(t *testing.T) {
+	ok := map[string][2]string{
+		"curseforge://install?addonId=61284&fileId=9801507":   {"61284", "9801507"},
+		"CurseForge://install/?projectID=1&FILEID=2&game=wow": {"1", "2"},
+		"curseforge://wow/install?modId=12&fileId=34":         {"12", "34"},
+		" curseforge:install?addonId=5&fileId=6 ":             {"5", "6"},
+	}
+	for raw, want := range ok {
+		l, err := Parse(raw)
+		if err != nil || l.ModID != want[0] || l.File != want[1] || l.URL.Host != "www.curseforge.com" || l.URL.Scheme != "https" {
+			t.Errorf("%q: %+v %v", raw, l, err)
+		}
+		if !IsURL(raw) {
+			t.Errorf("IsURL(%q) = false", raw)
+		}
+	}
+	for _, raw := range []string{
+		"curseforge://install?addonId=1",
+		"curseforge://install?fileId=2",
+		"curseforge://install?addonId=x&fileId=2",
+		"curseforge://install?addonId=1&fileId=2/../../x",
+		"curseforge://install?addonId=1234567890123&fileId=2",
+		"curseforge://install?addonId=1&fileId=2&" + strings.Repeat("a", 3000),
+		"curseforgex://install?addonId=1&fileId=2",
+	} {
+		if l, err := Parse(raw); err == nil {
+			t.Errorf("%q accepted: %+v", raw, l)
+		}
+	}
+}
+
 func TestParse(t *testing.T) {
 	ok := map[string][2]string{
 		"https://www.curseforge.com/api/v1/mods/1234/files/5678/download":     {"1234", "5678"},
