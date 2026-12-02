@@ -21,6 +21,9 @@ type Addon struct {
 	Author    string `json:"author,omitempty"`
 	Interface string `json:"interface,omitempty"`
 	CurseID   int    `json:"curse_id,omitempty"`
+	// Deps are the required dependencies (## Dependencies / RequiredDeps /
+	// Dep...). Not saved in addons.json, so its content stays the same.
+	Deps []string `json:"-"`
 }
 
 // Scan lists addon folders in dir. Blizzard_* folders are skipped. A missing
@@ -136,6 +139,16 @@ func ParseTOC(r io.Reader) (Addon, error) {
 		case "x-curse-project-id":
 			if n, err := strconv.Atoi(val); err == nil {
 				a.CurseID = n
+			}
+		default:
+			// WoW reads any "Dep..." key (Dependencies, Deps, Dep01) and
+			// RequiredDeps as required dependencies.
+			if k := strings.ToLower(key); strings.HasPrefix(k, "dep") || k == "requireddeps" {
+				for _, d := range strings.Split(val, ",") {
+					if d = strings.TrimSpace(d); d != "" {
+						a.Deps = append(a.Deps, d)
+					}
+				}
 			}
 		}
 	}

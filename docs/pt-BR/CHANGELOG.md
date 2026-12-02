@@ -10,6 +10,10 @@ e o projeto usa [Versionamento Semântico](https://semver.org/lang/pt-BR/spec/v2
 ## [Unreleased]
 
 ### Adicionado
+- A confirmação de instalação mostra o nome do addon no topo (o título do
+  .toc, ex.: EllesmereUI; em pacotes, o addon principal do qual as outras
+  pastas dependem ou que dá nome a elas). `addons install --dry-run` mostra
+  esse nome na primeira linha, `Addon: <título>`.
 - Os backups guardam o PC que os fez (id + nome do dispositivo no manifesto
   do arquivo; o id é criado no primeiro backup). `archivum list` tem a
   coluna PC e `archivum show` mostra

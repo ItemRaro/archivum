@@ -129,6 +129,7 @@ dialog { background: var(--panel); color: var(--text); border: 1px solid var(--l
 dialog::backdrop { background: rgba(0, 0, 0, .55); }
 dialog h2 { margin-top: 0; }
 .plan { max-height: 46vh; overflow: auto; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 10px; font-family: var(--mono); font-size: 12px; white-space: pre-wrap; }
+.addon-title { margin: 0 0 6px; font-size: 20px; color: var(--accent, inherit); overflow-wrap: anywhere; }
 .dlg-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
 .recovery { background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 14px; font-family: var(--mono); font-size: 15px; font-weight: 600; white-space: normal; overflow-wrap: anywhere; text-align: center; user-select: all; }
 .seg { margin-bottom: 14px; }

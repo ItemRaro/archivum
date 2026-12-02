@@ -66,6 +66,7 @@ func (a *app) addonsInstall(args []string) (err error) {
 	if err != nil {
 		return fmt.Errorf("%s: %w", filepath.Base(zipPath), err)
 	}
+	a.printf("Addon: %s\n", dash(p.Title()))
 	a.printf("%s: %d addon folder(s), %d files, %s\n", filepath.Base(zipPath), len(p.Folders), p.Files, humanBytes(p.Size))
 	replace := map[string]bool{}
 	for _, r := range p.Replace {

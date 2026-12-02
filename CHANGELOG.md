@@ -10,6 +10,10 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ## [Unreleased]
 
 ### Added
+- The install confirmation shows the addon's name on top (its .toc title,
+  e.g. EllesmereUI; for packs, the main addon the other folders depend on
+  or are named after). `addons install --dry-run` prints it as the first
+  line, `Addon: <title>`.
 - Backups record the PC that made them (device id + name in the archive's
   manifest; the id is made on the first backup). `archivum list` has a PC
   column and `archivum show` prints

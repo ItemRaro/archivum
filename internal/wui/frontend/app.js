@@ -454,11 +454,17 @@ async function addonsInstall() {
     }
     const plan = await call("InstallZip", S.addonsGame, zip.value, true);
     if (plan.err) { output(plan); return; }
-    // the CLI's "Dry run: nothing changed." line is noise in a confirm dialog
-    const preview = plan.out.split("\n").filter((l) => !l.startsWith("Dry run:")).join("\n");
+    // the CLI's "Dry run: nothing changed." line is noise in a confirm dialog;
+    // its "Addon: <title>" line becomes the dialog's heading
+    const lines = plan.out.split("\n");
+    const titleLine = lines.find((l) => l.startsWith("Addon: "));
+    const addonTitle = titleLine ? titleLine.slice("Addon: ".length).trim() : "";
+    const preview = lines.filter((l) => !l.startsWith("Dry run:") && l !== titleLine).join("\n");
     const g = games.find((x) => x.name === S.addonsGame);
     const queue = g && g.running; // game open: nothing written now, queued for its exit
-    const body = [el("p", {}, queue ? t("queue_ask", S.addonsGame) : t("install_ask", S.addonsGame)), el("pre.plan", {}, preview)];
+    const body = [];
+    if (addonTitle && addonTitle !== "-") body.push(el("h2.addon-title", {}, addonTitle));
+    body.push(el("p", {}, queue ? t("queue_ask", S.addonsGame) : t("install_ask", S.addonsGame)), el("pre.plan", {}, preview));
     if (g && !g.runCheck) body.push(el("p.warn-text", {}, t("cant_check_running")));
     if (!(await ask(t("install_title"), body, queue ? t("queue_confirm") : t("install_confirm")))) return;
     output(queue ? await call("QueueZip", S.addonsGame, zip.value) : await call("InstallZip", S.addonsGame, zip.value, false));
