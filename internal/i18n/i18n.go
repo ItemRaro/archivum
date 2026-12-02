@@ -218,6 +218,8 @@ var catalog = map[string]text{
 	"uninstall":              {"Uninstall", "Desinstalar"},
 	"update":                 {"Update", "Atualizar"},
 	"side_general":           {"General", "Geral"},
+	"side_collapse":          {"Collapse the side menu", "Recolher o menu lateral"},
+	"side_expand":            {"Expand the side menu", "Expandir o menu lateral"},
 	"language":               {"Language", "Idioma"},
 	"autostart":              {"Start with the system", "Iniciar com o sistema"},
 	"autostart_label":        {"Start archivum when I log in (it starts hidden in the system tray)", "Abrir o archivum quando eu entrar no sistema (ele começa escondido na bandeja)"},

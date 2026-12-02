@@ -128,6 +128,14 @@ func onOff(b bool) string {
 	return "off"
 }
 
+// sideMenuText is the window's side menu mode for `archivum config`.
+func sideMenuText(compact bool) string {
+	if compact {
+		return "compact"
+	}
+	return "full"
+}
+
 // sameFile reports whether the local file has o's size and SHA-256.
 func sameFile(path string, o remote.Object) (bool, error) {
 	st, err := os.Stat(path)

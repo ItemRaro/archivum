@@ -38,14 +38,31 @@ p { margin: 6px 0; }
 .flag img { width: 30px; height: 20px; border-radius: 3px; }
 
 /* body: side tabs + content */
-.main { display: grid; grid-template-columns: 200px 1fr; min-height: 0; }
-.side { background: var(--panel); border-right: 1px solid var(--line); padding: 12px 8px; display: flex; flex-direction: column; gap: 4px; }
+.main { display: grid; grid-template-columns: 200px 1fr; min-height: 0; transition: grid-template-columns .15s ease; }
+.side { background: var(--panel); border-right: 1px solid var(--line); padding: 12px 8px; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .side-tab {
-  display: flex; justify-content: space-between; gap: 6px; text-align: left; background: none; border: 0;
+  display: flex; align-items: center; gap: 10px; text-align: left; background: none; border: 0;
   color: var(--muted); font: inherit; padding: 9px 12px; border-radius: 8px; cursor: pointer; border-left: 3px solid transparent;
 }
 .side-tab:hover { background: var(--card); color: var(--text); }
 .side-tab.active { background: var(--card-hi); color: var(--text); border-left-color: var(--accent); }
+.side-label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* placeholder icon (first letter) until real icons arrive */
+.side-ico {
+  flex: none; width: 24px; height: 24px; border-radius: 6px; display: inline-grid; place-items: center;
+  background: var(--card); border: 1px solid var(--line); font-size: 12px; font-weight: 700; color: var(--muted);
+}
+.side-tab.active .side-ico { background: var(--accent); border-color: var(--accent); color: #fff; }
+.side-toggle {
+  margin-top: auto; align-self: flex-end; background: none; border: 1px solid transparent; border-radius: 8px;
+  color: var(--muted); font: inherit; font-size: 18px; line-height: 1; padding: 6px 10px; cursor: pointer;
+}
+.side-toggle:hover { color: var(--text); background: var(--card); border-color: var(--line); }
+body.compact .main { grid-template-columns: 60px 1fr; }
+body.compact .side { padding: 12px 6px; }
+body.compact .side-tab { justify-content: center; padding: 9px 0; }
+body.compact .side-label, body.compact .side-tab .count { display: none; }
+body.compact .side-toggle { align-self: center; }
 .count { color: var(--muted); font-size: 12px; }
 .content { overflow: auto; padding: 18px 24px 28px; }
 

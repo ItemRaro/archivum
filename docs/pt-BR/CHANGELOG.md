@@ -10,6 +10,10 @@ e o projeto usa [Versionamento Semântico](https://semver.org/lang/pt-BR/spec/v2
 ## [Unreleased]
 
 ### Adicionado
+- Menu lateral recolhível na janela: o botão « no fim do menu lateral o
+  reduz a ícones (por enquanto letras provisórias; o nome e a contagem
+  aparecem na dica ao passar o mouse), » expande de novo. A escolha fica
+  salva (`archivum config side-menu full|compact`).
 - Instalar addon a partir de um link: `archivum addons install <link>` e o
   campo da página Addons > Instalar aceitam um link de download do
   CurseForge (`https://www.curseforge.com/api/v1/mods/<id>/files/<id>/download`,

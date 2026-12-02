@@ -10,6 +10,10 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ## [Unreleased]
 
 ### Added
+- Collapsible side menu in the window: the « button at the bottom of the
+  side menu shrinks it to icons (placeholder letters for now; the label and
+  count show as a tooltip), » expands it again. The choice is remembered
+  (`archivum config side-menu full|compact`).
 - Install an addon from a link: `archivum addons install <link>` and the
   Addons > Install field accept a CurseForge download link
   (`https://www.curseforge.com/api/v1/mods/<id>/files/<id>/download`, no

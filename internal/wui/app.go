@@ -131,19 +131,33 @@ func result(out string, err error) Result {
 
 // Boot is everything the page needs on load.
 type Boot struct {
-	Version string                       `json:"version"`
-	Lang    string                       `json:"lang"`
-	Texts   map[string]map[string]string `json:"texts"`
+	Version     string                       `json:"version"`
+	Lang        string                       `json:"lang"`
+	Texts       map[string]map[string]string `json:"texts"`
+	SideCompact bool                         `json:"sideCompact"` // side menu collapsed to icons
 }
 
 // Init returns the version, the active language and both catalogs, so the
 // page can switch language without a round trip.
 func (a *App) Init() Boot {
+	compact := false
+	if cfg, err := a.b.LoadConfig(); err == nil {
+		compact = cfg.SideCompact
+	}
 	a.mu.Lock()
 	defer a.mu.Unlock()
-	return Boot{Version: a.b.Version, Lang: a.lang, Texts: map[string]map[string]string{
+	return Boot{Version: a.b.Version, Lang: a.lang, SideCompact: compact, Texts: map[string]map[string]string{
 		i18n.EN: i18n.All(i18n.EN), i18n.PT: i18n.All(i18n.PT),
 	}}
+}
+
+// SetSideCompact remembers whether the side menu is collapsed to icons.
+func (a *App) SetSideCompact(compact bool) Result {
+	v := "full"
+	if compact {
+		v = "compact"
+	}
+	return result(a.b.Run("config", "side-menu", v))
 }
 
 // SetLang switches the language and saves it in archivum.json.

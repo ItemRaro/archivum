@@ -806,16 +806,21 @@ func (a *app) compareAddons(s *backup.Service, ref string, installed []addons.Ad
 
 func (a *app) config(args []string) error {
 	if len(args) == 0 {
-		a.printf("config file: %s\nbackup-dir:  %s\nkeep:        %d manual backups per game\nkeep-auto:   %d automatic backups per game\nlanguage:    %s\nsync-interval: %s\nsync-pause:  %s\n",
+		a.printf("config file: %s\nbackup-dir:  %s\nkeep:        %d manual backups per game\nkeep-auto:   %d automatic backups per game\nlanguage:    %s\nsync-interval: %s\nsync-pause:  %s\nside-menu:   %s\n",
 			a.cfg.Path(), a.cfg.BackupDir, a.cfg.KeepManual, a.cfg.KeepAuto, dashAuto(a.cfg.Language),
-			syncIntervalText(a.cfg.SyncInterval), onOff(a.cfg.SyncPaused))
+			syncIntervalText(a.cfg.SyncInterval), onOff(a.cfg.SyncPaused), sideMenuText(a.cfg.SideCompact))
 		return nil
 	}
 	if len(args) != 2 {
 		return errors.New("usage: archivum config [backup-dir <path> | keep <N> | keep-auto <N> | language en|pt-BR|auto |\n" +
-			"                       sync-interval <minutes>|default | sync-pause on|off]")
+			"                       sync-interval <minutes>|default | sync-pause on|off | side-menu full|compact]")
 	}
 	switch args[0] {
+	case "side-menu":
+		if args[1] != "full" && args[1] != "compact" {
+			return errors.New("side-menu must be full or compact")
+		}
+		a.cfg.SideCompact = args[1] == "compact"
 	case "sync-interval":
 		n := 0
 		if args[1] != "default" {

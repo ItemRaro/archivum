@@ -38,6 +38,8 @@ type Config struct {
 	SyncPaused   bool `json:"sync_paused,omitempty"`
 	// Device identifies this install across sign-ins (see EnsureDevice).
 	Device *Device `json:"device,omitempty"`
+	// SideCompact keeps the window's side menu collapsed to icons.
+	SideCompact bool `json:"side_compact,omitempty"`
 
 	path string
 }

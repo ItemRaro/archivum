@@ -384,6 +384,7 @@ atuais.
 | `archivum config language <en\|pt-BR\|auto>` | Idioma da janela (`auto` = idioma do sistema) |
 | `archivum config sync-interval <minutos\|default>` | De quanto em quanto tempo o app da bandeja sincroniza (5 a 1440 minutos; padrão 30) |
 | `archivum config sync-pause <on\|off>` | Pausa as sincronizações automáticas do app da bandeja (o backup de saída do jogo continua) |
+| `archivum config side-menu <full\|compact>` | Menu lateral da janela com nomes, ou recolhido só com ícones (o botão « / » no fim do menu faz o mesmo) |
 
 ### `archivum` / `archivum gui`
 

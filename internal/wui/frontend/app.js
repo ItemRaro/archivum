@@ -6,6 +6,7 @@
 const S = {
   lang: "en", texts: {}, version: "",
   tab: "games",
+  compact: false,        // side menu collapsed to icons (saved in config)
   side: { games: "home", addons: "diff", settings: "backups" },
   open: new Set(),       // expanded game cards
   last: null,            // last action result shown in the output panel
@@ -110,6 +111,13 @@ const SIDES = {
   settings: [["backups", () => t("backups")], ["general", () => t("side_general")], ["device", () => t("side_device")], ["cloudsync", () => t("side_cloudsync")]],
 };
 
+// sideIcon is the placeholder icon of a side tab until real icons exist:
+// the label's first letter (so the collapsed menu already works).
+function sideIcon(label) {
+  const m = String(label).match(/\p{L}|\p{N}/u);
+  return m ? m[0].toUpperCase() : "•";
+}
+
 function applyTexts() {
   document.documentElement.lang = S.lang;
   for (const n of document.querySelectorAll("[data-t]")) n.textContent = t(n.dataset.t);
@@ -125,11 +133,32 @@ async function render() {
   output(S.last); // the empty-output hint follows the language too
   for (const b of document.querySelectorAll(".tab")) b.classList.toggle("active", b.dataset.tab === S.tab);
   const side = document.getElementById("side");
+  document.body.classList.toggle("compact", S.compact);
+  const glyph = el("span.side-toggle-ico", { "aria-hidden": "true" });
+  const toggle = el("button.side-toggle", {
+    type: "button", id: "side-toggle",
+    onclick: async () => {
+      S.compact = !S.compact;
+      paintToggle(); // no re-render: the page keeps what was typed
+      const r = await call("SetSideCompact", S.compact);
+      if (r.err) output(r);
+    },
+  }, glyph);
+  const paintToggle = () => {
+    document.body.classList.toggle("compact", S.compact);
+    const label = S.compact ? t("side_expand") : t("side_collapse");
+    toggle.title = label;
+    toggle.setAttribute("aria-label", label);
+    toggle.setAttribute("aria-expanded", S.compact ? "false" : "true");
+    glyph.textContent = S.compact ? "»" : "«";
+  };
+  paintToggle();
   side.replaceChildren(...SIDES[S.tab].map(([id, label]) =>
     el("button.side-tab" + (S.side[S.tab] === id ? ".active" : ""), {
-      type: "button", "data-side": id,
+      type: "button", "data-side": id, "data-label": label(), title: label(),
       onclick: () => { S.side[S.tab] = id; render(); },
-    }, el("span", {}, label()), el("span.count", { id: "count-" + id }))));
+    }, el("span.side-ico", { "aria-hidden": "true" }, sideIcon(label())),
+    el("span.side-label", {}, label()), el("span.count", { id: "count-" + id }))), toggle);
   const content = document.getElementById("content");
   const page = PAGES[S.tab + "/" + S.side[S.tab]];
   content.replaceChildren(el("p.muted", {}, t("loading")));
@@ -322,7 +351,11 @@ function addonCard(a, extra, installed = false) {
 
 function setCount(id, text) {
   const n = document.getElementById("count-" + id);
-  if (n) n.textContent = text;
+  if (!n) return;
+  n.textContent = text;
+  // collapsed menu: the count lives in the tooltip
+  const b = n.closest(".side-tab");
+  if (b) b.title = b.dataset.label + (text ? " " + text : "");
 }
 
 // counts fills the Addons side-tab counts from a comparison view.
@@ -637,7 +670,7 @@ const PAGES = {
 
 async function boot() {
   const b = await api().Init();
-  S.lang = b.lang; S.texts = b.texts; S.version = b.version;
+  S.lang = b.lang; S.texts = b.texts; S.version = b.version; S.compact = !!b.sideCompact;
   document.getElementById("version").textContent = b.version;
   for (const tab of document.querySelectorAll(".tab")) {
     tab.addEventListener("click", () => { S.tab = tab.dataset.tab; render(); });
