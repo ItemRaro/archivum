@@ -82,15 +82,18 @@ Usage:
   archivum cloud   [status]           archivum-cloudsync account (preview)
   archivum cloud   signup|login <username> [--server URL] [--device NAME]
                    [--email E] [--invite CODE]   password: one line on stdin
-  archivum cloud   logout | devices [--remove ID]
+                                      signing in makes the account the sync
+                                      target and syncs the settings once
+  archivum cloud   use | logout | devices [--remove ID]
   archivum device  [show | --json | set [--name N] [--comment C] | forget <id>]
                                       this PC's sync identity (random id made
                                       once; backups carry it) and, with
                                       Cloudsync, the account's PCs
-  archivum settings [show | push | pull [--as <device id>]]
-                                      settings in the Cloudsync account
+  archivum settings [show | push | sync | pull [--as <device id>]]
+                                      settings in the Cloudsync account (sync =
+                                      the sign-in step; the window pushes on Quit)
                                       (shared prefs + each PC's games and
-                                      backup folder); --as = this PC is
+                                      copy folder); --as = this PC is
                                       that PC (after a reinstall)
   archivum version
 

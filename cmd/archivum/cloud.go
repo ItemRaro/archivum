@@ -65,6 +65,11 @@ func (a *app) cloud(args []string) error {
 	switch args[0] {
 	case "signup", "login":
 		return a.cloudSignIn(ctx, path, args[0] == "signup", args[1:])
+	case "use":
+		if len(args) != 1 {
+			return errors.New("usage: archivum cloud use")
+		}
+		return a.cloudUse()
 	case "logout":
 		s, err := cloudsync.LoadSession(path)
 		if err != nil {
@@ -110,7 +115,7 @@ func (a *app) cloud(args []string) error {
 		a.printf("Storage:  %s of %s, %d backup(s)\n", humanBytes(acc.UsedBytes), humanBytes(acc.QuotaBytes), acc.Backups)
 		return nil
 	}
-	return fmt.Errorf("unknown cloud command %q (signup, login, logout, status, devices)", args[0])
+	return fmt.Errorf("unknown cloud command %q (signup, login, use, logout, status, devices)", args[0])
 }
 
 func (a *app) cloudSignIn(ctx context.Context, path string, signup bool, args []string) error {
@@ -161,6 +166,36 @@ func (a *app) cloudSignIn(ctx context.Context, path string, signup bool, args []
 	if recovery != "" {
 		a.printf("\nRECOVERY KEY (shown only now; write it down and keep it safe):\n\n  %s\n\n", recovery)
 		a.println("Without it, a forgotten password means your cloud backups can't be decrypted by anyone.")
+	}
+	return a.cloudUse()
+}
+
+// cloudUse runs after every sign-in (and as `archivum cloud use`): the
+// account becomes the sync remote (Marcus: signing in = Cloudsync is the
+// sync target, no extra button) and the settings are synced once. Sync
+// problems are warnings: the sign-in itself worked.
+func (a *app) cloudUse() error {
+	path, err := sessionPath()
+	if err != nil {
+		return err
+	}
+	s, err := cloudsync.LoadSession(path)
+	if err != nil {
+		return fmt.Errorf("%w: run `archivum cloud login <username>` first", err)
+	}
+	if a.cfg.Remote == nil || a.cfg.Remote.Type != "cloud" {
+		if a.cfg.Remote != nil && a.cfg.Remote.Type == "folder" {
+			a.printf("The synced folder %s is no longer the sync target (nothing there was deleted). "+
+				"For a Drive/Syncthing copy use: archivum config copy-dir <path>\n", a.cfg.Remote.Path)
+		}
+		a.cfg.Remote = &config.Remote{Type: "cloud"}
+		if err := a.cfg.Save(); err != nil {
+			return err
+		}
+	}
+	a.printf("Sync target: archivum-cloudsync %s as %s.\n", s.Server, s.Username)
+	if err := a.settings([]string{"sync"}); err != nil {
+		a.printf("warning: settings not synced: %v\n", err)
 	}
 	return nil
 }

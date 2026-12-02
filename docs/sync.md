@@ -102,8 +102,9 @@ before upload; the server only ever sees ciphertext.
 ## archivum-cloudsync backend
 
 Sign in once with `archivum cloud login` (or `cloud signup`; see
-[usage](usage.md#archivum-cloud-preview)), then `archivum remote set
-cloud`. From then on `push`, `pull`, `sync` and `remote show` work exactly
+[usage](usage.md#archivum-cloud-preview)): signing in makes the account the
+remote by itself (`archivum remote set cloud` does the same by hand). From
+then on `push`, `pull`, `sync` and `remote show` work exactly
 as with a synced folder.
 
 - Every backup is sealed on this PC with the account's data key (derived

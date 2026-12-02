@@ -30,12 +30,20 @@ func TestSettingsCommand(t *testing.T) {
 	cli(t, "config", "keep", "7")
 	cli(t, "add", game)
 	cli(t, "device", "set", "--name", "SHAR", "--comment", "gaming PC")
-	if err := run([]string{"cloud", "signup", "alice", "--server", f.URL, "--invite", "good-invite"}, io.Discard, strings.NewReader("pw-one-two\n")); err != nil {
+	var signup strings.Builder
+	if err := run([]string{"cloud", "signup", "alice", "--server", f.URL, "--invite", "good-invite"}, &signup, strings.NewReader("pw-one-two\n")); err != nil {
 		t.Fatal(err)
 	}
-	cli(t, "remote", "set", "cloud")
-	if out := cli(t, "settings"); !strings.Contains(out, "none saved yet") {
-		t.Fatalf("empty settings:\n%s", out)
+	// Signing in = the account is the sync target + settings synced once
+	// (the account had none: this PC's become the account's).
+	if out := signup.String(); !strings.Contains(out, "Sync target: archivum-cloudsync") || !strings.Contains(out, "the account had none") {
+		t.Fatalf("signup:\n%s", out)
+	}
+	if c, _ := config.Load(cfgA); c.Remote == nil || c.Remote.Type != "cloud" {
+		t.Fatalf("remote after signup: %+v", c.Remote)
+	}
+	if out := cli(t, "settings"); !strings.Contains(out, "language: pt-BR") {
+		t.Fatalf("settings after signup:\n%s", out)
 	}
 	if out := cli(t, "settings", "push"); !strings.Contains(out, "this PC (SHAR, 1 game(s))") {
 		t.Fatalf("push:\n%s", out)
@@ -53,10 +61,18 @@ func TestSettingsCommand(t *testing.T) {
 	// B: a reinstall with an empty config.
 	cfgB := filepath.Join(t.TempDir(), "config.json")
 	t.Setenv("ARCHIVUM_CONFIG", cfgB)
-	if err := run([]string{"cloud", "login", "alice", "--server", f.URL}, io.Discard, strings.NewReader("pw-one-two\n")); err != nil {
+	var login strings.Builder
+	if err := run([]string{"cloud", "login", "alice", "--server", f.URL}, &login, strings.NewReader("pw-one-two\n")); err != nil {
 		t.Fatal(err)
 	}
-	cli(t, "remote", "set", "cloud")
+	// Fresh install: shared prefs applied at sign-in, but B is NOT
+	// registered as a new PC (it may be A after a reinstall).
+	if b, _ := config.Load(cfgB); b.Language != "pt-BR" || b.KeepManual != 7 || b.Remote == nil || b.Remote.Type != "cloud" {
+		t.Fatalf("after login:\n%s\n%+v", login.String(), b)
+	}
+	if out := cli(t, "device"); !strings.Contains(out, "PCs in the Cloudsync account: 1\n") {
+		t.Fatalf("fresh install registered itself at sign-in:\n%s", out)
+	}
 	if err := run([]string{"settings", "pull", "--as", "../x"}, io.Discard, strings.NewReader("")); err == nil {
 		t.Fatal("bad --as accepted")
 	}

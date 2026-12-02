@@ -34,6 +34,11 @@ func TestWailsCloud(t *testing.T) {
 	if r.Err != "" || len(strings.Split(r.Recovery, "-")) != 13 {
 		t.Fatalf("signup: %+v", r)
 	}
+	// Signing in made the account the sync target and synced the settings.
+	if cfg, err := loadConfig(); err != nil || cfg.Remote == nil || cfg.Remote.Type != "cloud" ||
+		!strings.Contains(r.Out, "Sync target: archivum-cloudsync") || !strings.Contains(r.Out, "Settings:") {
+		t.Fatalf("after sign-in: %+v %v", r, err)
+	}
 	path, _ := sessionPath()
 	raw, err := os.ReadFile(path)
 	if err != nil || strings.Contains(string(raw), "pw-one-two") {

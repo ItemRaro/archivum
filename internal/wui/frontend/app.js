@@ -225,12 +225,13 @@ async function fillGame(body, g) {
   const src = el("div.muted", {});
   const launcherBox = el("div.launcher", {},
     el("label", {}, t("launcher_cmd")),
+    el("div.muted.small", {}, t("launcher_hint")),
     el("div.row", {}, cmd, btn(t("save"), async () => {
       const r = await call("SetLauncher", g.name, cmd.value);
       output(r);
       fillLauncher();
     })),
-    src, el("div.muted.small", {}, t("launcher_hint")));
+    src);
   async function fillLauncher() {
     const l = await call("Launcher", g.name);
     cmd.value = l.cmd || "";
@@ -493,9 +494,9 @@ async function settingsBackups() {
   return [el("h1", {}, t("backups")),
     el("div.form", {},
       el("label", {}, t("backup_dir")),
-      el("div", {}, el("div.mono", { id: "main-dir" }, s.backupDir), el("p.muted", {}, t("backup_dir_fixed"))),
+      el("div", {}, el("p.muted", {}, t("backup_dir_fixed")), el("div.mono", { id: "main-dir" }, s.backupDir)),
       el("label", {}, t("copy_dir")),
-      el("div", {}, copyRow, el("p.muted", { id: "copy-hint" }, t("copy_dir_hint"))),
+      el("div", {}, el("p.muted", { id: "copy-hint" }, t("copy_dir_hint")), copyRow),
       el("label", {}, t("keep")), keep,
       el("label", {}, t("keep_auto")), keepAuto),
     el("div.row", {}, btn(t("save"), async () => {
@@ -515,11 +516,11 @@ async function settingsGeneral() {
   const out = [el("h1", {}, t("side_general")),
     el("h2", {}, t("language")), el("p", {}, t("language_hint")),
     el("h2", {}, t("autostart")),
+    el("p.muted", {}, t("autostart_hint")),
     el("label.check", {}, box, t("autostart_label"))];
   if (!a.supported) out.push(el("p.muted", {}, t("autostart_unsupported")));
   else if (a.err) out.push(el("p.warn-text", {}, t("error_prefix") + a.err));
   else if (a.enabled) out.push(el("p.muted.mono", {}, a.where));
-  out.push(el("p.muted", {}, t("autostart_hint")));
   return out.concat(await syncSection());
 }
 
@@ -586,6 +587,7 @@ async function settingsCloudsync() {
       while (!(await ask(t("cloud_recovery_title"), body, t("cloud_recovery_ok"), false, true))) { /* again */ }
     }
     S.cloudServer = "";
+    S.lang = (await api().Init()).lang; // the account's language may apply now
     render();
   };
   return head.concat(mode, form, el("div.row", {}, btn(signup ? t("cloud_signup") : t("cloud_signin"), go, "primary")));

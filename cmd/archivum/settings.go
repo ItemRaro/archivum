@@ -7,6 +7,7 @@ import (
 	"flag"
 	"fmt"
 	"path/filepath"
+	"time"
 
 	"shiva.ddns.net/aerona-bot/archivum/internal/cloudsync"
 	"shiva.ddns.net/aerona-bot/archivum/internal/config"
@@ -35,7 +36,8 @@ func (a *app) settings(args []string) error {
 		_, err := a.backend() // the reason (not signed in, ...)
 		return err
 	}
-	ctx := context.Background()
+	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
+	defer cancel()
 	if len(args) == 0 || args[0] == "show" {
 		return a.settingsShow(ctx, cb)
 	}
@@ -48,17 +50,17 @@ func (a *app) settings(args []string) error {
 		if err != nil {
 			return err
 		}
-		shared := cloudsync.SharedSettings{Language: a.cfg.Language, KeepManual: a.cfg.KeepManual,
-			KeepAuto: a.cfg.KeepAuto, SyncInterval: a.cfg.SyncInterval}
-		own := cloudsync.DeviceSettings{CopyDir: a.cfg.CopyDir}
-		for _, in := range a.cfg.Installs {
-			own.Installs = append(own.Installs, cloudsync.InstallPaths{Name: in.Name, Exe: in.Exe, Flavor: in.Flavor, Launcher: in.Launcher})
-		}
+		shared, own := a.sharedSettings(), a.ownSettings()
 		if err := cb.PutSettings(ctx, from, &shared, &own); err != nil {
 			return err
 		}
 		a.printf("Saved to the Cloudsync account: shared settings + this PC (%s, %d game(s)).\n", from.Machine, len(own.Installs))
 		return nil
+	case "sync":
+		if len(args) != 1 {
+			return errors.New("usage: archivum settings sync")
+		}
+		return a.settingsSync(ctx, cb)
 	case "pull":
 		fs := flag.NewFlagSet("settings pull", flag.ContinueOnError)
 		as := fs.String("as", "", "adopt this device id (this PC is that PC, e.g. after a reinstall)")
@@ -71,7 +73,66 @@ func (a *app) settings(args []string) error {
 		}
 		return a.settingsPull(ctx, cb, *as)
 	}
-	return errors.New("usage: archivum settings [show | push | pull [--as <device id>]]")
+	return errors.New("usage: archivum settings [show | push | sync | pull [--as <device id>]]")
+}
+
+// sharedSettings are the prefs every PC of the account shares.
+func (a *app) sharedSettings() cloudsync.SharedSettings {
+	return cloudsync.SharedSettings{Language: a.cfg.Language, KeepManual: a.cfg.KeepManual,
+		KeepAuto: a.cfg.KeepAuto, SyncInterval: a.cfg.SyncInterval}
+}
+
+// ownSettings is this PC's section: copy folder + registered games.
+func (a *app) ownSettings() cloudsync.DeviceSettings {
+	own := cloudsync.DeviceSettings{CopyDir: a.cfg.CopyDir}
+	for _, in := range a.cfg.Installs {
+		own.Installs = append(own.Installs, cloudsync.InstallPaths{Name: in.Name, Exe: in.Exe, Flavor: in.Flavor, Launcher: in.Launcher})
+	}
+	return own
+}
+
+// settingsSync is the automatic sync right after signing in: when the
+// account already has shared settings they are applied here (the account
+// wins over this PC's defaults) and only this PC's section is saved;
+// otherwise this PC's settings become the account's.
+func (a *app) settingsSync(ctx context.Context, cb *cloudsync.Backend) error {
+	s, _, err := cb.Settings(ctx)
+	if err != nil {
+		return err
+	}
+	if s != nil && len(a.cfg.Installs) == 0 {
+		// A fresh install: take the shared prefs, but don't register this
+		// PC yet -- it may be one of the account's PCs (reinstall).
+		a.cfg.Language, a.cfg.KeepManual, a.cfg.KeepAuto, a.cfg.SyncInterval = s.Language, s.KeepManual, s.KeepAuto, s.SyncInterval
+		if err := a.cfg.Save(); err != nil {
+			return err
+		}
+		a.println("Settings: applied the account's shared settings. This PC has no games yet: if it is one of the " +
+			"account's PCs (reinstall), pick it in Settings > This PC (archivum settings pull --as <id>).")
+		return nil
+	}
+	from, err := a.origin()
+	if err != nil {
+		return err
+	}
+	own := a.ownSettings()
+	if s == nil {
+		shared := a.sharedSettings()
+		if err := cb.PutSettings(ctx, from, &shared, &own); err != nil {
+			return err
+		}
+		a.println("Settings: the account had none; saved this PC's (shared settings + this PC).")
+		return nil
+	}
+	a.cfg.Language, a.cfg.KeepManual, a.cfg.KeepAuto, a.cfg.SyncInterval = s.Language, s.KeepManual, s.KeepAuto, s.SyncInterval
+	if err := a.cfg.Save(); err != nil {
+		return err
+	}
+	if err := cb.PutSettings(ctx, from, nil, &own); err != nil {
+		return err
+	}
+	a.println("Settings: applied the account's shared settings (language, keep counts, sync interval); saved this PC's section.")
+	return nil
 }
 
 func (a *app) settingsShow(ctx context.Context, cb *cloudsync.Backend) error {

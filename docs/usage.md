@@ -197,11 +197,15 @@ reported as `Conflict:`. The last line is always
 ### `archivum cloud` (preview)
 
 Account on an [archivum-cloudsync](https://shiva.ddns.net/aerona-bot/archivum-cloudsync)
-server (self-hostable). Use it as the sync remote with `archivum remote set
-cloud` (see [sync](sync.md)).
+server (self-hostable). Signing in makes it the sync remote by itself (see
+[sync](sync.md)) and syncs the settings once (`archivum settings sync`).
 
 - `archivum cloud signup <username> [--server URL] [--invite CODE] [--email E] [--device NAME]`
 - `archivum cloud login <username> [--server URL] [--device NAME]`
+- `archivum cloud use`: the step that runs after every sign-in, by hand (the
+  account becomes the sync remote, settings synced once). A synced-folder
+  remote stops being used (nothing in it is deleted); for a Drive/Syncthing
+  folder use the copy folder (`archivum config copy-dir`).
 - `archivum cloud status`: server, user, device and storage used.
 - `archivum cloud devices [--remove ID]`: signed-in PCs; `--remove` signs one out.
 - `archivum cloud logout`
@@ -240,14 +244,17 @@ doesn't). The name defaults to the host name; the comment is free text
 In the window: Settings > **This PC** edits the name and comment and lists
 the account's PCs with **Forget**.
 
-### `archivum settings [show | push | pull [--as <device id>]]`
+### `archivum settings [show | push | sync | pull [--as <device id>]]`
 
 Keeps archivum's settings in the Cloudsync account, inside the same
 encrypted list as the backups (the server can't read them). Needs
-Cloudsync as the remote.
+Cloudsync as the remote. They are synced by themselves right after you
+sign in, and pushed every time the window app quits (Quit in the tray, or
+closing the window when there is no tray); there are buttons for doing it
+by hand too.
 
 - Shared by every PC: language, keep counts, sync interval.
-- Per PC (keyed by the device id): backup folder and registered games
+- Per PC (keyed by the device id): copy folder and registered games
   (exe path, launcher command).
 - Never uploaded: the session, the password, the recovery key.
 
@@ -255,6 +262,11 @@ Commands:
 
 - `archivum settings`: what the account has (shared + each PC's section).
 - `archivum settings push`: saves this PC's settings (shared + own section).
+- `archivum settings sync`: the sign-in step. If the account already has
+  shared settings, they are applied here and only this PC's section is
+  saved; if it has none, this PC's become the account's. A PC with no game
+  registered yet (fresh install) only takes the shared settings and isn't
+  added to the account's PCs, so you can still say which PC it is.
 - `archivum settings pull`: applies the shared settings here.
 - `archivum settings pull --as <id>`: after a reinstall, "this PC is that
   PC": adopts its device id, name and comment (new backups count as that

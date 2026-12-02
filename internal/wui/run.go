@@ -78,7 +78,13 @@ func Run(b Backend) error {
 	// inside Wails' notifier.
 	a.sched = a.newScheduler()
 	ctx, stop := context.WithCancel(context.Background())
-	app.OnShutdown(stop)
+	app.OnShutdown(func() {
+		stop()
+		// Settings go to the Cloudsync account on every app exit.
+		if err := a.pushSettingsOnExit(); err != nil {
+			warn("settings not saved to the Cloudsync account: " + err.Error())
+		}
+	})
 	var startOnce sync.Once
 	app.Event.OnApplicationEvent(events.Common.ApplicationStarted, func(*application.ApplicationEvent) {
 		startOnce.Do(func() {
@@ -134,6 +140,21 @@ func Run(b Backend) error {
 
 // autostartID names the login entry (archivum.desktop / Run value "archivum").
 const autostartID = "archivum"
+
+// pushSettingsOnExit saves the settings to the Cloudsync account when the
+// app quits (Marcus: settings sync on sign-in and on every app exit). Only
+// with the cloud remote; errors are returned for the log, never shown.
+func (a *App) pushSettingsOnExit() error {
+	cfg, err := a.b.LoadConfig()
+	if err != nil || cfg.Remote == nil || cfg.Remote.Type != "cloud" {
+		return err
+	}
+	if len(cfg.Installs) == 0 {
+		return nil // fresh install: may still become one of the account's PCs
+	}
+	_, err = a.b.Run("settings", "push")
+	return err
+}
 
 // v3Host is the Host on top of a Wails v3 application.
 type v3Host struct {

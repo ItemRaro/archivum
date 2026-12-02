@@ -10,6 +10,12 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ## [Unreleased]
 
 ### Added
+- Signing in to Cloudsync (CLI or window) makes the account the sync target
+  by itself (no extra step; `archivum cloud use` does it by hand) and syncs
+  the settings once (`archivum settings sync`: the account's shared
+  settings win when it has any; a fresh install with no game only takes
+  them and isn't added to the account's PCs yet). The window app pushes the
+  settings to the account every time it quits.
 - Collapsible side menu in the window: the « button at the bottom of the
   side menu shrinks it to icons (placeholder letters for now; the label and
   count show as a tooltip), » expands it again. The choice is remembered

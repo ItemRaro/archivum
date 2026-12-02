@@ -202,11 +202,17 @@ A última linha é sempre
 ### `archivum cloud` (prévia)
 
 Conta num servidor [archivum-cloudsync](https://shiva.ddns.net/aerona-bot/archivum-cloudsync)
-(dá para hospedar o seu). Para usá-lo como remoto de sincronização:
-`archivum remote set cloud` (veja [sincronização](sync.md)).
+(dá para hospedar o seu). Entrar na conta já a torna o remoto de
+sincronização (veja [sincronização](sync.md)) e sincroniza as
+configurações uma vez (`archivum settings sync`).
 
 - `archivum cloud signup <usuário> [--server URL] [--invite CÓDIGO] [--email E] [--device NOME]`
 - `archivum cloud login <usuário> [--server URL] [--device NOME]`
+- `archivum cloud use`: o passo que roda depois de todo login, feito à mão
+  (a conta vira o remoto de sincronização e as configurações são
+  sincronizadas uma vez). Um remoto de pasta sincronizada deixa de ser
+  usado (nada nele é apagado); para uma pasta do Drive/Syncthing use a
+  pasta de cópia (`archivum config copy-dir`).
 - `archivum cloud status`: servidor, usuário, dispositivo e espaço usado.
 - `archivum cloud devices [--remove ID]`: PCs conectados; `--remove` desconecta um.
 - `archivum cloud logout`
@@ -246,15 +252,18 @@ nome do computador; o comentário é texto livre (por exemplo, "PC da sala").
 Na janela: Configurações > **Este PC** edita nome e comentário e lista os
 PCs da conta com **Esquecer**.
 
-### `archivum settings [show | push | pull [--as <device id>]]`
+### `archivum settings [show | push | sync | pull [--as <device id>]]`
 
 Guarda as configurações do archivum na conta Cloudsync, dentro da mesma
 lista criptografada dos backups (o servidor não consegue lê-las). Precisa
-do Cloudsync como remoto.
+do Cloudsync como remoto. Elas são sincronizadas sozinhas logo depois do
+login e enviadas toda vez que o app da janela fecha (Sair na bandeja, ou
+fechar a janela quando não há bandeja); também há botões para fazer isso à
+mão.
 
 - Compartilhadas por todos os PCs: idioma, quantidades a manter, intervalo
   da sincronização.
-- Por PC (pela chave do id de dispositivo): pasta de backups e jogos
+- Por PC (pela chave do id de dispositivo): pasta de cópia e jogos
   cadastrados (caminho do exe, comando do launcher).
 - Nunca enviados: a sessão, a senha, a chave de recuperação.
 
@@ -263,6 +272,11 @@ Comandos:
 - `archivum settings`: o que a conta tem (compartilhadas + seção de cada PC).
 - `archivum settings push`: salva as configurações deste PC (as
   compartilhadas e a seção própria).
+- `archivum settings sync`: o passo do login. Se a conta já tem
+  configurações compartilhadas, elas são aplicadas aqui e só a seção deste
+  PC é salva; se não tem, as deste PC viram as da conta. Um PC ainda sem
+  jogo cadastrado (instalação nova) só recebe as compartilhadas e não entra
+  na lista de PCs da conta, para você ainda poder dizer qual PC ele é.
 - `archivum settings pull`: aplica aqui as configurações compartilhadas.
 - `archivum settings pull --as <id>`: depois de reinstalar, "este PC é
   aquele PC": adota o id de dispositivo, nome e comentário dele (os backups

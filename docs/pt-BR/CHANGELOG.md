@@ -10,6 +10,13 @@ e o projeto usa [Versionamento Semântico](https://semver.org/lang/pt-BR/spec/v2
 ## [Unreleased]
 
 ### Adicionado
+- Entrar no Cloudsync (CLI ou janela) já torna a conta o destino da
+  sincronização (sem passo extra; `archivum cloud use` faz isso à mão) e
+  sincroniza as configurações uma vez (`archivum settings sync`: as
+  configurações compartilhadas da conta valem quando ela tem; uma
+  instalação nova sem jogo só as recebe e ainda não entra na lista de PCs
+  da conta). O app da janela envia as configurações para a conta toda vez
+  que fecha.
 - Menu lateral recolhível na janela: o botão « no fim do menu lateral o
   reduz a ícones (por enquanto letras provisórias; o nome e a contagem
   aparecem na dica ao passar o mouse), » expande de novo. A escolha fica
