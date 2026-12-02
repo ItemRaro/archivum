@@ -18,7 +18,6 @@ func TestWailsBackend(t *testing.T) {
 	t.Setenv("ARCHIVUM_CONFIG", filepath.Join(t.TempDir(), "config.json"))
 	exe := testutil.Game(t)
 	cli(t, "add", exe)
-	cli(t, "config", "backup-dir", t.TempDir())
 	cli(t, "config", "language", "pt-BR")
 	running := false
 	a := wui.New(wui.Backend{Run: cliRun, LoadConfig: loadConfig, Version: "test",

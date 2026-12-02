@@ -21,10 +21,10 @@ func TestBackupRefusedWhileGameRuns(t *testing.T) {
 	if err != nil {
 		t.Skip("no sleep binary")
 	}
-	t.Setenv("ARCHIVUM_CONFIG", filepath.Join(t.TempDir(), "config.json"))
+	cfgPath := filepath.Join(t.TempDir(), "config.json")
+	t.Setenv("ARCHIVUM_CONFIG", cfgPath)
 	exe := testutil.Game(t)
-	backups := t.TempDir()
-	cli(t, "config", "backup-dir", backups)
+	backups := filepath.Join(filepath.Dir(cfgPath), "backups") // the fixed main folder
 	cli(t, "add", exe)
 
 	game := &exec.Cmd{Path: sleep, Args: []string{exe, "30"}}

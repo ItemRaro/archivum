@@ -475,7 +475,7 @@ async function addonsQueue() {
 
 async function settingsBackups() {
   const s = await call("GetSettings");
-  const dir = el("input.grow", { type: "text", value: s.backupDir });
+  const dir = el("input.grow", { type: "text", value: s.copyDir || "", placeholder: t("copy_dir_none") });
   const keep = el("input.num", { type: "number", min: "0", value: String(s.keep) });
   const keepAuto = el("input.num", { type: "number", min: "0", value: String(s.keepAuto) });
   const sizes = el("div.list", {});
@@ -486,14 +486,21 @@ async function settingsBackups() {
       el("div.item-main", {}, el("b", {}, x.label), el("div.muted.mono", {}, x.path)),
       el("span.size", {}, x.err ? t("error_prefix") + x.err : x.size))));
   };
+  const copyRow = el("div.row", {}, dir, btn(t("browse_folder"), async () => { const p = await call("BrowseFolder"); if (p) dir.value = p; }));
+  if (s.copyDir) {
+    copyRow.append(btn(t("copy_dir_import"), async () => output(await call("ImportCopies"))));
+  }
   return [el("h1", {}, t("backups")),
     el("div.form", {},
       el("label", {}, t("backup_dir")),
-      el("div.row", {}, dir, btn(t("browse_folder"), async () => { const p = await call("BrowseFolder"); if (p) dir.value = p; })),
+      el("div", {}, el("div.mono", { id: "main-dir" }, s.backupDir), el("p.muted", {}, t("backup_dir_fixed"))),
+      el("label", {}, t("copy_dir")),
+      el("div", {}, copyRow, el("p.muted", { id: "copy-hint" }, t("copy_dir_hint"))),
       el("label", {}, t("keep")), keep,
       el("label", {}, t("keep_auto")), keepAuto),
     el("div.row", {}, btn(t("save"), async () => {
-      output(await call("SaveSettings", { backupDir: dir.value, keep: Number(keep.value), keepAuto: Number(keepAuto.value) }));
+      output(await call("SaveSettings", { copyDir: dir.value, keep: Number(keep.value), keepAuto: Number(keepAuto.value) }));
+      render();
     }, "primary")),
     el("h2", {}, t("sizes")), el("div.row", {}, btn(t("measure"), measure)), sizes];
 }

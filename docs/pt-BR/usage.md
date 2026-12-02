@@ -371,6 +371,21 @@ WTF ficam. Recusado com o jogo aberto.
 
 ## Configurações
 
+### `archivum copies`
+
+Compara a pasta principal de backups com a pasta de cópia (`config
+copy-dir`). O archivum copia sozinho cada backup novo (feito aqui ou
+baixado) para a pasta de cópia; ele nunca apaga nem substitui nada lá.
+
+| Comando | Efeito |
+| --- | --- |
+| `archivum copies [-g jogo]` | Quantos backups existem só na pasta principal / só na pasta de cópia |
+| `archivum copies push` | Copia agora para a pasta de cópia os backups que faltam nela |
+| `archivum copies import` | Traz para a pasta principal os backups que só existem na pasta de cópia (por exemplo, de outro PC via Syncthing). Cada um é conferido como um download; os quebrados são ignorados. Nada é restaurado |
+
+A janela tem o mesmo: Configurações > Backups mostra a pasta principal
+fixa, o campo da pasta de cópia e **Importar backups dela**.
+
 ### `archivum config`
 
 Sem argumentos, mostra o caminho do arquivo de configuração e os valores
@@ -378,7 +393,7 @@ atuais.
 
 | Comando | Efeito |
 | --- | --- |
-| `archivum config backup-dir <caminho>` | Onde os backups ficam (é criada uma subpasta por versão) |
+| `archivum config copy-dir <caminho\|off>` | Pasta de cópia opcional: cada backup novo também é copiado para ela (veja [`archivum copies`](#archivum-copies)) |
 | `archivum config keep <N>` | Backups manuais mantidos por jogo |
 | `archivum config keep-auto <N>` | Backups automáticos mantidos por jogo |
 | `archivum config language <en\|pt-BR\|auto>` | Idioma da janela (`auto` = idioma do sistema) |

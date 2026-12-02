@@ -20,7 +20,6 @@ func TestDeviceCommand(t *testing.T) {
 	shared := t.TempDir()
 	cfgPath := filepath.Join(t.TempDir(), "config.json")
 	t.Setenv("ARCHIVUM_CONFIG", cfgPath)
-	cli(t, "config", "backup-dir", t.TempDir())
 	cli(t, "add", testutil.Game(t))
 
 	out := cli(t, "device")

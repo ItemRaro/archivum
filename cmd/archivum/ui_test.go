@@ -24,7 +24,6 @@ func newUITest(t *testing.T) (*uiClient, string) {
 	t.Helper()
 	t.Setenv("ARCHIVUM_CONFIG", filepath.Join(t.TempDir(), "config.json"))
 	exe := testutil.Game(t)
-	cli(t, "config", "backup-dir", t.TempDir())
 	s, err := newUIServer("127.0.0.1:4242")
 	if err != nil {
 		t.Fatal(err)

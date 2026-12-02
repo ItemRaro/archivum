@@ -129,6 +129,19 @@ e o projeto usa [Versionamento Semântico](https://semver.org/lang/pt-BR/spec/v2
   responde com uma notificação ("tudo em dia" inclusive).
 
 ### Alterado
+- A pasta principal de backups agora é FIXA (a pasta de dados do próprio
+  archivum, `~/.local/share/archivum/backups` /
+  `%LOCALAPPDATA%\archivum\backups`); o Cloudsync trabalha nela. O `config
+  backup-dir` saiu; a nova **pasta de cópia** opcional (`archivum config
+  copy-dir <caminho|off>`, Configurações > Backups) recebe uma cópia, em
+  sentido único, de cada backup novo, para Google Drive, Syncthing e apps
+  parecidos ou como cópia de segurança adicional. `archivum copies
+  [push|import]` compara, completa ou importa dela (a importação confere
+  cada arquivo e nunca restaura). Uma configuração antiga com pasta de
+  backups própria é migrada na primeira execução: os backups dela são
+  copiados para a pasta principal e ela vira a pasta de cópia (uma pasta
+  que não existe mais é apenas esquecida). As configurações no Cloudsync
+  levam a pasta de cópia.
 - `archivum backup` é recusado com o jogo aberto (antes avisava e fazia o
   backup mesmo assim): nada de backup enquanto você joga.
 - O trabalho passa para a branch `dev`, com um pipeline rápido

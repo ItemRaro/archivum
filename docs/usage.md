@@ -363,13 +363,28 @@ while the game is running.
 
 ## Settings
 
+### `archivum copies`
+
+Compares the main backup folder with the copy folder (`config copy-dir`).
+archivum copies every new backup (made here or downloaded) into the copy
+folder by itself; it never deletes or replaces anything there.
+
+| Command | Effect |
+| --- | --- |
+| `archivum copies [-g game]` | How many backups exist only in the main folder / only in the copy folder |
+| `archivum copies push` | Copy the missing backups into the copy folder now |
+| `archivum copies import` | Bring backups found only in the copy folder (e.g. from another PC through Syncthing) into the main folder. Each one is checked like a download; broken ones are skipped. Nothing is restored |
+
+The window has the same: Settings > Backups shows the fixed main folder,
+the copy folder field and **Import backups from it**.
+
 ### `archivum config`
 
 With no arguments, shows the config file path and the current settings.
 
 | Command | Effect |
 | --- | --- |
-| `archivum config backup-dir <path>` | Where backups are stored (a subfolder per flavor is created) |
+| `archivum config copy-dir <path\|off>` | Optional copy folder: every new backup is also copied there (see [`archivum copies`](#archivum-copies)) |
 | `archivum config keep <N>` | Manual backups kept per game |
 | `archivum config keep-auto <N>` | Automatic backups kept per game |
 | `archivum config language <en\|pt-BR\|auto>` | Language of the window (`auto` = system language) |

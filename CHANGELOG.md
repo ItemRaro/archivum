@@ -124,6 +124,17 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   notification ("up to date" included).
 
 ### Changed
+- The main backup folder is now FIXED (archivum's own data folder,
+  `~/.local/share/archivum/backups` / `%LOCALAPPDATA%\archivum\backups`);
+  Cloudsync works on it. `config backup-dir` is gone; the new optional
+  **copy folder** (`archivum config copy-dir <path|off>`, Settings >
+  Backups) gets a one-way copy of every new backup, for Google Drive,
+  Syncthing and similar apps or an extra safety copy. `archivum copies
+  [push|import]` compares, fills or imports from it (import checks every
+  archive and never restores). An older config with its own backup folder
+  is migrated on the first run: its backups are copied into the main folder
+  and that folder becomes the copy folder (a folder that no longer exists
+  is just forgotten). Cloudsync settings carry the copy folder.
 - `archivum backup` is refused while the game is running (it used to warn
   and back up anyway): no backups while you play.
 - Work moves to the `dev` branch with a fast pipeline (checks, tests, Wails

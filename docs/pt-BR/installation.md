@@ -129,8 +129,9 @@ todos eles (veja [desenvolvimento](development.md#testes)).
 - No Linux, `XDG_CONFIG_HOME` e `XDG_DATA_HOME` são respeitados.
 - `ARCHIVUM_CONFIG=/caminho/config.json` faz o archivum usar outro arquivo de
   configuração. É útil para testes.
-- Os backups podem ir para qualquer lugar, por exemplo um disco maior:
-  `archivum config backup-dir /mnt/dados/wow-backups`.
+- A pasta principal de backups é fixa. Para manter também uma cópia em
+  outro lugar (uma pasta do Google Drive/Syncthing ou um disco maior):
+  `archivum config copy-dir /mnt/dados/wow-backups`.
 
 O arquivo de configuração é JSON simples, escrito pelo próprio archivum.
 Normalmente não é preciso editá-lo.

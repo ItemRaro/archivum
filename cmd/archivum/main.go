@@ -56,7 +56,12 @@ Usage:
   archivum addons queue     [-g game] [--remove <id>...] [--run]
                                       replaced/uninstalled folders are moved to
                                       Interface/archivum-trash, never deleted
-  archivum config  [backup-dir <path> | keep <N> | keep-auto <N> | language en|pt-BR|auto]
+  archivum config  [copy-dir <path>|off | keep <N> | keep-auto <N> | language en|pt-BR|auto]
+                                      backups live in a fixed folder; the copy
+                                      folder gets a copy of each new backup
+  archivum copies  [-g game] [push | import]
+                                      compare / fill the copy folder, or import
+                                      backups found only there (never restores)
   archivum ui      [--port N] [--no-browser]   local web UI (deprecated: use the window)
   archivum launcher [-g game] [--set "command" | --auto] [--start]
                                       the command that opens Battle.net (Lutris
@@ -145,7 +150,12 @@ func (a *app) dispatch(args []string) error {
 	if a.cfg, err = config.Load(p); err != nil {
 		return err
 	}
+	if err := a.migrateBackupDir(); err != nil {
+		return err
+	}
 	switch cmd {
+	case "copies":
+		return a.copies(rest)
 	case "add":
 		return a.add(rest)
 	case "games":
@@ -367,6 +377,7 @@ func (a *app) backup(args []string) error {
 	if dropped, err := s.Prune(a.cfg.KeepManual, a.cfg.KeepAuto, false); err == nil && len(dropped) > 0 {
 		a.printf("  pruned %d old backup(s) (keeping %d manual, %d automatic)\n", len(dropped), a.cfg.KeepManual, a.cfg.KeepAuto)
 	}
+	a.copyOutNotice(s)
 	a.remoteNotice(s)
 	return nil
 }
@@ -806,13 +817,13 @@ func (a *app) compareAddons(s *backup.Service, ref string, installed []addons.Ad
 
 func (a *app) config(args []string) error {
 	if len(args) == 0 {
-		a.printf("config file: %s\nbackup-dir:  %s\nkeep:        %d manual backups per game\nkeep-auto:   %d automatic backups per game\nlanguage:    %s\nsync-interval: %s\nsync-pause:  %s\nside-menu:   %s\n",
-			a.cfg.Path(), a.cfg.BackupDir, a.cfg.KeepManual, a.cfg.KeepAuto, dashAuto(a.cfg.Language),
+		a.printf("config file: %s\nbackup-dir:  %s (fixed)\ncopy-dir:    %s\nkeep:        %d manual backups per game\nkeep-auto:   %d automatic backups per game\nlanguage:    %s\nsync-interval: %s\nsync-pause:  %s\nside-menu:   %s\n",
+			a.cfg.Path(), a.cfg.BackupDir, copyDirText(a.cfg), a.cfg.KeepManual, a.cfg.KeepAuto, dashAuto(a.cfg.Language),
 			syncIntervalText(a.cfg.SyncInterval), onOff(a.cfg.SyncPaused), sideMenuText(a.cfg.SideCompact))
 		return nil
 	}
 	if len(args) != 2 {
-		return errors.New("usage: archivum config [backup-dir <path> | keep <N> | keep-auto <N> | language en|pt-BR|auto |\n" +
+		return errors.New("usage: archivum config [copy-dir <path>|off | keep <N> | keep-auto <N> | language en|pt-BR|auto |\n" +
 			"                       sync-interval <minutes>|default | sync-pause on|off | side-menu full|compact]")
 	}
 	switch args[0] {
@@ -843,11 +854,21 @@ func (a *app) config(args []string) error {
 		}
 		a.cfg.Language = l
 	case "backup-dir":
+		return fmt.Errorf("the main backup folder is fixed now (%s); for a second folder that archivum copies backups into "+
+			"(Google Drive, Syncthing, ...) use: archivum config copy-dir <path>", a.cfg.BackupDir)
+	case "copy-dir":
+		if args[1] == "off" || args[1] == "" {
+			a.cfg.CopyDir = ""
+			break
+		}
 		abs, err := filepath.Abs(args[1])
 		if err != nil {
 			return err
 		}
-		a.cfg.BackupDir = abs
+		if filepath.Clean(abs) == filepath.Clean(a.cfg.BackupDir) || strings.HasPrefix(abs, filepath.Clean(a.cfg.BackupDir)+string(filepath.Separator)) {
+			return fmt.Errorf("the copy folder can't be the main backup folder (%s) or inside it", a.cfg.BackupDir)
+		}
+		a.cfg.CopyDir = abs
 	case "keep", "keep-auto":
 		n, err := strconv.Atoi(args[1])
 		if err != nil || n < 1 {

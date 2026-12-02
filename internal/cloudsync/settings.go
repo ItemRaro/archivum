@@ -27,7 +27,10 @@ type SharedSettings struct {
 
 // DeviceSettings are one PC's own settings.
 type DeviceSettings struct {
+	// BackupDir is an older client's user-chosen backup folder; newer
+	// clients have a fixed main folder and save CopyDir instead.
 	BackupDir string         `json:"backup_dir,omitempty"`
+	CopyDir   string         `json:"copy_dir,omitempty"`
 	Installs  []InstallPaths `json:"installs,omitempty"`
 	Updated   time.Time      `json:"updated"`
 }
@@ -70,7 +73,7 @@ func (s SharedSettings) Check() error {
 
 // Check validates one device's settings.
 func (d DeviceSettings) Check() error {
-	if !okText(d.BackupDir, maxSettingsPath) || len(d.Installs) > maxSettingsInstalls {
+	if !okText(d.BackupDir, maxSettingsPath) || !okText(d.CopyDir, maxSettingsPath) || len(d.Installs) > maxSettingsInstalls {
 		return errors.New("cloudsync: device settings: too large")
 	}
 	for _, in := range d.Installs {

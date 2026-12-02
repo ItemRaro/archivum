@@ -126,8 +126,9 @@ with all of them (see [development](development.md#tests)).
 - `XDG_CONFIG_HOME` and `XDG_DATA_HOME` are honored on Linux.
 - `ARCHIVUM_CONFIG=/path/to/config.json` points archivum at a different
   config file. This is handy for testing.
-- Move the backups anywhere, for example to a bigger disk:
-  `archivum config backup-dir /mnt/data/wow-backups`.
+- The main backup folder is fixed. To also keep a copy somewhere else (a
+  Google Drive/Syncthing folder or a bigger disk):
+  `archivum config copy-dir /mnt/data/wow-backups`.
 
 The config file is plain JSON that archivum writes itself. You normally
 don't need to edit it.

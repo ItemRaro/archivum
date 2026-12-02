@@ -25,7 +25,7 @@ func TestSettingsCommand(t *testing.T) {
 	if err := run([]string{"settings"}, io.Discard, strings.NewReader("")); err == nil {
 		t.Fatal("settings without a cloud remote worked")
 	}
-	cli(t, "config", "backup-dir", backups)
+	cli(t, "config", "copy-dir", backups)
 	cli(t, "config", "language", "pt-BR")
 	cli(t, "config", "keep", "7")
 	cli(t, "add", game)
@@ -46,7 +46,7 @@ func TestSettingsCommand(t *testing.T) {
 	}
 	idA := a.Device.ID
 	if out := cli(t, "settings"); !strings.Contains(out, "language: pt-BR") || !strings.Contains(out, "SHAR (this PC)  "+idA) ||
-		!strings.Contains(out, "backup folder: "+backups) {
+		!strings.Contains(out, "copy folder: "+backups) {
 		t.Fatalf("show:\n%s", out)
 	}
 
@@ -69,7 +69,7 @@ func TestSettingsCommand(t *testing.T) {
 		t.Fatal(err)
 	}
 	if b.Device == nil || b.Device.ID != idA || b.Device.Name != "SHAR" || b.Device.Comment != "gaming PC" ||
-		b.Language != "pt-BR" || b.KeepManual != 7 || b.BackupDir != backups || len(b.Installs) != 1 {
+		b.Language != "pt-BR" || b.KeepManual != 7 || b.CopyDir != backups || len(b.Installs) != 1 {
 		t.Fatalf("after pull --as:\n%s\n%+v", out, b)
 	}
 	if len(b.Installs) == 1 && b.Installs[0].Exe != a.Installs[0].Exe {

@@ -25,7 +25,10 @@ const (
 
 // Config is stored as JSON in the user's config directory.
 type Config struct {
-	BackupDir  string                `json:"backup_dir"`
+	// BackupDir is the fixed main backup folder (MainBackupDir), set by
+	// Load. In the file it only holds an old user-chosen folder that still
+	// has to be migrated (see LegacyBackupDir).
+	BackupDir  string                `json:"backup_dir,omitempty"`
 	KeepManual int                   `json:"keep_manual"`
 	KeepAuto   int                   `json:"keep_auto"`
 	Installs   []gameinstall.Install `json:"installs"`
@@ -40,8 +43,12 @@ type Config struct {
 	Device *Device `json:"device,omitempty"`
 	// SideCompact keeps the window's side menu collapsed to icons.
 	SideCompact bool `json:"side_compact,omitempty"`
+	// CopyDir is the optional second backup folder: archivum only copies
+	// new backups into it (for Drive, Syncthing, ... or a safety copy).
+	CopyDir string `json:"copy_dir,omitempty"`
 
-	path string
+	path      string
+	legacyDir string // user-chosen backup folder of an older config
 }
 
 // Device is this install's identity for sync: a random ID made once
@@ -170,6 +177,27 @@ func DataDir() string {
 	return filepath.Dir(DefaultBackupDir())
 }
 
+// MainBackupDir is the fixed main backup folder, <DataDir>/backups (=
+// DefaultBackupDir unless ARCHIVUM_CONFIG is set). It is not user-chosen:
+// Cloudsync works on it. A second folder for third-party sync apps is
+// Config.CopyDir.
+func MainBackupDir() string { return filepath.Join(DataDir(), "backups") }
+
+// LegacyBackupDir is the user-chosen backup folder of an older config
+// (before the main folder became fixed), or "" when there is none. The
+// caller copies its backups into MainBackupDir and then calls
+// FinishMigration.
+func (c *Config) LegacyBackupDir() string { return c.legacyDir }
+
+// FinishMigration forgets the old backup folder as the main folder; with
+// asCopy it becomes the copy folder (unless one is set already).
+func (c *Config) FinishMigration(asCopy bool) {
+	if asCopy && c.legacyDir != "" && c.CopyDir == "" {
+		c.CopyDir = c.legacyDir
+	}
+	c.legacyDir = ""
+}
+
 // Load reads the config at path; a missing file yields defaults.
 func Load(path string) (*Config, error) {
 	c := &Config{path: path}
@@ -183,8 +211,13 @@ func Load(path string) (*Config, error) {
 			return nil, fmt.Errorf("parse %s: %w", path, err)
 		}
 	}
-	if c.BackupDir == "" {
-		c.BackupDir = DefaultBackupDir()
+	main := MainBackupDir()
+	if c.BackupDir != "" && filepath.Clean(c.BackupDir) != filepath.Clean(main) {
+		c.legacyDir = filepath.Clean(c.BackupDir)
+	}
+	c.BackupDir = main
+	if c.CopyDir != "" && filepath.Clean(c.CopyDir) == filepath.Clean(main) {
+		c.CopyDir = "" // a copy into itself is no copy
 	}
 	if c.KeepManual <= 0 {
 		c.KeepManual = DefaultKeepManual
@@ -201,7 +234,11 @@ func (c *Config) Path() string { return c.path }
 // Save writes the config atomically.
 func (c *Config) Save() error {
 	sort.Slice(c.Installs, func(i, j int) bool { return c.Installs[i].Name < c.Installs[j].Name })
-	data, err := json.MarshalIndent(c, "", "  ")
+	// The main folder is fixed, so it isn't stored; an old folder that
+	// hasn't been migrated yet stays until FinishMigration.
+	out := *c
+	out.BackupDir = c.legacyDir
+	data, err := json.MarshalIndent(&out, "", "  ")
 	if err != nil {
 		return err
 	}

@@ -350,6 +350,7 @@ func (a *app) fetch(ctx context.Context, b remote.Backend, s *backup.Service, o 
 	if err := os.Rename(tmp, dst); err != nil {
 		return "", false, errors.Join(err, os.Remove(tmp))
 	}
+	a.copyOutNotice(s)
 	return dst, true, nil
 }
 

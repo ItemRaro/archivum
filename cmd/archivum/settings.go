@@ -1,10 +1,12 @@
 package main
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"flag"
 	"fmt"
+	"path/filepath"
 
 	"shiva.ddns.net/aerona-bot/archivum/internal/cloudsync"
 	"shiva.ddns.net/aerona-bot/archivum/internal/config"
@@ -48,7 +50,7 @@ func (a *app) settings(args []string) error {
 		}
 		shared := cloudsync.SharedSettings{Language: a.cfg.Language, KeepManual: a.cfg.KeepManual,
 			KeepAuto: a.cfg.KeepAuto, SyncInterval: a.cfg.SyncInterval}
-		own := cloudsync.DeviceSettings{BackupDir: a.cfg.BackupDir}
+		own := cloudsync.DeviceSettings{CopyDir: a.cfg.CopyDir}
 		for _, in := range a.cfg.Installs {
 			own.Installs = append(own.Installs, cloudsync.InstallPaths{Name: in.Name, Exe: in.Exe, Flavor: in.Flavor, Launcher: in.Launcher})
 		}
@@ -102,7 +104,7 @@ func (a *app) settingsShow(ctx context.Context, cb *cloudsync.Backend) error {
 			a.println("  no settings saved")
 			continue
 		}
-		a.printf("  backup folder: %s\n", dash(d.Settings.BackupDir))
+		a.printf("  copy folder: %s\n", dash(cmp.Or(d.Settings.CopyDir, d.Settings.BackupDir)))
 		for _, in := range d.Settings.Installs {
 			a.printf("  game %s (%s): %s\n", in.Name, in.Flavor, in.Exe)
 		}
@@ -142,9 +144,11 @@ func (a *app) settingsPull(ctx context.Context, cb *cloudsync.Backend, as string
 		a.cfg.Device = &config.Device{ID: dev.ID, Name: dev.Name, Comment: dev.Comment}
 		a.printf("This PC is now %q (%s): its new backups count as that PC's.\n", dev.Name, dev.ID)
 		if ds := dev.Settings; ds != nil {
-			if ds.BackupDir != "" {
-				a.cfg.BackupDir = ds.BackupDir
-				a.printf("Backup folder: %s\n", ds.BackupDir)
+			// The main folder is fixed; an older client's own backup
+			// folder becomes the copy folder, like a local migration.
+			if dir := cmp.Or(ds.CopyDir, ds.BackupDir); dir != "" && filepath.Clean(dir) != filepath.Clean(a.cfg.BackupDir) {
+				a.cfg.CopyDir = dir
+				a.printf("Copy folder: %s\n", dir)
 			}
 			for _, in := range ds.Installs {
 				a.adoptInstall(in)

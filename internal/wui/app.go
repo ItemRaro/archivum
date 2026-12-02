@@ -536,20 +536,22 @@ func (a *App) Detect(path string) (Detection, error) {
 	return d, nil
 }
 
-// Settings are the editable backup settings.
+// Settings are the backup settings: BackupDir is the fixed main folder
+// (shown only); CopyDir, Keep and KeepAuto are editable.
 type Settings struct {
 	BackupDir string `json:"backupDir"`
+	CopyDir   string `json:"copyDir"`
 	Keep      int    `json:"keep"`
 	KeepAuto  int    `json:"keepAuto"`
 }
 
-// GetSettings reads the backup settings.
+// GetSettings reads the current settings from the config.
 func (a *App) GetSettings() (Settings, error) {
 	cfg, err := a.b.LoadConfig()
 	if err != nil {
 		return Settings{}, err
 	}
-	return Settings{BackupDir: cfg.BackupDir, Keep: cfg.KeepManual, KeepAuto: cfg.KeepAuto}, nil
+	return Settings{BackupDir: cfg.BackupDir, CopyDir: cfg.CopyDir, Keep: cfg.KeepManual, KeepAuto: cfg.KeepAuto}, nil
 }
 
 // SaveSettings runs `archivum config <key> <value>` for every changed field.
@@ -558,10 +560,14 @@ func (a *App) SaveSettings(s Settings) Result {
 	if err != nil {
 		return result("", err)
 	}
+	copyDir := strings.TrimSpace(s.CopyDir)
+	if copyDir == "" && cur.CopyDir != "" {
+		copyDir = "off"
+	}
 	var outs []string
 	var errs []error
 	for _, k := range []struct{ key, val, cur string }{
-		{"backup-dir", strings.TrimSpace(s.BackupDir), cur.BackupDir},
+		{"copy-dir", copyDir, cur.CopyDir},
 		{"keep", strconv.Itoa(s.Keep), strconv.Itoa(cur.Keep)},
 		{"keep-auto", strconv.Itoa(s.KeepAuto), strconv.Itoa(cur.KeepAuto)},
 	} {
@@ -579,6 +585,10 @@ func (a *App) SaveSettings(s Settings) Result {
 	}
 	return result(strings.Join(outs, "\n"), errors.Join(errs...))
 }
+
+// ImportCopies brings backups found only in the copy folder into the main
+// folder (`archivum copies import`; checked, never restored).
+func (a *App) ImportCopies() Result { return result(a.b.Run("copies", "import")) }
 
 // Size is one measured folder.
 type Size struct {
@@ -604,6 +614,9 @@ func (a *App) Sizes() ([]Size, error) {
 		return s
 	}
 	out := []Size{measure(a.t("size_backups_total"), cfg.BackupDir)}
+	if cfg.CopyDir != "" {
+		out = append(out, measure(a.t("size_copy_dir"), cfg.CopyDir))
+	}
 	seen := map[string]bool{}
 	for _, in := range cfg.Installs {
 		if !seen[in.Flavor] {
