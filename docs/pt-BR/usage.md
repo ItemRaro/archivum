@@ -253,7 +253,8 @@ Na janela: Configurações > **Este PC** edita nome e comentário e lista os
 PCs da conta com **Esquecer**.
 
 Cada backup também guarda o PC que o fez (id + nome do dispositivo, dentro
-do arquivo). `archivum show <ref>` mostra `PC: <nome> (this PC | another
+do arquivo). `archivum list` tem a coluna PC (`this` = este PC),
+`archivum show <ref>` mostra `PC: <nome> (this PC | another
 PC)`, e no card do jogo na janela os backups de outros PCs trazem a marca
 "de <nome>" e um filtro "Mostrar backups de" (todos os PCs / este PC / cada
 PC). Backups feitos antes disso só têm o nome do host, então contam como

@@ -245,7 +245,8 @@ In the window: Settings > **This PC** edits the name and comment and lists
 the account's PCs with **Forget**.
 
 Every backup also records the PC that made it (device id + name, inside the
-archive). `archivum show <ref>` prints `PC: <name> (this PC | another PC)`,
+archive). `archivum list` has a PC column (`this` = this PC),
+`archivum show <ref>` prints `PC: <name> (this PC | another PC)`,
 and in the window's game card backups from other PCs carry a "from <name>"
 tag plus a "Show backups from" filter (all PCs / this PC / each PC). Backups
 made before this have only the host name, so they count as this PC's when

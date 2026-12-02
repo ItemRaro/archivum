@@ -424,20 +424,26 @@ func (a *app) list(args []string) error {
 		a.remoteNotice(s)
 		return nil
 	}
-	t := table{{"#", "DATE (local)", "KIND", "BUILD", "SIZE", "NOTE"}}
+	t := table{{"#", "DATE (local)", "KIND", "BUILD", "SIZE", "PC", "NOTE"}}
+	host, _ := os.Hostname()
 	for i := len(entries) - 1; i >= 0; i-- {
 		e := entries[i]
 		st, _ := os.Stat(e.Path)
-		build, note := "?", ""
+		build, note, pc := "?", "", "?"
 		if m, err := backup.ReadManifest(e.Path); err == nil {
 			build, note = dash(m.GameVersion), m.Note
+			name, here := m.Origin(a.cfg.Device, host)
+			pc = "this"
+			if !here {
+				pc = dash(name)
+			}
 		}
 		kind := e.Name.Kind
 		if kind != backup.KindManual {
 			kind = "auto:" + kind
 		}
 		t = append(t, []string{strconv.Itoa(len(entries) - i), e.Name.Time.Local().Format("2006-01-02 15:04:05"),
-			kind, build, size(st), note})
+			kind, build, size(st), pc, note})
 	}
 	a.printTable(t)
 	a.printf("\nFolder: %s\n", s.Dir())

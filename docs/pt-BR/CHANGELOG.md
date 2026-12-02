@@ -11,7 +11,8 @@ e o projeto usa [Versionamento Semântico](https://semver.org/lang/pt-BR/spec/v2
 
 ### Adicionado
 - Os backups guardam o PC que os fez (id + nome do dispositivo no manifesto
-  do arquivo; o id é criado no primeiro backup). `archivum show` mostra
+  do arquivo; o id é criado no primeiro backup). `archivum list` tem a
+  coluna PC e `archivum show` mostra
   `PC: <nome> (this PC | another PC)`; a lista de backups da janela marca
   os de outros PCs com "de <nome>" e ganha o filtro "Mostrar backups de"
   quando há mais de uma origem. Backups antigos usam o nome do host.

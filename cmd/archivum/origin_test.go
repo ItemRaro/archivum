@@ -52,6 +52,10 @@ func TestBackupOrigin(t *testing.T) {
 	if out := cli(t, "show", "2"); !strings.Contains(out, "PC:         raid-pc (another PC)") {
 		t.Fatal(out)
 	}
+	if out := cli(t, "list"); !strings.Contains(out, " PC ") || !strings.Contains(out, "raid-pc  from A") ||
+		!strings.Contains(out, "this     from B") {
+		t.Fatal(out)
+	}
 }
 
 func copyTree(t *testing.T, src, dst string) {
