@@ -415,13 +415,15 @@ async function addonsInstall() {
   const { games, head } = await addonsHeader();
   if (games.length === 0) return head;
   const zip = el("input.grow.mono", { type: "text", spellcheck: "false", placeholder: t("zip_placeholder") });
+  const fromDesktop = S.pendingLink; // keep the raw link visible in the output
   const go = async () => {
     const link = zip.value.trim();
     if (/^(https?:\/\/|curseforge:)/i.test(link)) {
       // links are downloaded once; the field then holds the local zip
-      output({ out: t("downloading", link) });
+      const pre = fromDesktop && link === fromDesktop ? t("link_received", link) : "";
+      output({ out: [pre, t("downloading", link)].filter(Boolean).join("\n") });
       const f = await call("FetchAddon", link);
-      output(f);
+      output({ out: [pre, f.out].filter(Boolean).join("\n"), err: f.err });
       if (f.err) return;
       zip.value = f.path;
     }
