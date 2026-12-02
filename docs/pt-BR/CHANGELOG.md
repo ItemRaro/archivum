@@ -149,6 +149,9 @@ e o projeto usa [Versionamento Semântico](https://semver.org/lang/pt-BR/spec/v2
   (timeouts do proxy o faziam falhar como se fosse um achado do lint).
 
 ### Corrigido
+- Janela Wails sem barramento de sessão D-Bus (ex.: uma sessão X simples):
+  o serviço de notificações não iniciava e o app fechava na hora; agora
+  ela abre como janela comum, sem notificações.
 - App da bandeja do Wails: o timer só começa depois que o app iniciou; um
   erro de sincronização na primeira checagem derrubava o app dentro do
   notificador do Wails (conexão D-Bus nula). Falhas de notificação agora

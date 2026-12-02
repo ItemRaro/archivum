@@ -49,11 +49,17 @@ func Run(b Backend) error {
 			win.Focus()
 		}
 	}
+	services := []application.Service{application.NewService(a)}
+	if tray {
+		// Without a session bus the notifications service fails to start,
+		// and Wails treats a failed service as fatal (exit 1).
+		services = append(services, application.NewService(notes))
+	}
 	opts := application.Options{
 		Name:         "archivum",
 		Description:  "World of Warcraft addon and settings manager",
 		Icon:         TrayIcon(256),
-		Services:     []application.Service{application.NewService(a), application.NewService(notes)},
+		Services:     services,
 		Assets:       application.AssetOptions{Handler: application.BundledAssetFileServer(Assets())},
 		ErrorHandler: func(err error) { warn(err.Error()) },
 	}

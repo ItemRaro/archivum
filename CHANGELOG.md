@@ -143,6 +143,9 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   timeouts used to fail it as a lint finding).
 
 ### Fixed
+- Wails window without a D-Bus session bus (e.g. a bare X session): the
+  notifications service failed to start and the app quit at once; it now
+  runs as a plain window without notifications.
 - Wails tray app: the timer starts only after the app has started; a sync
   error on the first poll crashed it inside Wails' notifier (nil D-Bus
   connection). Notification failures now fall back to stderr.
