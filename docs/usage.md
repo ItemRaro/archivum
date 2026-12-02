@@ -327,8 +327,12 @@ downloaded. The download is capped at 256 MiB, goes into
 `downloads/` in archivum's data folder and is deleted after the install
 (or after the zip copy went into the queue). The CurseForge **Install**
 button's page link (`/wow/addons/<name>/install/<file id>`) does not work:
-it has no mod id and only opens in a browser -- use the download link, or
-download the zip and pick the file. `archivum addons download <link>` only
+it has no mod id and only opens in a browser -- use the download link,
+download the zip and pick the file, or let archivum take the Install
+button's `curseforge://` links (see
+[`archivum curseforge-links`](#archivum-curseforge-links-status--on--off)).
+A `curseforge://` link (with an addon id and a file id) is accepted here
+too. `archivum addons download <link>` only
 downloads and prints the local path (the window uses it: one download,
 then preview and install from the file; those downloads are removed after
 a day).
@@ -349,6 +353,30 @@ confirm (or with `--yes`), and the old ones are **moved** to
 `Interface/archivum-trash/<time>/`, never deleted. `--dry-run` only shows
 what would be installed. Refused while the game is running, unless you
 add `--queue` (see below). WTF is never touched.
+
+### `archivum curseforge-links [status | on | off]`
+
+The **Install** button on the CurseForge site opens a `curseforge://` link,
+normally in the CurseForge app. `on` makes archivum the handler of those
+links for your user (opt-in; also in the window under Settings > Addons):
+
+- Linux: a hidden menu entry `archivum-curseforge.desktop` in
+  `~/.local/share/applications` and the `x-scheme-handler/curseforge`
+  default in `~/.config/mimeapps.list` (the file `xdg-mime` writes);
+- Windows: the `HKCU\Software\Classes\curseforge` registry key.
+
+The handler that was set before is saved in `config.json` and given back
+by `off` (if you picked another app meanwhile, `off` leaves it alone).
+Clicking Install then starts `archivum --open-uri <link>` -- or hands the
+link to the archivum that is already running -- and the window opens
+Addons > Install with the link: it downloads the file
+(`https://www.curseforge.com/api/v1/mods/<addon id>/files/<file id>/download`)
+and shows the usual preview and confirmation; nothing is installed without
+your OK, and while the game runs it goes to the queue. The exact form of
+CurseForge's links is not documented: archivum takes any `curseforge://`
+link with a numeric `addonId` (or `projectId`/`modId`) and `fileId`, and
+shows each received link in the output panel -- include that line if an
+install from a link fails.
 
 ### `archivum addons queue [-g game] [--remove <id>...] [--run]`
 

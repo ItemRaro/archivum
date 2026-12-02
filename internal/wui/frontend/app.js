@@ -14,6 +14,7 @@ const S = {
   addonsBackup: "",      // backup the differences compare with ("" = newest)
   addonOpen: new Set(),  // expanded addon cards
   detection: null,
+  pendingLink: "",       // curseforge:// link to put in Addons > Install
 };
 
 // api().Method(args...) calls the bound Go method wui.App.Method through the
@@ -108,7 +109,7 @@ function ask(title, body, okLabel, danger = false, noCancel = false) {
 const SIDES = {
   games: [["home", () => t("side_my_games")], ["add", () => t("side_add_game")]],
   addons: [["diff", () => t("side_diff")], ["manage", () => t("side_manage")], ["install", () => t("side_install")], ["queue", () => t("side_queue")]],
-  settings: [["backups", () => t("backups")], ["general", () => t("side_general")], ["device", () => t("side_device")], ["cloudsync", () => t("side_cloudsync")]],
+  settings: [["backups", () => t("backups")], ["general", () => t("side_general")], ["addons", () => t("side_addons_settings")], ["device", () => t("side_device")], ["cloudsync", () => t("side_cloudsync")]],
 };
 
 // sideIcon is the placeholder icon of a side tab until real icons exist:
@@ -416,7 +417,7 @@ async function addonsInstall() {
   const zip = el("input.grow.mono", { type: "text", spellcheck: "false", placeholder: t("zip_placeholder") });
   const go = async () => {
     const link = zip.value.trim();
-    if (/^https?:\/\//i.test(link)) {
+    if (/^(https?:\/\/|curseforge:)/i.test(link)) {
       // links are downloaded once; the field then holds the local zip
       output({ out: t("downloading", link) });
       const f = await call("FetchAddon", link);
@@ -437,6 +438,13 @@ async function addonsInstall() {
     refreshCounts();
   };
   refreshCounts();
+  if (S.pendingLink) {
+    // a curseforge:// link from the desktop: fill it in and go straight to
+    // the download + confirm dialog (nothing is installed without the OK)
+    zip.value = S.pendingLink;
+    S.pendingLink = "";
+    setTimeout(go, 0);
+  }
   return [...head, el("h1", {}, t("install_title")), el("p.muted", {}, t("install_hint")),
     el("div.row", {}, zip,
       btn(t("browse_zip"), async () => { const p = await call("BrowseZip"); if (p) zip.value = p; }),
@@ -668,8 +676,25 @@ async function pullSettings(as) {
   render();
 }
 
+// settingsAddons: opt-in handler for the CurseForge site's Install button.
+async function settingsAddons() {
+  const st = await call("CurseForgeLinks");
+  const out = [el("h1", {}, t("side_addons_settings")), el("h2", {}, t("cf_links")), el("p.muted", {}, t("cf_links_hint"))];
+  if (st.err) return out.concat(el("p.warn-text", {}, t("error_prefix") + st.err));
+  const box = el("input", { type: "checkbox", id: "cf-links", checked: st.on });
+  box.addEventListener("change", async () => {
+    output(await call("SetCurseForgeLinks", box.checked));
+    render();
+  });
+  out.push(el("label.check", {}, box, t("cf_links_label")),
+    el("p.muted.mono", {}, t("cf_links_current", st.current || t("cf_links_none"))),
+    el("p.muted.mono", {}, st.where),
+    el("p.muted", {}, t("cf_links_report")));
+  return out;
+}
+
 const PAGES = {
-  "settings/device": settingsDevice,
+  "settings/device": settingsDevice, "settings/addons": settingsAddons,
   "games/home": gamesHome, "games/add": gamesAdd,
   "addons/diff": addonsDiff, "addons/manage": addonsManage, "addons/install": addonsInstall, "addons/queue": addonsQueue,
   "settings/backups": settingsBackups, "settings/general": settingsGeneral, "settings/cloudsync": settingsCloudsync,
@@ -695,6 +720,22 @@ async function boot() {
   if (m && SIDES[m[1]]) { S.tab = m[1]; S.side[m[1]] = m[2]; }
   output(null);
   render();
+  pollLinks();
+}
+
+// pollLinks picks up curseforge:// links handed to archivum (at start or
+// by a second launch) and opens Addons > Install with the link.
+async function pollLinks() {
+  try {
+    const uri = await api().TakeURI();
+    if (uri) {
+      S.pendingLink = uri;
+      S.tab = "addons"; S.side.addons = "install";
+      output({ out: t("link_received", uri) });
+      await render();
+    }
+  } catch (e) { /* window closing */ }
+  setTimeout(pollLinks, 1500);
 }
 
 window.addEventListener("DOMContentLoaded", () => {

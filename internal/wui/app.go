@@ -51,6 +51,9 @@ type Backend struct {
 	Hidden bool
 	// Warn prints a problem the window can't show (stderr; nil = drop).
 	Warn func(msg string)
+	// OpenURI is a curseforge:// link archivum was started with
+	// (--open-uri); the window offers to install it.
+	OpenURI string
 }
 
 // App is bound to the webview. Every exported method is callable from JS.
@@ -65,6 +68,38 @@ type App struct {
 
 	lastAuto    time.Time // last automatic sync that ran (under mu)
 	lastAutoErr string    // its errors, "" = fine
+	uris        []string  // received curseforge:// links not shown yet (under mu)
+}
+
+// receiveURI queues a link handed over by the desktop (at start or from
+// a second launch). The raw text is logged: the exact curseforge:// form
+// is not documented, so real links help to check the parser.
+func (a *App) receiveURI(uri string) {
+	uri = strings.TrimSpace(uri)
+	if uri == "" || len(uri) > 4096 {
+		return
+	}
+	if a.b.Warn != nil {
+		a.b.Warn("link received: " + strconv.Quote(uri))
+	}
+	a.mu.Lock()
+	if len(a.uris) < 20 {
+		a.uris = append(a.uris, uri)
+	}
+	a.mu.Unlock()
+}
+
+// TakeURI returns the next received link ("" = none); the window polls it
+// and opens Addons > Install with the link filled in.
+func (a *App) TakeURI() string {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	if len(a.uris) == 0 {
+		return ""
+	}
+	u := a.uris[0]
+	a.uris = a.uris[1:]
+	return u
 }
 
 // New creates the bound object.
@@ -82,6 +117,9 @@ func New(b Backend) *App {
 	a := &App{b: b, lang: i18n.FromLocale(b.Locale), icons: map[string]iconCache{}}
 	if cfg, err := b.LoadConfig(); err == nil && cfg.Language != "" {
 		a.lang = cfg.Language
+	}
+	if b.OpenURI != "" {
+		a.receiveURI(b.OpenURI)
 	}
 	return a
 }

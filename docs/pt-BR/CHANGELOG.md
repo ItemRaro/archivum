@@ -10,6 +10,15 @@ e o projeto usa [Versionamento Semântico](https://semver.org/lang/pt-BR/spec/v2
 ## [Unreleased]
 
 ### Adicionado
+- Botão Install do CurseForge: `archivum curseforge-links on|off|status` e a
+  nova opção em Configurações > Addons da janela (desligada por padrão)
+  fazem o archivum abrir os links `curseforge://` (Linux: entrada de menu +
+  padrão no mimeapps.list; Windows: HKCU\Software\Classes\curseforge). O
+  programa anterior fica salvo e volta com `off`. Um link clicado abre
+  Addons > Instalar na janela aberta (ou abre a janela): download, prévia,
+  confirmação; com o jogo aberto vai para a fila. `addons install`/
+  `download` também aceitam links `curseforge://`. Cada link recebido
+  aparece no painel de saída (o formato do link ainda não é documentado).
 - Entrar no Cloudsync (CLI ou janela) já torna a conta o destino da
   sincronização (sem passo extra; `archivum cloud use` faz isso à mão) e
   sincroniza as configurações uma vez (`archivum settings sync`: as

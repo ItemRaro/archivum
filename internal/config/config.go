@@ -46,6 +46,10 @@ type Config struct {
 	// CopyDir is the optional second backup folder: archivum only copies
 	// new backups into it (for Drive, Syncthing, ... or a safety copy).
 	CopyDir string `json:"copy_dir,omitempty"`
+	// CurseForgePrev is the curseforge:// handler that was set before
+	// archivum took the links over (`archivum curseforge-links on`); it is
+	// given back on "off". Machine-local, never synced.
+	CurseForgePrev string `json:"curseforge_prev_handler,omitempty"`
 
 	path      string
 	legacyDir string // user-chosen backup folder of an older config

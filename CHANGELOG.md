@@ -10,6 +10,15 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ## [Unreleased]
 
 ### Added
+- CurseForge Install button: `archivum curseforge-links on|off|status` and
+  the window's new Settings > Addons switch (off by default) make archivum
+  open `curseforge://` links (Linux: desktop entry + mimeapps.list default;
+  Windows: HKCU\Software\Classes\curseforge). The previous handler is saved
+  and given back on `off`. A clicked link opens Addons > Install in the
+  running window (or starts it): download, preview, confirm; queued while
+  the game runs. `addons install`/`download` accept `curseforge://` links
+  too. Each received link is shown in the output panel (the link format
+  isn't documented yet).
 - Signing in to Cloudsync (CLI or window) makes the account the sync target
   by itself (no extra step; `archivum cloud use` does it by hand) and syncs
   the settings once (`archivum settings sync`: the account's shared

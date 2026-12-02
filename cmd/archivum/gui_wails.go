@@ -12,11 +12,12 @@ import (
 
 // runGUI opens the Wails v3 window (prototype, built with -tags
 // wails,production plus gtk3 on Linux) and blocks until the app quits.
-// hidden (--tray) starts in the system tray without the window.
-func runGUI(hidden bool) {
+// hidden (--tray) starts in the system tray without the window; uri is a
+// curseforge:// link to offer for install (--open-uri).
+func runGUI(hidden bool, uri string) {
 	err := wui.Run(wui.Backend{Run: cliRun, Running: proc.Running, LoadConfig: loadConfig,
 		Launcher: launcherCmd, SessionPath: sessionPath, Version: version, Locale: wui.SystemLocale(),
-		Hidden: hidden, Warn: guiWarn})
+		Hidden: hidden, Warn: guiWarn, OpenURI: uri})
 	if err != nil {
 		guiWarn(err.Error())
 		os.Exit(1)

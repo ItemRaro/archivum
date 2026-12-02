@@ -339,7 +339,11 @@ para `downloads/` na pasta de dados do archivum e é apagado depois da
 instalação (ou depois que a cópia do zip foi para a fila). O link da página
 do botão **Install** do CurseForge (`/wow/addons/<nome>/install/<id do
 arquivo>`) não serve: não tem o id do mod e só abre no navegador -- use o
-link de download, ou baixe o zip e escolha o arquivo. `archivum addons
+link de download, baixe o zip e escolha o arquivo, ou deixe o archivum
+abrir os links `curseforge://` do botão Install (veja
+[`archivum curseforge-links`](#archivum-curseforge-links-status--on--off)).
+Um link `curseforge://` (com id do addon e id do arquivo) também é aceito
+aqui. `archivum addons
 download <link>` só baixa e mostra o caminho local (a janela usa isso: um
 download, depois prévia e instalação a partir do arquivo; esses downloads
 são apagados depois de um dia).
@@ -360,6 +364,31 @@ que você confirma (ou com `--yes`), e as antigas são **movidas** para
 `Interface/archivum-trash/<hora>/`, nunca apagadas. `--dry-run` só mostra o
 que seria instalado. Recusado com o jogo aberto, a não ser com `--queue`
 (veja abaixo). A WTF nunca é tocada.
+
+### `archivum curseforge-links [status | on | off]`
+
+O botão **Install** do site do CurseForge abre um link `curseforge://`,
+normalmente no aplicativo do CurseForge. `on` torna o archivum quem abre
+esses links para o seu usuário (opcional; na janela fica em
+Configurações > Addons):
+
+- Linux: uma entrada de menu oculta `archivum-curseforge.desktop` em
+  `~/.local/share/applications` e o padrão `x-scheme-handler/curseforge`
+  em `~/.config/mimeapps.list` (o arquivo que o `xdg-mime` grava);
+- Windows: a chave de registro `HKCU\Software\Classes\curseforge`.
+
+O programa que abria os links antes fica salvo no `config.json` e volta
+com `off` (se você escolheu outro aplicativo nesse meio-tempo, o `off` não
+mexe nele). Clicar em Install passa a iniciar `archivum --open-uri <link>`
+-- ou entrega o link ao archivum que já está aberto -- e a janela abre
+Addons > Instalar com o link: baixa o arquivo
+(`https://www.curseforge.com/api/v1/mods/<id do addon>/files/<id do arquivo>/download`)
+e mostra a prévia e a confirmação de sempre; nada é instalado sem o seu
+OK, e com o jogo aberto vai para a fila. O formato exato dos links do
+CurseForge não é documentado: o archivum aceita qualquer link
+`curseforge://` com `addonId` (ou `projectId`/`modId`) e `fileId`
+numéricos, e mostra cada link recebido no painel de saída -- mande essa
+linha se uma instalação por link falhar.
 
 ### `archivum addons queue [-g jogo] [--remove <id>...] [--run]`
 

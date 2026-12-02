@@ -22,6 +22,7 @@ import (
 	"shiva.ddns.net/aerona-bot/archivum/internal/gameinstall"
 	"shiva.ddns.net/aerona-bot/archivum/internal/i18n"
 	"shiva.ddns.net/aerona-bot/archivum/internal/proc"
+	"shiva.ddns.net/aerona-bot/archivum/internal/urihandler"
 	"shiva.ddns.net/aerona-bot/archivum/internal/wtf"
 )
 
@@ -95,6 +96,10 @@ Usage:
                                       (shared prefs + each PC's games and
                                       copy folder); --as = this PC is
                                       that PC (after a reinstall)
+  archivum curseforge-links [status | on | off]
+                                      open curseforge:// links (the site's
+                                      Install button) in archivum; off gives
+                                      them back to the previous handler
   archivum version
 
 <ref> is: latest (newest manual backup), undo (state before the last
@@ -106,7 +111,13 @@ restore), a number from "archivum list" (1 = newest), or a file name/path.
 func main() {
 	args := os.Args[1:]
 	if len(args) == 0 || (len(args) == 1 && (args[0] == "gui" || args[0] == "--tray")) {
-		runGUI(len(args) == 1 && args[0] == "--tray")
+		runGUI(len(args) == 1 && args[0] == "--tray", "")
+		return
+	}
+	// A curseforge:// link handed over by the desktop (see
+	// `archivum curseforge-links`): the window (or the running one) takes it.
+	if len(args) == 2 && args[0] == urihandler.OpenArg {
+		runGUI(false, args[1])
 		return
 	}
 	attachConsole()
@@ -199,6 +210,8 @@ func (a *app) dispatch(args []string) error {
 		return a.device(rest)
 	case "settings":
 		return a.settings(rest)
+	case "curseforge-links":
+		return a.curseforgeLinks(rest)
 	}
 	return fmt.Errorf("unknown command %q (see: archivum help)", cmd)
 }

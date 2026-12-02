@@ -65,8 +65,17 @@ func Run(b Backend) error {
 	}
 	if tray {
 		opts.SingleInstance = &application.SingleInstanceOptions{
-			UniqueID:               "br.com.occuria.archivum",
-			OnSecondInstanceLaunch: func(application.SecondInstanceData) { show() },
+			UniqueID: "br.com.occuria.archivum",
+			OnSecondInstanceLaunch: func(d application.SecondInstanceData) {
+				// A curseforge:// link opened while archivum runs comes in
+				// as the second launch's --open-uri argument.
+				for i := 0; i+1 < len(d.Args); i++ {
+					if d.Args[i] == "--open-uri" {
+						a.receiveURI(d.Args[i+1])
+					}
+				}
+				show()
+			},
 		}
 	}
 	app := application.New(opts)
