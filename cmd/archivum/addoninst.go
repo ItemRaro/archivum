@@ -1,12 +1,15 @@
 package main
 
 import (
+	"context"
 	"errors"
 	"flag"
 	"fmt"
 	"path/filepath"
 	"strings"
+	"time"
 
+	"shiva.ddns.net/aerona-bot/archivum/internal/addondl"
 	"shiva.ddns.net/aerona-bot/archivum/internal/addoninst"
 	"shiva.ddns.net/aerona-bot/archivum/internal/addonqueue"
 	"shiva.ddns.net/aerona-bot/archivum/internal/config"
@@ -27,7 +30,7 @@ func (a *app) gameClosed(exe string) error {
 }
 
 // addonsInstall: archivum addons install [-g game] <file.zip> [--yes]
-func (a *app) addonsInstall(args []string) error {
+func (a *app) addonsInstall(args []string) (err error) {
 	fs := flag.NewFlagSet("addons install", flag.ContinueOnError)
 	game := fs.String("g", "", "game name")
 	yes := fs.Bool("yes", false, "replace installed folders without asking")
@@ -38,18 +41,32 @@ func (a *app) addonsInstall(args []string) error {
 		return err
 	}
 	if len(pos) != 1 {
-		return errors.New("usage: archivum addons install [-g game] <file.zip> [--yes] [--dry-run] [--queue]")
+		return errors.New("usage: archivum addons install [-g game] <file.zip | link> [--yes] [--dry-run] [--queue]")
 	}
 	s, err := a.service(*game)
 	if err != nil {
 		return err
 	}
-	dir := s.Inst.AddOnsDir()
-	p, err := addoninst.Inspect(pos[0], dir, addoninst.DefaultLimits)
-	if err != nil {
-		return fmt.Errorf("%s: %w", filepath.Base(pos[0]), err)
+	zipPath := pos[0]
+	if addondl.IsURL(zipPath) {
+		dl, err := a.download(zipPath)
+		if err != nil {
+			return err
+		}
+		// the queue keeps its own copy, so the download can always go
+		defer func() {
+			if rerr := addondl.Remove(dl); rerr != nil && err == nil {
+				err = rerr
+			}
+		}()
+		zipPath = dl.Path
 	}
-	a.printf("%s: %d addon folder(s), %d files, %s\n", filepath.Base(pos[0]), len(p.Folders), p.Files, humanBytes(p.Size))
+	dir := s.Inst.AddOnsDir()
+	p, err := addoninst.Inspect(zipPath, dir, addoninst.DefaultLimits)
+	if err != nil {
+		return fmt.Errorf("%s: %w", filepath.Base(zipPath), err)
+	}
+	a.printf("%s: %d addon folder(s), %d files, %s\n", filepath.Base(zipPath), len(p.Folders), p.Files, humanBytes(p.Size))
 	replace := map[string]bool{}
 	for _, r := range p.Replace {
 		replace[strings.ToLower(r)] = true
@@ -79,14 +96,14 @@ func (a *app) addonsInstall(args []string) error {
 		return errors.New("aborted")
 	}
 	if *queue {
-		it, _, err := addonQueue().Add(s.Inst.Name, pos[0], dir, len(p.Replace) > 0, addoninst.DefaultLimits)
+		it, _, err := addonQueue().Add(s.Inst.Name, zipPath, dir, len(p.Replace) > 0, addoninst.DefaultLimits)
 		if err != nil {
 			return err
 		}
 		a.printf("Queued %s (id %s): installed when the game closes (after the game-exit backup), or with `archivum addons queue --run`.\n", it.Name, it.ID)
 		return nil
 	}
-	_, res, err := addoninst.Install(pos[0], dir, true, addoninst.DefaultLimits)
+	_, res, err := addoninst.Install(zipPath, dir, true, addoninst.DefaultLimits)
 	if err != nil {
 		return err
 	}
@@ -94,6 +111,53 @@ func (a *app) addonsInstall(args []string) error {
 	if res.Trash != "" {
 		a.printf("Old folders moved to: %s\n", res.Trash)
 	}
+	return nil
+}
+
+// addonDownloader fetches pasted links (tests swap it for a local server).
+var addonDownloader = addondl.Downloader{}
+
+// downloadsDir holds links fetched for the window's Install page until
+// they are installed or queued (pruned after a day).
+func downloadsDir() string { return filepath.Join(config.DataDir(), "downloads") }
+
+// download fetches an addon link into the downloads folder.
+func (a *app) download(link string) (addondl.Result, error) {
+	l, err := addonDownloader.Parse(link)
+	if err != nil {
+		return addondl.Result{}, err
+	}
+	if l.ModID != "" {
+		a.printf("Downloading CurseForge mod %s, file %s...\n", l.ModID, l.File)
+	} else {
+		a.printf("Downloading %s...\n", strings.TrimSpace(link))
+	}
+	dir := downloadsDir()
+	addondl.Prune(dir, 24*time.Hour)
+	res, err := addonDownloader.Download(context.Background(), link, dir)
+	if err != nil {
+		return res, err
+	}
+	a.printf("Downloaded %s (%s).\n", res.Name, humanBytes(res.Size))
+	return res, nil
+}
+
+// addonsDownload: archivum addons download <link> -- the window downloads
+// first, then previews and installs the local file (one download, not two).
+func (a *app) addonsDownload(args []string) error {
+	fs := flag.NewFlagSet("addons download", flag.ContinueOnError)
+	pos, err := parse(fs, args)
+	if err != nil {
+		return err
+	}
+	if len(pos) != 1 || !addondl.IsURL(pos[0]) {
+		return errors.New("usage: archivum addons download <link>")
+	}
+	res, err := a.download(pos[0])
+	if err != nil {
+		return err
+	}
+	a.printf("Saved to: %s\n", res.Path)
 	return nil
 }
 

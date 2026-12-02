@@ -381,6 +381,15 @@ async function addonsInstall() {
   if (games.length === 0) return head;
   const zip = el("input.grow.mono", { type: "text", spellcheck: "false", placeholder: t("zip_placeholder") });
   const go = async () => {
+    const link = zip.value.trim();
+    if (/^https?:\/\//i.test(link)) {
+      // links are downloaded once; the field then holds the local zip
+      output({ out: t("downloading", link) });
+      const f = await call("FetchAddon", link);
+      output(f);
+      if (f.err) return;
+      zip.value = f.path;
+    }
     const plan = await call("InstallZip", S.addonsGame, zip.value, true);
     if (plan.err) { output(plan); return; }
     // the CLI's "Dry run: nothing changed." line is noise in a confirm dialog

@@ -112,6 +112,33 @@ type QueueItem struct {
 	Error   string   `json:"error"`
 }
 
+// Fetched is a downloaded addon link: the local zip the page then previews
+// and installs (one download, not one per step).
+type Fetched struct {
+	Path string `json:"path"`
+	Out  string `json:"out"`
+	Err  string `json:"err"`
+}
+
+// FetchAddon downloads a pasted CurseForge link into archivum's downloads
+// folder (allowed hosts + https on every redirect, size cap; the zip is
+// checked like any other before anything is installed).
+func (a *App) FetchAddon(link string) Fetched {
+	r := result(a.b.Run("addons", "download", strings.TrimSpace(link)))
+	f := Fetched{Out: r.Out, Err: r.Err}
+	if r.Err == "" {
+		for _, l := range strings.Split(r.Out, "\n") {
+			if p, ok := strings.CutPrefix(l, "Saved to: "); ok {
+				f.Path = strings.TrimSpace(p)
+			}
+		}
+		if f.Path == "" {
+			f.Err = "download finished without a file"
+		}
+	}
+	return f
+}
+
 // QueueZip puts a checked zip into the install queue (the page asked the
 // user first, replace confirmation included). Allowed while the game runs:
 // nothing is written into AddOns until the game closes.

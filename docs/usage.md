@@ -299,10 +299,29 @@ game, before or after restoring:
 archivum addons --compare latest
 ```
 
-### `archivum addons install [-g game] <file.zip> [--yes] [--dry-run] [--queue]`
+### `archivum addons install [-g game] <file.zip | link> [--yes] [--dry-run] [--queue]`
 
-Installs an addon from a `.zip` you downloaded (for example from CurseForge
-in your browser). The whole zip is checked before anything is written:
+Installs an addon from a `.zip` you downloaded, or straight from a
+CurseForge download link:
+
+- `https://www.curseforge.com/api/v1/mods/<mod id>/files/<file id>/download`
+  (works without a CurseForge API key; it redirects to forgecdn.net), or
+- a file link on `forgecdn.net`, e.g.
+  `https://mediafilez.forgecdn.net/files/9951/88/EllesmereUI-v10.0.zip`.
+
+Links must be `https` and stay on `www.curseforge.com` / `*.forgecdn.net`
+on **every** redirect; anything else is refused before a byte is
+downloaded. The download is capped at 256 MiB, goes into
+`downloads/` in archivum's data folder and is deleted after the install
+(or after the zip copy went into the queue). The CurseForge **Install**
+button's page link (`/wow/addons/<name>/install/<file id>`) does not work:
+it has no mod id and only opens in a browser -- use the download link, or
+download the zip and pick the file. `archivum addons download <link>` only
+downloads and prints the local path (the window uses it: one download,
+then preview and install from the file; those downloads are removed after
+a day).
+
+The whole zip is checked before anything is written:
 
 - every top-level entry must be a folder with its own `.toc`
   (`<Folder>.toc` or `<Folder>_<flavor>.toc`); loose files, `Blizzard_*`

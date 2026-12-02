@@ -10,6 +10,13 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ## [Unreleased]
 
 ### Added
+- Install an addon from a link: `archivum addons install <link>` and the
+  Addons > Install field accept a CurseForge download link
+  (`https://www.curseforge.com/api/v1/mods/<id>/files/<id>/download`, no
+  API key needed) or a forgecdn.net file link. https only, only those
+  hosts, checked on every redirect; 256 MiB cap; the downloaded zip goes
+  through the same checks. CurseForge Install-page links are refused with
+  an explanation. New `archivum addons download <link>`.
 - Device id: archivum makes a random id for this install once (kept in
   `config.json`) and stamps every uploaded backup with it, plus the
   device name and an optional comment, so backups can be grouped by PC

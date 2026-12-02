@@ -308,11 +308,29 @@ estão ok, e depois a lista (addons de várias pastas aparecem uma vez só).
 archivum addons --compare latest
 ```
 
-### `archivum addons install [-g jogo] <arquivo.zip> [--yes] [--dry-run] [--queue]`
+### `archivum addons install [-g jogo] <arquivo.zip | link> [--yes] [--dry-run] [--queue]`
 
-Instala um addon a partir de um `.zip` que você baixou (por exemplo do
-CurseForge, no navegador). O zip inteiro é conferido antes de gravar
-qualquer coisa:
+Instala um addon a partir de um `.zip` que você baixou, ou direto de um link
+de download do CurseForge:
+
+- `https://www.curseforge.com/api/v1/mods/<id do mod>/files/<id do arquivo>/download`
+  (funciona sem chave de API do CurseForge; redireciona para forgecdn.net), ou
+- um link de arquivo em `forgecdn.net`, por exemplo
+  `https://mediafilez.forgecdn.net/files/9951/88/EllesmereUI-v10.0.zip`.
+
+O link precisa ser `https` e ficar em `www.curseforge.com` /
+`*.forgecdn.net` em **todos** os redirecionamentos; qualquer outro é
+recusado antes de baixar um byte. O download tem limite de 256 MiB, vai
+para `downloads/` na pasta de dados do archivum e é apagado depois da
+instalação (ou depois que a cópia do zip foi para a fila). O link da página
+do botão **Install** do CurseForge (`/wow/addons/<nome>/install/<id do
+arquivo>`) não serve: não tem o id do mod e só abre no navegador -- use o
+link de download, ou baixe o zip e escolha o arquivo. `archivum addons
+download <link>` só baixa e mostra o caminho local (a janela usa isso: um
+download, depois prévia e instalação a partir do arquivo; esses downloads
+são apagados depois de um dia).
+
+O zip inteiro é conferido antes de gravar qualquer coisa:
 
 - cada item do nível de cima precisa ser uma pasta com o seu próprio `.toc`
   (`<Pasta>.toc` ou `<Pasta>_<versão>.toc`); arquivos soltos, `Blizzard_*`

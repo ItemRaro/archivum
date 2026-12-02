@@ -47,7 +47,11 @@ Usage:
   archivum addons  [-g game] [--compare latest|N|file]
                                       installed addons (from .toc files), or
                                       what a backup's addons need here
-  archivum addons install   [-g game] <file.zip> [--yes] [--dry-run] [--queue]
+  archivum addons install   [-g game] <file.zip | link> [--yes] [--dry-run] [--queue]
+                                      link = CurseForge download link
+                                      (.../api/v1/mods/<id>/files/<id>/download)
+                                      or a forgecdn.net file link
+  archivum addons download  <link>    download only; prints the local zip path
   archivum addons uninstall [-g game] <folder>... [--yes]
   archivum addons queue     [-g game] [--remove <id>...] [--run]
                                       replaced/uninstalled folders are moved to
@@ -731,6 +735,8 @@ func (a *app) addons(args []string) error {
 		switch args[0] {
 		case "install":
 			return a.addonsInstall(args[1:])
+		case "download":
+			return a.addonsDownload(args[1:])
 		case "uninstall":
 			return a.addonsUninstall(args[1:])
 		case "queue":
