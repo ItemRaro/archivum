@@ -244,6 +244,13 @@ doesn't). The name defaults to the host name; the comment is free text
 In the window: Settings > **This PC** edits the name and comment and lists
 the account's PCs with **Forget**.
 
+Every backup also records the PC that made it (device id + name, inside the
+archive). `archivum show <ref>` prints `PC: <name> (this PC | another PC)`,
+and in the window's game card backups from other PCs carry a "from <name>"
+tag plus a "Show backups from" filter (all PCs / this PC / each PC). Backups
+made before this have only the host name, so they count as this PC's when
+the host name matches.
+
 ### `archivum settings [show | push | sync | pull [--as <device id>]]`
 
 Keeps archivum's settings in the Cloudsync account, inside the same

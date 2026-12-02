@@ -58,6 +58,11 @@ type Manifest struct {
 	Files       int            `json:"files"`
 	Ignored     []string       `json:"ignored,omitempty"` // files of other types left out (see wtf.IsGameFile)
 	Machine     string         `json:"machine,omitempty"` // informational only
+	// Device / DeviceName: the archivum install (config.Device) that made
+	// the backup, so backups from other PCs can be told apart. Empty in
+	// backups made before 0.6 (Machine is the only hint there).
+	Device     string `json:"device,omitempty"`
+	DeviceName string `json:"device_name,omitempty"`
 }
 
 // Name is the parsed form of a backup filename:
@@ -223,6 +228,9 @@ func (s *Service) Create(kind, note string, force bool) (Entry, *Manifest, error
 		Kind: kind, Note: note, Flavor: s.Inst.Flavor, Product: s.Inst.Product,
 		GameVersion: s.currentVersion(), Accounts: nonNil(accts), BattleTag: s.Inst.BattleTag,
 		Addons: list, WTFHash: hash, Machine: host, Characters: []string{},
+	}
+	if s.Cfg != nil && s.Cfg.Device != nil {
+		m.Device, m.DeviceName = s.Cfg.Device.ID, s.Cfg.Device.Name
 	}
 	for _, c := range chars {
 		m.Characters = append(m.Characters, c.Account+"/"+c.ID())

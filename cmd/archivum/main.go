@@ -177,12 +177,19 @@ func (a *app) dispatch(args []string) error {
 	case "forget":
 		return a.forget(rest)
 	case "backup":
+		// backups carry this install's device id (made + saved once)
+		if _, err := a.origin(); err != nil {
+			return err
+		}
 		return a.backup(rest)
 	case "list", "ls":
 		return a.list(rest)
 	case "show":
 		return a.show(rest)
 	case "restore":
+		if _, err := a.origin(); err != nil { // the undo backup carries it too
+			return err
+		}
 		return a.restore(rest)
 	case "prune":
 		return a.prune(rest)
@@ -464,6 +471,14 @@ func (a *app) show(args []string) error {
 	st, _ := os.Stat(e.Path)
 	a.printf("File:       %s (%s)\n", e.Path, size(st))
 	a.printf("Created:    %s (from %s, %s)\n", m.Created.Local().Format("2006-01-02 15:04:05 MST"), dash(m.Machine), m.Tool)
+	host, _ := os.Hostname()
+	if name, here := m.Origin(a.cfg.Device, host); m.Device != "" {
+		where := "another PC"
+		if here {
+			where = "this PC"
+		}
+		a.printf("PC:         %s (%s)\n", dash(name), where)
+	}
 	a.printf("Kind:       %s\n", m.Kind)
 	if m.Note != "" {
 		a.printf("Note:       %s\n", m.Note)

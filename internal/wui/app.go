@@ -337,6 +337,9 @@ type BackupItem struct {
 	Build string `json:"build"`
 	Note  string `json:"note"`
 	Size  string `json:"size"`
+	// From = name of the PC that made it; Here = this install made it.
+	From string `json:"from"`
+	Here bool   `json:"here"`
 }
 
 // Backups lists a game's backups, newest first.
@@ -349,20 +352,25 @@ func (a *App) Backups(game string) ([]BackupItem, error) {
 	if err != nil {
 		return nil, err
 	}
+	host, _ := os.Hostname()
 	out := make([]BackupItem, 0, len(entries))
 	for i := len(entries) - 1; i >= 0; i-- {
-		out = append(out, item(entries[i]))
+		out = append(out, originItem(entries[i], svc.Cfg.Device, host))
 	}
 	return out, nil
 }
 
-func item(e backup.Entry) BackupItem {
-	it := BackupItem{File: filepath.Base(e.Path), Time: e.Name.Time.Local().Format("2006-01-02 15:04:05")}
+func item(e backup.Entry) BackupItem { return originItem(e, nil, "") }
+
+// originItem is item plus which PC made the backup (self = this install).
+func originItem(e backup.Entry, self *config.Device, host string) BackupItem {
+	it := BackupItem{File: filepath.Base(e.Path), Time: e.Name.Time.Local().Format("2006-01-02 15:04:05"), Here: true}
 	if e.Name.Kind != backup.KindManual {
 		it.Kind = e.Name.Kind
 	}
 	if m, err := backup.ReadManifest(e.Path); err == nil {
 		it.Build, it.Note = m.GameVersion, m.Note
+		it.From, it.Here = m.Origin(self, host)
 	}
 	if st, err := os.Stat(e.Path); err == nil {
 		it.Size = humanSize(st.Size())

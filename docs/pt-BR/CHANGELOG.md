@@ -10,6 +10,11 @@ e o projeto usa [Versionamento Semântico](https://semver.org/lang/pt-BR/spec/v2
 ## [Unreleased]
 
 ### Adicionado
+- Os backups guardam o PC que os fez (id + nome do dispositivo no manifesto
+  do arquivo; o id é criado no primeiro backup). `archivum show` mostra
+  `PC: <nome> (this PC | another PC)`; a lista de backups da janela marca
+  os de outros PCs com "de <nome>" e ganha o filtro "Mostrar backups de"
+  quando há mais de uma origem. Backups antigos usam o nome do host.
 - Botão Install do CurseForge: `archivum curseforge-links on|off|status` e a
   nova opção em Configurações > Addons da janela (desligada por padrão)
   fazem o archivum abrir os links `curseforge://` (Linux: entrada de menu +

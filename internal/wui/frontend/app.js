@@ -15,6 +15,7 @@ const S = {
   addonOpen: new Set(),  // expanded addon cards
   detection: null,
   pendingLink: "",       // curseforge:// link to put in Addons > Install
+  originFilter: {},      // game -> backups shown: "" all, "@here", or a PC name
 };
 
 // api().Method(args...) calls the bound Go method wui.App.Method through the
@@ -245,14 +246,38 @@ async function fillGame(body, g) {
   body.replaceChildren(el("div.muted.mono", {}, g.exe), actions, launcherBox, el("h3", {}, t("backups")), list);
   const items = await call("Backups", g.name);
   if (!items || items.length === 0) { list.replaceChildren(el("p.muted", {}, t("no_backups"))); return; }
-  list.replaceChildren(...items.map((b, i) => el("div.item", {},
+  // backups from other PCs carry their name; a filter appears when there
+  // is more than one origin
+  const others = [...new Set(items.filter((b) => !b.here).map((b) => b.from || "?"))].sort();
+  const fill = () => {
+    const f = S.originFilter[g.name] || "";
+    const shown = items.map((b, i) => [b, i]).filter(([b]) =>
+      f === "" || (f === "@here" ? b.here : !b.here && (b.from || "?") === f));
+    list.replaceChildren(...shown.map(([b, i]) => backupRow(g, b, i)));
+    if (shown.length === 0) list.append(el("p.muted", {}, t("no_backups")));
+  };
+  if (others.length > 0) {
+    const sel = el("select", { id: "origin-filter" },
+      el("option", { value: "" }, t("origin_all")),
+      el("option", { value: "@here" }, t("origin_here")),
+      others.map((n) => el("option", { value: n }, n)));
+    sel.value = S.originFilter[g.name] || "";
+    sel.addEventListener("change", () => { S.originFilter[g.name] = sel.value; fill(); });
+    list.before(el("div.row", {}, el("label", { for: "origin-filter" }, t("origin_filter")), sel));
+  }
+  fill();
+}
+
+function backupRow(g, b, i) {
+  return el("div.item", {},
     el("div.item-main", {},
       el("div", {}, el("b", {}, (i + 1) + ". " + b.time), " ",
         el("span.pill", {}, b.kind ? t("kind_auto", b.kind) : t("kind_manual")), " ",
+        b.here ? null : el("span.pill.warn", {}, t("origin_from", b.from || "?")), b.here ? null : " ",
         el("span.muted", {}, (b.build || "-") + "  " + b.size)),
       b.note ? el("div.note", {}, b.note) : null),
     btn(t("restore"), () => restoreFlow(g, b.file, false)),
-    btn(t("delete"), () => deleteFlow(g, b.file), "danger"))));
+    btn(t("delete"), () => deleteFlow(g, b.file), "danger"));
 }
 
 async function restoreFlow(g, file, keepConf) {

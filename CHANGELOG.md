@@ -10,6 +10,11 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ## [Unreleased]
 
 ### Added
+- Backups record the PC that made them (device id + name in the archive's
+  manifest; the id is made on the first backup). `archivum show` prints
+  `PC: <name> (this PC | another PC)`; the window's backup list tags other
+  PCs' backups "from <name>" and gets a "Show backups from" filter when
+  there is more than one origin. Older backups fall back to the host name.
 - CurseForge Install button: `archivum curseforge-links on|off|status` and
   the window's new Settings > Addons switch (off by default) make archivum
   open `curseforge://` links (Linux: desktop entry + mimeapps.list default;

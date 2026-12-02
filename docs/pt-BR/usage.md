@@ -252,6 +252,13 @@ nome do computador; o comentário é texto livre (por exemplo, "PC da sala").
 Na janela: Configurações > **Este PC** edita nome e comentário e lista os
 PCs da conta com **Esquecer**.
 
+Cada backup também guarda o PC que o fez (id + nome do dispositivo, dentro
+do arquivo). `archivum show <ref>` mostra `PC: <nome> (this PC | another
+PC)`, e no card do jogo na janela os backups de outros PCs trazem a marca
+"de <nome>" e um filtro "Mostrar backups de" (todos os PCs / este PC / cada
+PC). Backups feitos antes disso só têm o nome do host, então contam como
+deste PC quando o nome do host bate.
+
 ### `archivum settings [show | push | sync | pull [--as <device id>]]`
 
 Guarda as configurações do archivum na conta Cloudsync, dentro da mesma
