@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -35,12 +36,18 @@ func TestBackupRefusedWhileGameRuns(t *testing.T) {
 		_ = game.Process.Kill()
 		_ = game.Wait()
 	})
-	for i := 0; ; i++ {
-		if running, _, _ := proc.Running(exe); running {
+	// Wall-clock deadline, not an iteration count: a loaded CI runner
+	// (race detector, packages tested in parallel) can make each /proc
+	// scan slow.
+	for deadline := time.Now().Add(15 * time.Second); ; {
+		running, _, supported := proc.Running(exe)
+		if running {
 			break
 		}
-		if i == 100 {
-			t.Fatal("fake game not seen as running")
+		if time.Now().After(deadline) {
+			cmdline, err := os.ReadFile(fmt.Sprintf("/proc/%d/cmdline", game.Process.Pid))
+			t.Fatalf("fake game (pid %d) not seen as running (supported %v); its cmdline %q (err %v), exe %q",
+				game.Process.Pid, supported, cmdline, err, exe)
 		}
 		time.Sleep(20 * time.Millisecond)
 	}
