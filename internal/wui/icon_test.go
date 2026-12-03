@@ -26,8 +26,8 @@ func TestIcons(t *testing.T) {
 				t.Errorf("%s: corner %v not transparent", c.name, p)
 			}
 		}
-		// the ring's gold band, ~6% below the top in the middle
-		r, g, b, a := img.At(c.size/2, c.size*6/100).RGBA()
+		// the emblem's gold rim, ~2% below the top in the middle
+		r, g, b, a := img.At(c.size/2, c.size*2/100).RGBA()
 		if a>>8 < 200 || r>>8 < 120 || r < b || g < b {
 			t.Errorf("%s: no gold ring at the top: %d %d %d %d", c.name, r>>8, g>>8, b>>8, a>>8)
 		}

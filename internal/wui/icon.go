@@ -2,11 +2,11 @@ package wui
 
 import "io/fs"
 
-// The app icon is the archivum logo (frontend/img/logo.svg: a grimoire
-// with a stylized "A" inside the gold portrait ring). Tray and window want raster
-// bytes, so two PNGs rendered from logo.svg ship next to it
-// (frontend/img/icon-64.png, icon-256.png; re-render them with
-// scripts/render-icons.sh when the logo changes).
+// The app icon is the archivum emblem (frontend/img/logo.png, square with
+// a transparent background). Tray and window want small raster bytes, so
+// two scaled copies ship next to it (frontend/img/icon-64.png,
+// icon-256.png; rebuild them from logo.png with scripts/render-icons.sh
+// when the logo changes).
 
 // TrayIcon is the 64 x 64 PNG for the system tray.
 func TrayIcon() []byte { return iconPNG("img/icon-64.png") }

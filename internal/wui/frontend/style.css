@@ -47,7 +47,7 @@ a { color: var(--link); }
 }
 .pane { display: grid; grid-template-rows: auto 1fr; min-width: 0; min-height: 0; }
 
-/* logo (img/logo.svg: grimoire with the "A" in the gold ring), name below */
+/* logo (img/logo.png: the archivum emblem), name below */
 .brand {
   display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 14px 8px 12px;
   border-bottom: 1px solid var(--line); position: relative;

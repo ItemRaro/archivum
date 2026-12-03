@@ -141,11 +141,11 @@ approved, both exist and a build tag picks one. The CLI is the same.
   tray (for "start with the system"). On Linux the tray is a
   StatusNotifierItem over D-Bus: KDE, Xfce and Cinnamon show it, GNOME needs
   the AppIndicator extension. The tray and window icons are
-  PNGs rendered from `img/logo.svg` (the grimoire with the archivum "A"
-  in the gold ring, vector art): after changing it run
-  `scripts/render-icons.sh [chromium]` and commit `icon-64.png` (tray) and
-  `icon-256.png` (window). `img/cloudsync.svg` is the Cloudsync logo (the
-  "A" in a cloud, same ring). The tray menu follows
+  made from `img/logo.png` (the archivum emblem, square, transparent,
+  512 px): after replacing it run `scripts/render-icons.sh` (python3 +
+  Pillow) and commit `icon-64.png` (tray), `icon-256.png` (window) and
+  `logo.svg` (menu entry icon shipped by the installer, wraps the PNG).
+  `img/cloudsync.png` is the Cloudsync logo. The tray menu follows
   the language switch. Without a D-Bus session bus (no
   `$DBUS_SESSION_BUS_ADDRESS` and no `$XDG_RUNTIME_DIR/bus`) archivum runs
   as a plain window: no tray, no single-instance check, closing the window

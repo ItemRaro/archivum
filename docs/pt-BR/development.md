@@ -146,11 +146,12 @@ escolhe qual. A CLI é a mesma.
   escondido na bandeja (para "iniciar com o sistema"). No Linux a bandeja é
   um StatusNotifierItem via D-Bus: KDE, Xfce e Cinnamon mostram, o GNOME
   precisa da extensão AppIndicator. Os ícones da bandeja e da janela
-  são PNGs gerados a partir do `img/logo.svg` (o grimório com o "A" do
-  archivum no anel dourado, arte vetorial): depois de mudá-lo rode
-  `scripts/render-icons.sh [chromium]` e faça commit do `icon-64.png`
-  (bandeja) e do `icon-256.png` (janela). O `img/cloudsync.svg` é o logo do
-  Cloudsync (o "A" numa nuvem, mesmo anel). O menu da bandeja
+  são gerados a partir do `img/logo.png` (o emblema do archivum,
+  quadrado, transparente, 512 px): depois de trocá-lo rode
+  `scripts/render-icons.sh` (python3 + Pillow) e faça commit do
+  `icon-64.png` (bandeja), do `icon-256.png` (janela) e do `logo.svg`
+  (ícone do menu de aplicativos que o instalador usa, embrulha o PNG). O
+  `img/cloudsync.png` é o logo do Cloudsync. O menu da bandeja
   acompanha a troca de idioma. Sem barramento de sessão D-Bus (sem
   `$DBUS_SESSION_BUS_ADDRESS` e sem `$XDG_RUNTIME_DIR/bus`) o archivum roda
   como janela simples: sem bandeja, sem checagem de instância única, fechar

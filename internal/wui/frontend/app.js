@@ -733,7 +733,7 @@ async function syncSection() {
 
 async function settingsCloudsync() {
   const st = await call("CloudStatus");
-  const head = [el("h1", {}, el("img.page-logo", { src: "img/cloudsync.svg", alt: "" }), t("side_cloudsync")), el("p.muted", {}, t("cloud_intro"))];
+  const head = [el("h1", {}, el("img.page-logo", { src: "img/cloudsync.png", alt: "" }), t("side_cloudsync")), el("p.muted", {}, t("cloud_intro"))];
   if (st.signedIn) return head.concat(await cloudAccount(st));
   const signup = S.cloudSignup === true;
   const field = (label, input) => [el("label", {}, label), input];
