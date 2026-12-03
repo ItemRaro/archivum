@@ -184,3 +184,7 @@ escolha qual com `-g <nome>`.
 ## Licença
 
 Ainda não definida. Até lá, todos os direitos reservados.
+
+A janela embute a fonte Cinzel (Copyright 2020 The Cinzel Project
+Authors), sob a SIL Open Font License 1.1:
+[internal/wui/frontend/fonts/Cinzel-OFL.txt](../../internal/wui/frontend/fonts/Cinzel-OFL.txt).

@@ -10,18 +10,26 @@
 <script src="app.js" defer></script>
 </head>
 <body>
-<header class="top">
-  <div class="brand"><img src="img/logo.svg" alt=""><span>archivum</span><small id="version"></small></div>
-  <nav class="tabs" role="tablist">
-    <button class="tab" data-tab="games" data-t="nav_games">Games</button>
-    <button class="tab" data-tab="addons" data-t="nav_addons">Addons</button>
-    <button class="tab" data-tab="settings" data-t="nav_settings">Settings</button>
-  </nav>
-  <button id="flag" class="flag" type="button"><img alt="" src="img/flag-br.svg"></button>
-</header>
 <div class="main">
-  <aside class="side" id="side"></aside>
-  <section class="content" id="content"></section>
+  <aside class="rail">
+    <div class="brand" id="brand">
+      <div class="emblem" aria-hidden="true"><img class="emblem-icon" src="img/emblem.jpg" alt=""><img class="emblem-ring" src="img/ring.svg" alt=""></div>
+      <span class="brand-name">Archivum</span>
+      <small id="version"></small>
+    </div>
+    <nav class="side" id="side"></nav>
+  </aside>
+  <div class="pane">
+    <header class="top">
+      <nav class="tabs" role="tablist">
+        <button class="tab" data-tab="games" data-t="nav_games">Games</button>
+        <button class="tab" data-tab="addons" data-t="nav_addons">Addons</button>
+        <button class="tab" data-tab="settings" data-t="nav_settings">Settings</button>
+      </nav>
+      <button id="flag" class="flag" type="button"><img alt="" src="img/flag-br.svg"></button>
+    </header>
+    <section class="content" id="content"></section>
+  </div>
 </div>
 <footer class="output" id="output">
   <div class="out-head"><span id="out-title" data-t="output">Output</span></div>

@@ -175,6 +175,13 @@ e o projeto usa [Versionamento Semântico](https://semver.org/lang/pt-BR/spec/v2
   responde com uma notificação ("tudo em dia" inclusive).
 
 ### Alterado
+- Visual novo da janela, no estilo das janelas do World of Warcraft:
+  painéis escuros e quentes com bordas de bronze, títulos dourados na fonte
+  Cinzel (SIL Open Font License, embutida), botões de ação vermelhos com
+  texto dourado e caixas de seleção douradas. No canto superior esquerdo
+  fica o emblema do archivum num anel dourado de retrato com o nome
+  "Archivum" embaixo (só o anel quando o menu lateral está recolhido); a
+  versão foi para baixo do nome.
 - O `install.sh` busca as versões no servidor público de atualizações do
   archivum (`https://sync.archivum.occuria.com.br/updates/v1/archivum`, o
   novo serviço selfupdate) sem token: o SHA-256 de cada arquivo informado

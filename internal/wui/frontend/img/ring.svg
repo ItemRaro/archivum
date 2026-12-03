@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+  <!-- Gold portrait ring drawn over the emblem (own art, WoW-like style). -->
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#fff4c2"/>
+      <stop offset=".18" stop-color="#e7bd5a"/>
+      <stop offset=".42" stop-color="#8a5f1c"/>
+      <stop offset=".6" stop-color="#f1cf74"/>
+      <stop offset=".8" stop-color="#a87828"/>
+      <stop offset="1" stop-color="#4e330c"/>
+    </linearGradient>
+    <linearGradient id="s" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fff6cf"/>
+      <stop offset="1" stop-color="#9c6d22"/>
+    </linearGradient>
+    <radialGradient id="v" cx=".5" cy=".5" r=".5">
+      <stop offset=".72" stop-color="#000" stop-opacity="0"/>
+      <stop offset="1" stop-color="#000" stop-opacity=".75"/>
+    </radialGradient>
+  </defs>
+  <!-- inner shadow over the icon edge -->
+  <circle cx="50" cy="50" r="39" fill="url(#v)"/>
+  <!-- dark outer rim, gold band, bevel lines -->
+  <circle cx="50" cy="50" r="45.2" fill="none" stroke="#1a1006" stroke-width="9.5"/>
+  <circle cx="50" cy="50" r="44.2" fill="none" stroke="url(#g)" stroke-width="7"/>
+  <circle cx="50" cy="50" r="47.4" fill="none" stroke="#fff0b8" stroke-opacity=".45" stroke-width=".7"/>
+  <circle cx="50" cy="50" r="40.6" fill="none" stroke="#2b1a07" stroke-width="1.4"/>
+  <circle cx="50" cy="50" r="41.6" fill="none" stroke="#ffe9a3" stroke-opacity=".35" stroke-width=".6"/>
+  <!-- four rivets on the diagonals -->
+  <g fill="url(#s)" stroke="#3a2508" stroke-width=".8">
+    <circle cx="18.7" cy="18.7" r="2.6"/>
+    <circle cx="81.3" cy="18.7" r="2.6"/>
+    <circle cx="18.7" cy="81.3" r="2.6"/>
+    <circle cx="81.3" cy="81.3" r="2.6"/>
+  </g>
+</svg>

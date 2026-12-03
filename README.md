@@ -181,3 +181,7 @@ or a file name or path. With more than one game registered, choose one with
 ## License
 
 Not decided yet. Until then, all rights reserved.
+
+The window embeds the Cinzel font (Copyright 2020 The Cinzel Project
+Authors), licensed under the SIL Open Font License 1.1:
+[internal/wui/frontend/fonts/Cinzel-OFL.txt](internal/wui/frontend/fonts/Cinzel-OFL.txt).
