@@ -10,6 +10,12 @@ e o projeto usa [Versionamento Semântico](https://semver.org/lang/pt-BR/spec/v2
 ## [Unreleased]
 
 ### Adicionado
+- Atualizações pelo próprio app, do servidor público de atualizações:
+  `archivum update [check] [--json] | install` (tamanho + SHA-256 conferidos
+  antes de substituir o binário em execução; outros hosts recusados;
+  versões do código-fonte nunca substituídas), seção "Atualizações do
+  archivum" em Configurações > Geral, e o "Procurar atualizações" da bandeja
+  também avisa quando há uma versão nova.
 - Exportar um backup: `archivum export <ref> <arquivo ou pasta> [--force]`
   e **Exportar...** em cada linha de backup na janela (diálogo de salvar do
   sistema, pergunta antes de substituir um arquivo) -- por exemplo, para

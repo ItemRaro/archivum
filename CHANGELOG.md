@@ -10,6 +10,11 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ## [Unreleased]
 
 ### Added
+- In-app updates from the public update server: `archivum update [check]
+  [--json] | install` (size + SHA-256 checked before the running binary is
+  replaced; other hosts refused; source builds never replaced), Settings >
+  General "archivum updates" section, and the tray's "Check for updates"
+  also notifies about a new version.
 - Export a backup: `archivum export <ref> <file or folder> [--force]` and
   **Export...** on every backup row in the window (system save dialog,
   asks before replacing a file) -- e.g. to send it to a friend for

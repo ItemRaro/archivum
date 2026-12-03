@@ -501,6 +501,25 @@ release. Starts the local web UI and opens it in the browser. `--port N`
 picks the port (default: a random free one), `--no-browser` only prints the
 link. Details in [Web UI](ui.md).
 
+### `archivum update [check] [--json] | install`
+
+Asks archivum's public update server
+(`https://sync.archivum.occuria.com.br/updates/v1/archivum`, no account or
+token; `ARCHIVUM_UPDATES_URL` picks another one, empty = off) for the newest
+release and compares it with this version. `--json` prints the answer for
+scripts (`current`, `latest`, `newer`, `can_apply`, `error`).
+
+`install` downloads this system's binary (`archivum-linux-amd64` or
+`archivum-windows-amd64.exe`), checks its size and SHA-256 against the
+server's answer and only then replaces the running program (on Windows the
+old file is kept as `archivum.exe.old` until the next update). Files from
+another host are refused. Restart archivum afterwards. Builds from source
+(`version` = `dev`) are never replaced: update those with git.
+
+In the window: **Settings > General > archivum updates** (*Check for a new
+version*, then *Update to X*), and the tray's *Check for updates* also
+notifies when a new version exists.
+
 ### `archivum version`
 
 Prints the version.

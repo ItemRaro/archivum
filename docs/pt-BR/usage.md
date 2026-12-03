@@ -515,6 +515,26 @@ Inicia a interface web local e a abre no navegador. `--port N` escolhe a
 porta (padrão: uma livre aleatória), `--no-browser` só mostra o link.
 Detalhes em [Interface web](ui.md).
 
+### `archivum update [check] [--json] | install`
+
+Pergunta ao servidor público de atualizações do archivum
+(`https://sync.archivum.occuria.com.br/updates/v1/archivum`, sem conta nem
+token; `ARCHIVUM_UPDATES_URL` escolhe outro, vazio = desligado) qual é a
+versão mais recente e compara com esta. `--json` mostra a resposta para
+scripts (`current`, `latest`, `newer`, `can_apply`, `error`).
+
+`install` baixa o binário deste sistema (`archivum-linux-amd64` ou
+`archivum-windows-amd64.exe`), confere o tamanho e o SHA-256 com a resposta
+do servidor e só então substitui o programa em execução (no Windows o
+arquivo antigo fica como `archivum.exe.old` até a próxima atualização).
+Arquivos de outro host são recusados. Depois reinicie o archivum. Versões
+compiladas do código-fonte (`version` = `dev`) nunca são substituídas:
+atualize-as pelo git.
+
+Na janela: **Configurações > Geral > Atualizações do archivum** (*Procurar
+nova versão*, depois *Atualizar para X*), e o *Procurar atualizações* da
+bandeja também avisa quando existe uma versão nova.
+
 ### `archivum version`
 
 Mostra a versão.

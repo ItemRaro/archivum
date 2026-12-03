@@ -611,7 +611,38 @@ async function settingsGeneral() {
   if (!a.supported) out.push(el("p.muted", {}, t("autostart_unsupported")));
   else if (a.err) out.push(el("p.warn-text", {}, t("error_prefix") + a.err));
   else if (a.enabled) out.push(el("p.muted.mono", {}, a.where));
-  return out.concat(await syncSection());
+  return out.concat(await syncSection(), updateSection());
+}
+
+// updateSection = this version + "Check for a new version" (on click only:
+// the page never calls the network by itself) + "Update to X" when the
+// server has a newer release for this platform.
+function updateSection() {
+  const out = [el("h2", {}, t("app_update")), el("p.muted", {}, t("app_update_hint")),
+    el("p", {}, t("app_update_current", S.version || ""))];
+  const u = S.appUpdate;
+  if (u) {
+    if (u.error) out.push(el("p.warn-text", {}, t("error_prefix") + u.error));
+    else {
+      out.push(el("p", {}, t("app_update_latest", u.latest)));
+      if (u.dev_build) out.push(el("p.muted", {}, t("app_update_dev")));
+      else if (!u.newer) out.push(el("p.muted", {}, t("app_update_uptodate")));
+      else if (!u.can_apply) out.push(el("p.muted", {}, t("app_update_noasset")));
+    }
+  }
+  const row = el("div.row", {}, btn(t("app_update_check"), async () => {
+    S.appUpdate = await call("UpdateCheck");
+    render();
+  }));
+  if (u && u.can_apply) row.append(btn(t("app_update_install", u.latest), async () => {
+    if (!(await ask(t("app_update"), [el("p", {}, t("app_update_ask", u.latest))], t("app_update_install", u.latest)))) return;
+    const r = await call("UpdateInstall");
+    output(r);
+    if (!r.err) S.appUpdate = null;
+    render();
+  }, "primary"));
+  out.push(row);
+  return out;
 }
 
 // syncSection = the tray timer's settings: interval, pause, last run and a

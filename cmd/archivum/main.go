@@ -108,6 +108,10 @@ Usage:
                                       open curseforge:// links (the site's
                                       Install button) in archivum; off gives
                                       them back to the previous handler
+  archivum update  [check] [--json] | install
+                                      new archivum release? install = download
+                                      it from the update server, check size +
+                                      SHA-256, replace this binary
   archivum version
 
 <ref> is: latest (newest manual backup), undo (state before the last
@@ -164,6 +168,8 @@ func (a *app) dispatch(args []string) error {
 	case "version", "--version":
 		a.println("archivum", version)
 		return nil
+	case "update":
+		return a.update(rest)
 	}
 	p, err := config.DefaultPath()
 	if err != nil {

@@ -42,7 +42,7 @@ func (a *App) newScheduler() *autosync.Scheduler {
 		Running: a.anyGameRunning,
 		Exit:    func(context.Context) { a.gameExited() },
 		Sync:    func(context.Context) { a.autoSyncRun() },
-		Manual:  func(context.Context) { a.notifyCheck(a.backgroundSync(false)) },
+		Manual:  func(context.Context) { a.notifyCheck(a.backgroundSync(false)); a.notifyAppUpdate() },
 	}
 	if cfg, err := a.b.LoadConfig(); err == nil {
 		if cfg.SyncInterval > 0 {
