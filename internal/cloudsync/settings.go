@@ -7,6 +7,7 @@ import (
 	"time"
 	"unicode/utf8"
 
+	"shiva.ddns.net/aerona-bot/archivum/internal/config"
 	"shiva.ddns.net/aerona-bot/archivum/internal/remote"
 )
 
@@ -25,6 +26,8 @@ type SharedSettings struct {
 	// SideCompact: the window's side menu collapsed (nil = not saved by
 	// an older client).
 	SideCompact *bool `json:"side_compact,omitempty"`
+	// Theme: the window's color theme (config.Themes, "" = default).
+	Theme string `json:"theme,omitempty"`
 	// CopyDirs is the optional copy folder per operating system
 	// (runtime.GOOS -> path, "" = none): a Windows path means nothing on
 	// Linux. A missing key = never saved for that system. PutSettings
@@ -72,6 +75,8 @@ func (s SharedSettings) Check() error {
 	switch {
 	case s.Language != "" && s.Language != "en" && s.Language != "pt-BR":
 		return errors.New("cloudsync: settings: unknown language")
+	case !config.ValidTheme(s.Theme):
+		return errors.New("cloudsync: settings: unknown theme")
 	case s.KeepManual < 0 || s.KeepManual > maxKeep || s.KeepAuto < 0 || s.KeepAuto > maxKeep:
 		return errors.New("cloudsync: settings: keep count out of range")
 	case s.SyncInterval != 0 && (s.SyncInterval < 5 || s.SyncInterval > 1440):

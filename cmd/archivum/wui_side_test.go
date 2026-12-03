@@ -40,3 +40,40 @@ func TestWailsSideCompact(t *testing.T) {
 		t.Fatal("accepted a bad side-menu value")
 	}
 }
+
+// TestWailsTheme checks the color theme setting: default dark, saved by
+// the window, shown by `archivum config`, unknown names refused.
+func TestWailsTheme(t *testing.T) {
+	t.Setenv("ARCHIVUM_CONFIG", filepath.Join(t.TempDir(), "config.json"))
+	newApp := func() *wui.App {
+		return wui.New(wui.Backend{Run: cliRun, LoadConfig: loadConfig, Version: "test"})
+	}
+	if b := newApp().Init(); b.Theme != "" {
+		t.Fatalf("theme by default: %q", b.Theme)
+	}
+	if out := cli(t, "config"); !strings.Contains(out, "theme:       dark (default)") {
+		t.Fatal(out)
+	}
+	for _, theme := range []string{"light", "classic", "retail", "forever"} {
+		if r := newApp().SetTheme(theme); r.Err != "" {
+			t.Fatal(r.Err)
+		}
+		if b := newApp().Init(); b.Theme != theme {
+			t.Fatalf("theme %q not remembered: %q", theme, b.Theme)
+		}
+	}
+	if out := cli(t, "config"); !strings.Contains(out, "theme:       forever") {
+		t.Fatal(out)
+	}
+	if r := newApp().SetTheme("dark"); r.Err != "" {
+		t.Fatal(r.Err)
+	}
+	if b := newApp().Init(); b.Theme != "" {
+		t.Fatalf("choosing the default should store the default: %q", b.Theme)
+	}
+	for _, bad := range []string{"", "neon", "Dark", "../x"} {
+		if _, err := runErr("config", "theme", bad); err == nil {
+			t.Fatalf("accepted theme %q", bad)
+		}
+	}
+}

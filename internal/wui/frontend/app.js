@@ -605,6 +605,7 @@ async function settingsGeneral() {
   });
   const out = [el("h1", {}, t("side_general")),
     el("h2", {}, t("language")), el("p", {}, t("language_hint")),
+    ...themeSection(),
     el("h2", {}, t("autostart")),
     el("p.muted", {}, t("autostart_hint")),
     el("label.check", {}, box, t("autostart_label"))];
@@ -612,6 +613,36 @@ async function settingsGeneral() {
   else if (a.err) out.push(el("p.warn-text", {}, t("error_prefix") + a.err));
   else if (a.enabled) out.push(el("p.muted.mono", {}, a.where));
   return out.concat(await syncSection(), updateSection());
+}
+
+// THEMES = the window's color themes (same layout, other colors); the
+// first is the default. Labels are literal t() calls for the i18n test.
+const THEMES = [["dark", () => t("theme_dark")], ["light", () => t("theme_light")],
+  ["classic", () => t("theme_classic")], ["retail", () => t("theme_retail")], ["forever", () => t("theme_forever")]];
+
+function applyTheme() {
+  document.documentElement.dataset.theme = S.theme || THEMES[0][0];
+}
+
+// themeSection = one preview swatch per theme; a click applies it at
+// once and saves it (config theme).
+function themeSection() {
+  const current = S.theme || THEMES[0][0];
+  const pick = el("div.themes", { role: "radiogroup", "aria-label": t("theme") }, THEMES.map(([id, label], i) =>
+    el("button.theme-pick" + (id === current ? ".active" : ""), {
+      type: "button", role: "radio", "aria-checked": id === current ? "true" : "false", "data-theme-id": id,
+      onclick: async () => {
+        S.theme = id;
+        applyTheme();
+        const r = await call("SetTheme", id);
+        if (r.err) output(r);
+        render();
+      },
+    },
+    el("span.swatch", { "data-theme": id, "aria-hidden": "true" },
+      el("span.sw-side"), el("span.sw-main", {}, el("span.sw-title"), el("span.sw-line"), el("span.sw-btn"))),
+    el("span.theme-name", {}, label() + (i === 0 ? " (" + t("theme_default") + ")" : "")))));
+  return [el("h2", {}, t("theme")), el("p.muted", {}, t("theme_hint")), pick];
 }
 
 // updateSection = this version + "Check for a new version" (on click only:
@@ -708,7 +739,7 @@ async function settingsCloudsync() {
       while (!(await ask(t("cloud_recovery_title"), body, t("cloud_recovery_ok"), false, true))) { /* again */ }
     }
     S.cloudServer = "";
-    S.lang = (await api().Init()).lang; // the account's language may apply now
+    await refreshPrefs(); // the account's language and theme may apply now
     render();
   };
   return head.concat(mode, form, el("div.row", {}, btn(signup ? t("cloud_signup") : t("cloud_signin"), go, "primary")));
@@ -785,7 +816,7 @@ async function settingsDevice() {
 async function pullSettings(as) {
   const r = await call("SettingsPull", as);
   output(r);
-  if (!r.err) S.lang = (await api().Init()).lang;
+  if (!r.err) await refreshPrefs();
   render();
 }
 
@@ -813,11 +844,20 @@ const PAGES = {
   "settings/backups": settingsBackups, "settings/general": settingsGeneral, "settings/cloudsync": settingsCloudsync,
 };
 
+// refreshPrefs re-reads the prefs the account's settings may have changed.
+async function refreshPrefs() {
+  const b = await api().Init();
+  S.lang = b.lang; S.theme = b.theme || ""; S.compact = !!b.sideCompact;
+  applyTheme();
+}
+
 // ---- boot ------------------------------------------------------------------
 
 async function boot() {
   const b = await api().Init();
   S.lang = b.lang; S.texts = b.texts; S.version = b.version; S.compact = !!b.sideCompact;
+  S.theme = b.theme || "";
+  applyTheme();
   document.getElementById("version").textContent = b.version;
   for (const tab of document.querySelectorAll(".tab")) {
     tab.addEventListener("click", () => { S.tab = tab.dataset.tab; render(); });

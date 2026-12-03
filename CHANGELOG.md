@@ -168,12 +168,16 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   notification ("up to date" included).
 
 ### Changed
-- New look for the window, in the spirit of World of Warcraft frames: warm
-  dark panels with bronze edges, gold titles in the Cinzel font (SIL Open
-  Font License, embedded), red action buttons with gold text, gold
-  checkboxes. The top left corner shows the archivum emblem in a gold
-  portrait ring with the name "Archivum" below it (only the ring when the
-  side menu is collapsed); the version moved under the name.
+- New look for the window with COLOR THEMES (Settings > General > Theme,
+  or `archivum config theme <name>`): **Dark** (default, modern flat
+  charcoal with amber), **Light**, **Classic** (World of Warcraft frames:
+  bronze edges, gold titles, red buttons), **Retail** (navy, Blizzard blue,
+  gold titles) and **Forever** (deep violet with teal). Only the colors
+  change; the theme goes to the Cloudsync account with the other shared
+  settings. The top left corner shows the archivum emblem in a portrait
+  ring with the name "Archivum" below it (only the ring when the side menu
+  is collapsed); the version moved under the name. Titles use the Cinzel
+  font (SIL Open Font License, embedded).
 - `install.sh` gets releases from archivum's public update server
   (`https://sync.archivum.occuria.com.br/updates/v1/archivum`, the new
   selfupdate service) without a token: each file's SHA-256 from the server is

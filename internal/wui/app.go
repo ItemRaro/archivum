@@ -177,20 +177,26 @@ type Boot struct {
 	Lang        string                       `json:"lang"`
 	Texts       map[string]map[string]string `json:"texts"`
 	SideCompact bool                         `json:"sideCompact"` // side menu collapsed to icons
+	Theme       string                       `json:"theme"`       // color theme ("" = default)
 }
 
 // Init returns the version, the active language and both catalogs, so the
 // page can switch language without a round trip.
 func (a *App) Init() Boot {
-	compact := false
+	compact, theme := false, ""
 	if cfg, err := a.b.LoadConfig(); err == nil {
-		compact = cfg.SideCompact
+		compact, theme = cfg.SideCompact, cfg.Theme
 	}
 	a.mu.Lock()
 	defer a.mu.Unlock()
-	return Boot{Version: a.b.Version, Lang: a.lang, SideCompact: compact, Texts: map[string]map[string]string{
+	return Boot{Version: a.b.Version, Lang: a.lang, SideCompact: compact, Theme: theme, Texts: map[string]map[string]string{
 		i18n.EN: i18n.All(i18n.EN), i18n.PT: i18n.All(i18n.PT),
 	}}
+}
+
+// SetTheme saves the window's color theme (config.Themes).
+func (a *App) SetTheme(theme string) Result {
+	return result(a.b.Run("config", "theme", theme))
 }
 
 // SetSideCompact remembers whether the side menu is collapsed to icons.

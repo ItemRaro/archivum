@@ -13,6 +13,7 @@ import (
 
 	"shiva.ddns.net/aerona-bot/archivum/internal/autosync"
 	"shiva.ddns.net/aerona-bot/archivum/internal/backup"
+	"shiva.ddns.net/aerona-bot/archivum/internal/config"
 	"shiva.ddns.net/aerona-bot/archivum/internal/remote"
 	"shiva.ddns.net/aerona-bot/archivum/internal/wtf"
 )
@@ -126,6 +127,14 @@ func onOff(b bool) string {
 		return "on"
 	}
 	return "off"
+}
+
+// themeText is the window theme for `archivum config`.
+func themeText(t string) string {
+	if t == "" {
+		return config.Themes[0] + " (default)"
+	}
+	return t
 }
 
 // sideMenuText is the window's side menu mode for `archivum config`.

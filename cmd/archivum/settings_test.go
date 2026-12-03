@@ -138,6 +138,7 @@ func TestSettingsKeepGamePaths(t *testing.T) {
 	cli(t, "config", "keep", "11")
 	cli(t, "config", "sync-interval", "45")
 	cli(t, "config", "side-menu", "compact")
+	cli(t, "config", "theme", "retail")
 	if err := run([]string{"cloud", "signup", "alice", "--server", f.URL, "--invite", "good-invite"}, io.Discard, strings.NewReader("pw-one-two\n")); err != nil {
 		t.Fatal(err)
 	}
@@ -153,7 +154,7 @@ func TestSettingsKeepGamePaths(t *testing.T) {
 		t.Fatal(err)
 	}
 	b := load(cfgB)
-	if b.KeepManual != 11 || b.SyncInterval != 45 || !b.SideCompact || b.CopyDir != copyA {
+	if b.KeepManual != 11 || b.SyncInterval != 45 || !b.SideCompact || b.Theme != "retail" || b.CopyDir != copyA {
 		t.Fatalf("B after sign-in:\n%s\n%+v", login.String(), b)
 	}
 	if len(b.Installs) != 1 || b.Installs[0].Exe != gameB || len(b.Installs[0].Launcher) != 0 {

@@ -43,6 +43,8 @@ type Config struct {
 	Device *Device `json:"device,omitempty"`
 	// SideCompact keeps the window's side menu collapsed to icons.
 	SideCompact bool `json:"side_compact,omitempty"`
+	// Theme is the window's color theme (one of Themes; "" = dark).
+	Theme string `json:"theme,omitempty"`
 	// CopyDir is the optional second backup folder: archivum only copies
 	// new backups into it (for Drive, Syncthing, ... or a safety copy).
 	CopyDir string `json:"copy_dir,omitempty"`
@@ -308,4 +310,20 @@ func (c *Config) names() string {
 		return "none"
 	}
 	return strings.Join(n, ", ")
+}
+
+// Themes are the window's color themes; the first one is the default.
+var Themes = []string{"dark", "light", "classic", "retail", "forever"}
+
+// ValidTheme reports whether t is a known theme ("" = default).
+func ValidTheme(t string) bool {
+	if t == "" {
+		return true
+	}
+	for _, x := range Themes {
+		if x == t {
+			return true
+		}
+	}
+	return false
 }

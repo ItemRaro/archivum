@@ -876,16 +876,25 @@ func (a *app) compareAddons(s *backup.Service, ref string, installed []addons.Ad
 
 func (a *app) config(args []string) error {
 	if len(args) == 0 {
-		a.printf("config file: %s\nbackup-dir:  %s (fixed)\ncopy-dir:    %s\nkeep:        %d manual backups per game\nkeep-auto:   %d automatic backups per game\nlanguage:    %s\nsync-interval: %s\nsync-pause:  %s\nside-menu:   %s\n",
+		a.printf("config file: %s\nbackup-dir:  %s (fixed)\ncopy-dir:    %s\nkeep:        %d manual backups per game\nkeep-auto:   %d automatic backups per game\nlanguage:    %s\nsync-interval: %s\nsync-pause:  %s\nside-menu:   %s\ntheme:       %s\n",
 			a.cfg.Path(), a.cfg.BackupDir, copyDirText(a.cfg), a.cfg.KeepManual, a.cfg.KeepAuto, dashAuto(a.cfg.Language),
-			syncIntervalText(a.cfg.SyncInterval), onOff(a.cfg.SyncPaused), sideMenuText(a.cfg.SideCompact))
+			syncIntervalText(a.cfg.SyncInterval), onOff(a.cfg.SyncPaused), sideMenuText(a.cfg.SideCompact), themeText(a.cfg.Theme))
 		return nil
 	}
 	if len(args) != 2 {
 		return errors.New("usage: archivum config [copy-dir <path>|off | keep <N> | keep-auto <N> | language en|pt-BR|auto |\n" +
-			"                       sync-interval <minutes>|default | sync-pause on|off | side-menu full|compact]")
+			"                       sync-interval <minutes>|default | sync-pause on|off | side-menu full|compact |\n" +
+			"                       theme " + strings.Join(config.Themes, "|") + "]")
 	}
 	switch args[0] {
+	case "theme":
+		if !config.ValidTheme(args[1]) || args[1] == "" {
+			return errors.New("theme must be one of: " + strings.Join(config.Themes, ", "))
+		}
+		a.cfg.Theme = args[1]
+		if a.cfg.Theme == config.Themes[0] {
+			a.cfg.Theme = "" // the default: follows a future default change
+		}
 	case "side-menu":
 		if args[1] != "full" && args[1] != "compact" {
 			return errors.New("side-menu must be full or compact")

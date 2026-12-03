@@ -88,7 +88,7 @@ func (a *app) settings(args []string) error {
 func (a *app) sharedSettings() cloudsync.SharedSettings {
 	compact := a.cfg.SideCompact
 	return cloudsync.SharedSettings{Language: a.cfg.Language, KeepManual: a.cfg.KeepManual,
-		KeepAuto: a.cfg.KeepAuto, SyncInterval: a.cfg.SyncInterval, SideCompact: &compact,
+		KeepAuto: a.cfg.KeepAuto, SyncInterval: a.cfg.SyncInterval, SideCompact: &compact, Theme: a.cfg.Theme,
 		CopyDirs: map[string]string{runtime.GOOS: a.cfg.CopyDir}}
 }
 
@@ -110,6 +110,9 @@ func (a *app) applyShared(s *cloudsync.SharedSettings) {
 	a.cfg.Language, a.cfg.KeepManual, a.cfg.KeepAuto, a.cfg.SyncInterval = s.Language, s.KeepManual, s.KeepAuto, s.SyncInterval
 	if s.SideCompact != nil {
 		a.cfg.SideCompact = *s.SideCompact
+	}
+	if s.Theme != "" { // an older client doesn't save it: keep this PC's
+		a.cfg.Theme = s.Theme
 	}
 	dir, ok := s.CopyDirs[runtime.GOOS]
 	switch {
@@ -190,6 +193,9 @@ func (a *app) settingsShow(ctx context.Context, cb *cloudsync.Backend) error {
 			s.KeepManual, s.KeepAuto, intervalText(s.SyncInterval))
 		if s.SideCompact != nil {
 			a.printf("  side menu: %s\n", sideMenuText(*s.SideCompact))
+		}
+		if s.Theme != "" {
+			a.printf("  theme: %s\n", s.Theme)
 		}
 		systems := make([]string, 0, len(s.CopyDirs))
 		for k := range s.CopyDirs {

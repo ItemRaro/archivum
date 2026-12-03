@@ -48,7 +48,7 @@ func TestBackendSettings(t *testing.T) {
 	}
 
 	// Bad values are refused when saving...
-	for _, bad := range []SharedSettings{{Language: "xx"}, {KeepManual: -1}, {SyncInterval: 2},
+	for _, bad := range []SharedSettings{{Language: "xx"}, {Theme: "neon"}, {KeepManual: -1}, {SyncInterval: 2},
 		{CopyDirs: map[string]string{"../x": "/a"}}, {CopyDirs: map[string]string{"linux": "\xff"}}} {
 		if err := a.PutSettings(ctx, fromA, &bad, nil); err == nil {
 			t.Fatalf("bad shared settings saved: %+v", bad)
