@@ -174,11 +174,11 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   edges, gold titles, red buttons), **Retail** (navy, Blizzard blue, gold
   titles) and **Forever** (deep violet with teal). Only the colors change;
   the theme goes to the Cloudsync account with the other shared settings.
-  The top left corner shows the new archivum logo (an ornate grimoire whose
-  glowing shield bears a stylized "A", in a gold portrait ring) with the
-  name "Archivum" below it (only the logo when the side menu is collapsed);
-  the version moved under the name. Titles use the Cinzel font (SIL Open
-  Font License, embedded).
+  The top left corner shows the new archivum logo (a worn, well-used ornate
+  grimoire whose shield bears a weathered stylized "A", in a gold portrait
+  ring) with the name "Archivum" below it (only the logo when the side menu
+  is collapsed); the version moved under the name. Titles use the Cinzel
+  font (SIL Open Font License, embedded).
 - The tray icon, the window/task bar icon and the menu entry icon
   (installer) are the new logo now (the Cloudsync settings page shows the
   Cloudsync logo: the same "A" in a cloud), and every side tab has a line

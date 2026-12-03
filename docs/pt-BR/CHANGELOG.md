@@ -182,11 +182,11 @@ e o projeto usa [Versionamento Semântico](https://semver.org/lang/pt-BR/spec/v2
   (azul-marinho, azul Blizzard, títulos dourados) e **Forever** (violeta
   profundo com turquesa). Só as cores mudam; o tema vai para a conta do
   Cloudsync junto com as outras configurações compartilhadas. No canto
-  superior esquerdo fica o novo logo do archivum (um grimório ornamentado
-  com um escudo brilhante que traz um "A" estilizado, num anel dourado de
-  retrato) com o nome "Archivum" embaixo (só o logo quando o menu lateral
-  está recolhido); a versão foi para baixo do nome. Os títulos usam a fonte
-  Cinzel (SIL Open Font License, embutida).
+  superior esquerdo fica o novo logo do archivum (um grimório ornamentado,
+  gasto pelo uso, com um escudo que traz um "A" estilizado e desgastado, num
+  anel dourado de retrato) com o nome "Archivum" embaixo (só o logo quando o
+  menu lateral está recolhido); a versão foi para baixo do nome. Os títulos
+  usam a fonte Cinzel (SIL Open Font License, embutida).
 - O ícone da bandeja, o da janela/barra de tarefas e o do menu de
   aplicativos (instalador) agora são o novo logo (a página de configurações
   do Cloudsync mostra o logo do Cloudsync: o mesmo "A" numa nuvem), e cada
