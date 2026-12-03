@@ -161,6 +161,14 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   notification ("up to date" included).
 
 ### Changed
+- `install.sh` gets releases from archivum's public update server
+  (`https://sync.archivum.occuria.com.br/updates/v1/archivum`, the new
+  selfupdate service) without a token: each file's SHA-256 from the server is
+  checked and files from any other host are refused. It falls back to GitLab
+  (token) when the server can't be reached; `ARCHIVUM_UPDATES_URL` picks
+  another server (empty = off). Releases now also ship
+  `archivum-install.sh` and `archivum-logo.svg`, so updates refresh the
+  installer and the menu icon from the same server.
 - Settings in the Cloudsync account follow one rule: everything is shared
   except where each PC's games are. The copy folder (one per operating
   system, used only if it works on the receiving PC) and the side menu

@@ -240,6 +240,10 @@ release:
 
       🇧🇷 Português:
       $(section docs/pt-BR/CHANGELOG.md)"
+      # The installer and the menu icon ship with the release too, so the
+      # update server (selfupdate) can serve them without a GitLab token.
+      cp install.sh dist/archivum-install.sh
+      cp internal/wui/frontend/img/logo.svg dist/archivum-logo.svg
       (cd dist && sha256sum archivum-* > SHA256SUMS && cat SHA256SUMS)
       set --
       for f in dist/*; do

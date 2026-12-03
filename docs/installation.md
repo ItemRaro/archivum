@@ -17,10 +17,15 @@ git clone -b dev https://shiva.ddns.net/aerona-bot/archivum.git && cd archivum
 ./install.sh install --build         # build this clone (./build.sh) and install it
 ```
 
-While the repository is private, downloading releases needs a GitLab token
-with `read_api`: `--token <token>` once (saved with mode 600 for the update
-checks) or `ARCHIVUM_TOKEN`. It also checks GTK 3 / WebKitGTK 4.1 and offers
-to install them.
+Releases come from archivum's public update server
+(`https://sync.archivum.occuria.com.br/updates/v1/archivum`, no token; each
+file's SHA-256 is checked, and files from any other host are refused). Set
+`ARCHIVUM_UPDATES_URL` to use another server, or to an empty value to skip
+it. When the update server can't be reached the script falls back to GitLab,
+which needs a token with `read_api` while the repository is private:
+`--token <token>` once (saved with mode 600 for the update checks) or
+`ARCHIVUM_TOKEN`. The token is only ever sent to GitLab. The script also
+checks GTK 3 / WebKitGTK 4.1 and offers to install them.
 
 After installing, the script lives in `~/.local/share/archivum-installer/`:
 
@@ -45,6 +50,8 @@ Each release on the
 | --- | --- |
 | `archivum-linux-amd64` | Linux on x86-64 (most desktops and laptops) |
 | `archivum-windows-amd64.exe` | Windows 10/11 on x86-64 |
+| `archivum-install.sh` | the Linux install script of that version (used by the update server) |
+| `archivum-logo.svg` | the app menu icon (used by the install script) |
 | `SHA256SUMS` | Checksums of the files above |
 
 The Linux binary links against the system's C library and OpenGL/X11

@@ -167,6 +167,15 @@ e o projeto usa [Versionamento Semântico](https://semver.org/lang/pt-BR/spec/v2
   responde com uma notificação ("tudo em dia" inclusive).
 
 ### Alterado
+- O `install.sh` busca as versões no servidor público de atualizações do
+  archivum (`https://sync.archivum.occuria.com.br/updates/v1/archivum`, o
+  novo serviço selfupdate) sem token: o SHA-256 de cada arquivo informado
+  pelo servidor é conferido e arquivos de qualquer outro host são recusados.
+  Se o servidor não responde, usa o GitLab (com token);
+  `ARCHIVUM_UPDATES_URL` escolhe outro servidor (vazio = desligado). Os
+  releases agora também trazem `archivum-install.sh` e `archivum-logo.svg`,
+  então as atualizações renovam o instalador e o ícone do menu pelo mesmo
+  servidor.
 - As configurações na conta Cloudsync seguem uma regra: tudo é
   compartilhado, menos onde ficam os jogos de cada PC. A pasta de cópia
   (uma por sistema operacional, usada só se funcionar no PC que recebe) e

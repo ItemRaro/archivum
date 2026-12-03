@@ -10,11 +10,12 @@
 #   ./install.sh status
 #   ./install.sh uninstall [--purge]
 #
-# Sources: the latest GitLab release (default), --build (./build.sh in this
+# Sources: the latest release (default), --build (./build.sh in this
 # clone, then install dist/archivum) or --local FILE (a binary you built).
-# While the repository is private, the release download needs a GitLab token
-# with read_api: --token TOKEN, or $ARCHIVUM_TOKEN. It is saved (mode 600)
-# for the update checks.
+# Releases come from the public update server (no token; set
+# $ARCHIVUM_UPDATES_URL, empty = off) and, when it can't be reached, from
+# GitLab, which needs a token with read_api while the repository is
+# private: --token TOKEN or $ARCHIVUM_TOKEN (saved with mode 600).
 #
 # What it installs (all under your home):
 #   ~/.local/bin/archivum                          the program
@@ -30,6 +31,8 @@ readonly GITLAB_URL="${ARCHIVUM_GITLAB_URL:-https://shiva.ddns.net}"
 readonly PROJECT="${ARCHIVUM_PROJECT:-aerona-bot%2Farchivum}"
 readonly API_URL="${ARCHIVUM_API_URL:-$GITLAB_URL/api/v4/projects/$PROJECT}"
 readonly ASSET="archivum-linux-amd64"
+# Public update server (selfupdate): no token needed. Empty = GitLab only.
+readonly UPDATES_URL="${ARCHIVUM_UPDATES_URL-https://sync.archivum.occuria.com.br/updates/v1/archivum}"
 
 readonly DATA_HOME="${XDG_DATA_HOME:-$HOME/.local/share}"
 readonly CONFIG_HOME="${XDG_CONFIG_HOME:-$HOME/.config}"
@@ -67,7 +70,7 @@ confirm() { # confirm "question" default(y|n); no terminal = the default
     [[ ${answer,,} == y* ]]
 }
 
-usage() { sed -n '2,25p' "$0" | sed 's/^# \{0,1\}//'; }
+usage() { sed -n '2,27p' "$0" | sed 's/^# \{0,1\}//'; }
 
 # ---------- token / API ----------
 token() {
@@ -81,7 +84,7 @@ saveToken() {
     (umask 077 && printf '%s' "$1" > "$TOKEN_FILE")
 }
 
-fetch() { # fetch URL OUTFILE: GET with the token when there is one
+fetch() { # fetch URL OUTFILE: GET with the token when there is one (GitLab only)
     local url=$1 out=$2 t
     t="$(token)"
     # The token goes in through a header file, never on the command line
@@ -92,20 +95,89 @@ fetch() { # fetch URL OUTFILE: GET with the token when there is one
     fi
 }
 
-# latestRelease DIR: writes DIR/release.json, prints "tag binaryUrl sumsUrl"
-latestRelease() {
+fetchPublic() { # fetchPublic URL OUTFILE: GET without any token (update server)
+    curl -fsSL --retry 3 --connect-timeout 15 --proto '=https,file' -o "$2" "$1"
+}
+
+# latestFromGitLab DIR: GitLab release (token when there is one) -> DIR/release.env
+latestFromGitLab() {
     local dir=$1
-    command -v python3 >/dev/null || die "python3 is needed to read the release information."
     fetch "$API_URL/releases/permalink/latest" "$dir/release.json" 2>/dev/null || return 1
-    python3 - "$dir/release.json" "$ASSET" <<'PY'
+    python3 - "$dir/release.json" "$ASSET" > "$dir/release.env" <<'PY'
 import json, sys
 release = json.load(open(sys.argv[1]))
 links = {link["name"]: link.get("url") or link.get("direct_asset_url")
          for link in release.get("assets", {}).get("links", [])}
 if sys.argv[2] not in links or "SHA256SUMS" not in links:
     sys.exit(2)
-print(release["tag_name"], links[sys.argv[2]], links["SHA256SUMS"])
+print("SOURCE=gitlab")
+print("TAG=" + release["tag_name"])
+print("BIN_URL=" + links[sys.argv[2]])
+print("SUMS_URL=" + links["SHA256SUMS"])
 PY
+}
+
+# latestFromServer DIR: the public update server (no token) -> DIR/release.env
+latestFromServer() {
+    local dir=$1
+    [[ -n $UPDATES_URL ]] || return 1
+    fetchPublic "$UPDATES_URL/latest" "$dir/latest.json" 2>/dev/null || return 1
+    python3 - "$dir/latest.json" "$UPDATES_URL/latest" "$ASSET" > "$dir/release.env" <<'PY'
+import json, re, sys, urllib.parse
+d = json.load(open(sys.argv[1]))
+version = d.get("version", "")
+if not re.fullmatch(r"\d+\.\d+\.\d+", version):
+    sys.exit(2)
+assets = {a.get("name"): a for a in d.get("assets", [])}
+out = ["SOURCE=server", "TAG=v" + version]
+for key, name, required in (("BIN", sys.argv[3], True),
+                            ("SCRIPT", "archivum-install.sh", False),
+                            ("ICON", "archivum-logo.svg", False)):
+    a = assets.get(name)
+    if not a:
+        if required:
+            sys.exit(2)
+        continue
+    sha = str(a.get("sha256", ""))
+    url = urllib.parse.urljoin(sys.argv[2], str(a.get("url", "")))
+    base, got = urllib.parse.urlsplit(sys.argv[2]), urllib.parse.urlsplit(url)
+    if (got.scheme, got.netloc) != (base.scheme, base.netloc):
+        sys.exit(2)  # files only from the update server itself
+    if not re.fullmatch(r"[0-9a-f]{64}", sha) or not re.fullmatch(r"(https?|file)://[A-Za-z0-9._~:/%+@-]+", url):
+        sys.exit(2)
+    out += [key + "_URL=" + url, key + "_SHA=" + sha]
+print("\n".join(out))
+PY
+}
+
+# resolveRelease DIR: the update server first, then GitLab; writes DIR/release.env
+resolveRelease() {
+    local dir=$1
+    command -v python3 >/dev/null || die "python3 is needed to read the release information."
+    latestFromServer "$dir" || latestFromGitLab "$dir"
+}
+
+# loadRelease DIR: DIR/release.env -> R_* variables (read, never sourced)
+loadRelease() {
+    local key value
+    R_SOURCE="" R_TAG="" R_BIN_URL="" R_BIN_SHA="" R_SUMS_URL=""
+    R_SCRIPT_URL="" R_SCRIPT_SHA="" R_ICON_URL="" R_ICON_SHA=""
+    while IFS='=' read -r key value; do
+        case $key in
+            SOURCE|TAG|BIN_URL|BIN_SHA|SUMS_URL|SCRIPT_URL|SCRIPT_SHA|ICON_URL|ICON_SHA) printf -v "R_$key" '%s' "$value" ;;
+        esac
+    done < "$1/release.env"
+}
+
+sha256Of() { sha256sum "$1" | awk '{print $1}'; }
+
+# fetchChecked URL OUT SHA: public download, kept only when the SHA-256 matches
+fetchChecked() {
+    fetchPublic "$1" "$2.tmp" 2>/dev/null || { rm -f "$2.tmp"; return 1; }
+    if [[ $(sha256Of "$2.tmp") != "$3" ]]; then
+        rm -f "$2.tmp"; warn "Checksum mismatch for $(basename "$2"): ignored."; return 1
+    fi
+    mv -f "$2.tmp" "$2"
 }
 
 installedVersion() { # "0.6.0" or "0.6.0-dev+abc", empty when not installed
@@ -155,12 +227,14 @@ installBinary() { # installBinary FILE VERSION_LABEL
     info "Installed $("$BIN" version) to $BIN"
 }
 
-installIcon() { # installIcon REF: from this clone, else from the repository at REF
+installIcon() { # installIcon REF: from this clone, else the release (loadRelease), else the repository at REF
     mkdir -p "$(dirname "$ICON_FILE")"
     local local="$SOURCE_DIR/internal/wui/frontend/img/logo.svg"
     if [[ -f $local ]]; then
         install -m 644 "$local" "$ICON_FILE"
-    elif [[ -n ${1:-} ]] && fetch "$API_URL/repository/files/internal%2Fwui%2Ffrontend%2Fimg%2Flogo.svg/raw?ref=$1" "$ICON_FILE.tmp" 2>/dev/null; then
+    elif [[ ${R_SOURCE:-} == server && -n ${R_ICON_URL:-} ]] && fetchChecked "$R_ICON_URL" "$ICON_FILE" "$R_ICON_SHA"; then
+        chmod 644 "$ICON_FILE"
+    elif [[ -n ${1:-} && ${R_SOURCE:-} != server ]] && fetch "$API_URL/repository/files/internal%2Fwui%2Ffrontend%2Fimg%2Flogo.svg/raw?ref=$1" "$ICON_FILE.tmp" 2>/dev/null; then
         mv -f "$ICON_FILE.tmp" "$ICON_FILE"
     else
         rm -f "$ICON_FILE.tmp"; warn "Could not get the icon; the menu entry uses a generic one."
@@ -237,18 +311,38 @@ notify() { # notify TITLE BODY: desktop notification, best effort
     printf '%s: %s\n' "$1" "$2"
 }
 
-# downloadRelease DIR -> prints the tag; DIR/archivum is the checked binary
+# downloadRelease DIR -> prints the tag; DIR/archivum is the checked binary,
+# DIR/release.env describes the release (loadRelease)
 downloadRelease() {
-    local dir=$1 tag url sums expected
-    read -r tag url sums < <(latestRelease "$dir") ||
+    local dir=$1 expected
+    resolveRelease "$dir" ||
         die "Could not read the latest release (no release yet, no network, or a token is needed: --token / \$ARCHIVUM_TOKEN)."
-    fetch "$url" "$dir/archivum" || die "Downloading $ASSET failed."
-    fetch "$sums" "$dir/SHA256SUMS" || die "Downloading SHA256SUMS failed."
-    expected="$(awk -v f="$ASSET" '$2 == f || $2 == "*" f {print $1}' "$dir/SHA256SUMS")"
-    [[ -n $expected ]] || die "SHA256SUMS has no line for $ASSET."
-    [[ $(sha256sum "$dir/archivum" | awk '{print $1}') == "$expected" ]] || die "Checksum mismatch for $ASSET: not installed."
+    loadRelease "$dir"
+    if [[ $R_SOURCE == server ]]; then
+        fetchPublic "$R_BIN_URL" "$dir/archivum" || die "Downloading $ASSET failed."
+        expected=$R_BIN_SHA
+    else
+        fetch "$R_BIN_URL" "$dir/archivum" || die "Downloading $ASSET failed."
+        fetch "$R_SUMS_URL" "$dir/SHA256SUMS" || die "Downloading SHA256SUMS failed."
+        expected="$(awk -v f="$ASSET" '$2 == f || $2 == "*" f {print $1}' "$dir/SHA256SUMS")"
+        [[ -n $expected ]] || die "SHA256SUMS has no line for $ASSET."
+    fi
+    [[ $(sha256Of "$dir/archivum") == "$expected" ]] || die "Checksum mismatch for $ASSET: not installed."
     chmod 755 "$dir/archivum"
-    printf '%s\n' "$tag"
+    printf '%s\n' "$R_TAG"
+}
+
+# refreshInstaller DIR TAG: this script from the release (checked), when it parses
+refreshInstaller() {
+    local dir=$1 tag=$2 got=1
+    if [[ $R_SOURCE == server ]]; then
+        [[ -n $R_SCRIPT_URL ]] && fetchChecked "$R_SCRIPT_URL" "$dir/install.sh" "$R_SCRIPT_SHA" && got=0
+    elif fetch "$API_URL/repository/files/install.sh/raw?ref=$tag" "$dir/install.sh" 2>/dev/null; then
+        got=0
+    fi
+    if ((got == 0)) && bash -n "$dir/install.sh"; then
+        mkdir -p "$INSTALLER_DIR" && install -m 755 "$dir/install.sh" "$INSTALLER"
+    fi
 }
 
 # ---------- commands ----------
@@ -284,6 +378,7 @@ cmdInstall() {
             installBinary "$file" ;;
         release)
             tag="$(downloadRelease "$WORK")" || exit 1
+            loadRelease "$WORK"
             installBinary "$WORK/archivum" ;;
     esac
     installSelf
@@ -305,16 +400,14 @@ cmdUpdate() {
     workDir
     current="$(installedVersion)"
     tag="$(downloadRelease "$WORK")" || exit 1
+    loadRelease "$WORK"
     if ! isNewer "$tag" "$current"; then
         info "archivum $current is up to date (latest release: $tag)."
         return 0
     fi
     installBinary "$WORK/archivum"
     installIcon "$tag"
-    # Refresh this script from the release too (when it parses)
-    if fetch "$API_URL/repository/files/install.sh/raw?ref=$tag" "$WORK/install.sh" 2>/dev/null && bash -n "$WORK/install.sh"; then
-        mkdir -p "$INSTALLER_DIR" && install -m 755 "$WORK/install.sh" "$INSTALLER"
-    fi
+    refreshInstaller "$WORK" "$tag"
     echo "${tag#v}" > "$NOTIFIED_FILE"
     if pgrep -u "$(id -u)" -x archivum >/dev/null 2>&1; then
         notify "archivum ${tag#v} installed" "Close archivum (tray > Quit) and open it again to use the new version."
@@ -324,10 +417,12 @@ cmdUpdate() {
 }
 
 cmdCheck() {
-    local tag url sums current
+    local tag current
     workDir
     current="$(installedVersion)"
-    read -r tag url sums < <(latestRelease "$WORK") || { echo "No release information (offline?)."; return 0; }
+    resolveRelease "$WORK" || { echo "No release information (offline?)."; return 0; }
+    loadRelease "$WORK"
+    tag=$R_TAG
     if ! isNewer "$tag" "$current"; then
         echo "archivum $current is up to date (latest: $tag)."
         return 0

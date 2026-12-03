@@ -18,10 +18,15 @@ git clone -b dev https://shiva.ddns.net/aerona-bot/archivum.git && cd archivum
 ./install.sh install --build         # compila este clone (./build.sh) e instala
 ```
 
-Enquanto o repositório for privado, baixar as versões precisa de um token do
-GitLab com `read_api`: `--token <token>` uma vez (salvo com modo 600 para as
-verificações) ou `ARCHIVUM_TOKEN`. O script também confere o GTK 3 e o
-WebKitGTK 4.1 e oferece instalá-los.
+As versões vêm do servidor público de atualizações do archivum
+(`https://sync.archivum.occuria.com.br/updates/v1/archivum`, sem token; o
+SHA-256 de cada arquivo é conferido, e arquivos de qualquer outro host são
+recusados). Use `ARCHIVUM_UPDATES_URL` para outro servidor, ou deixe vazio
+para não usá-lo. Quando o servidor de atualizações não responde, o script
+usa o GitLab, que precisa de um token com `read_api` enquanto o repositório
+for privado: `--token <token>` uma vez (salvo com modo 600 para as
+verificações) ou `ARCHIVUM_TOKEN`. O token só é enviado ao GitLab. O script
+também confere o GTK 3 e o WebKitGTK 4.1 e oferece instalá-los.
 
 Depois de instalado, o script fica em `~/.local/share/archivum-installer/`:
 
@@ -47,6 +52,8 @@ Cada release na
 | --- | --- |
 | `archivum-linux-amd64` | Linux em x86-64 (a maioria dos desktops e notebooks) |
 | `archivum-windows-amd64.exe` | Windows 10/11 em x86-64 |
+| `archivum-install.sh` | o script de instalação Linux daquela versão (usado pelo servidor de atualizações) |
+| `archivum-logo.svg` | o ícone do menu de aplicativos (usado pelo script de instalação) |
 | `SHA256SUMS` | Checksums dos arquivos acima |
 
 O binário de Linux usa a biblioteca C e as bibliotecas OpenGL/X11 do

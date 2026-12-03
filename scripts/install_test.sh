@@ -11,7 +11,9 @@ check() { if eval "$2"; then echo "ok    $1"; else echo "FAIL  $1"; failures=$((
 
 export HOME="$T/home" XDG_DATA_HOME="$T/home/.local/share" XDG_CONFIG_HOME="$T/home/.config"
 export ARCHIVUM_API_URL="file://$T/api" ARCHIVUM_SKIP_DEPS=1 ARCHIVUM_ALLOW_ARCH=1
-mkdir -p "$HOME" "$T/bin" "$T/api/releases/permalink" "$T/assets"
+# GitLab part first: no update server.
+export ARCHIVUM_UPDATES_URL=""
+mkdir -p "$HOME" "$T/bin" "$T/api/releases/permalink" "$T/assets" "$T/upd"
 export PATH="$T/bin:$PATH"
 printf '#!/bin/sh\necho "systemctl $*" >> "%s/calls"\n' "$T" > "$T/bin/systemctl"
 printf '#!/bin/sh\necho "notify $*" >> "%s/notes"\n' "$T" > "$T/bin/notify-send"
@@ -96,6 +98,57 @@ check "uninstall --purge answered yes deletes settings and backups" \
 rm -f "$T/api/releases/permalink/latest"
 ./install.sh install > "$T/out" 2>&1
 check "no release: clear error" "grep -q 'Could not read the latest release' '$T/out'"
+
+# ---------- public update server (selfupdate /updates/v1/archivum) ----------
+sha() { sha256sum "$1" | awk '{print $1}'; }
+serve() { # serve VERSION [badbin|badscript]: the update server's latest answer
+    local d="$T/upd/$1"
+    mkdir -p "$d"
+    fakeBinary "$d/archivum-linux-amd64" "$1"
+    { cat install.sh; echo "# from the update server $1"; } > "$d/archivum-install.sh"
+    printf '<svg xmlns="http://www.w3.org/2000/svg"><!-- %s --></svg>\n' "$1" > "$d/archivum-logo.svg"
+    local bsha ssha
+    bsha="$(sha "$d/archivum-linux-amd64")" ssha="$(sha "$d/archivum-install.sh")"
+    [[ ${2:-} == badbin ]] && echo x >> "$d/archivum-linux-amd64"
+    [[ ${2:-} == badscript ]] && echo "# tampered" >> "$d/archivum-install.sh"
+    cat > "$T/upd/latest" <<EOF
+{"app": "archivum", "version": "$1", "tag": "v$1", "assets": [
+  {"name": "archivum-linux-amd64", "size": 1, "sha256": "$bsha", "url": "$1/archivum-linux-amd64"},
+  {"name": "archivum-install.sh", "size": 1, "sha256": "$ssha", "url": "$1/archivum-install.sh"},
+  {"name": "archivum-logo.svg", "size": 1, "sha256": "$(sha "$d/archivum-logo.svg")", "url": "$1/archivum-logo.svg"}]}
+EOF
+}
+export ARCHIVUM_UPDATES_URL="file://$T/upd"
+rm -rf "$XDG_DATA_HOME/archivum-installer"
+serve 1.0.0
+./install.sh install > "$T/out" 2>&1
+check "update server: install without a token" "[[ \$(version) == 'archivum 1.0.0' ]] && [[ ! -e '$XDG_DATA_HOME/archivum-installer/token' ]]"
+
+serve 1.1.0
+rm -f "$XDG_DATA_HOME/icons/hicolor/scalable/apps/archivum.svg"
+"$INST" update > "$T/out" 2>&1
+check "update server: update installs the new binary" "[[ \$(version) == 'archivum 1.1.0' ]]"
+check "update server: installer refreshed from the release" "grep -q 'from the update server 1.1.0' '$INST'"
+check "update server: icon from the release" "grep -q '1.1.0' '$XDG_DATA_HOME/icons/hicolor/scalable/apps/archivum.svg'"
+
+serve 1.2.0 badbin
+"$INST" update > "$T/out" 2>&1
+check "update server: binary checksum mismatch refused" "grep -q 'Checksum mismatch' '$T/out' && [[ \$(version) == 'archivum 1.1.0' ]]"
+
+serve 1.3.0 badscript
+"$INST" update > "$T/out" 2>&1
+check "update server: tampered installer not taken, binary still updated" \
+    "[[ \$(version) == 'archivum 1.3.0' ]] && grep -q 'from the update server 1.1.0' '$INST'"
+
+printf '{"version": "1.4.0", "assets": [{"name": "archivum-linux-amd64", "sha256": "%s", "url": "https://evil.example/a"}]}\n' \
+    "$(printf 'a%.0s' {1..64})" > "$T/upd/latest"
+publish 1.4.0
+"$INST" update > "$T/out" 2>&1
+check "update server: file on another host refused -> GitLab release used" "[[ \$(version) == 'archivum 1.4.0' ]]"
+
+rm -f "$T/upd/latest"
+"$INST" check > "$T/out" 2>&1
+check "update server down: falls back to GitLab" "grep -q 'up to date (latest: v1.4.0)' '$T/out'"
 
 echo
 if ((failures)); then echo "$failures test(s) failed"; exit 1; fi
