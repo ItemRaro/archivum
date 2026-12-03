@@ -133,11 +133,17 @@ func TestCheckAndInstall(t *testing.T) {
 func TestDownloadRefusals(t *testing.T) {
 	ctx := context.Background()
 	good := []byte("good binary")
+	// a different host (another port) that serves the right bytes: only
+	// the host check can refuse it
+	other := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		_, _ = w.Write(good)
+	}))
+	defer other.Close()
 	for name, f := range map[string]*fakeServer{
 		"tampered":  {version: "0.6.0", body: []byte("evil binary"), listed: good},
 		"short":     {version: "0.6.0", body: good[:4], listed: good},
 		"long":      {version: "0.6.0", body: append(append([]byte{}, good...), "xx"...), listed: good},
-		"otherhost": {version: "0.6.0", body: good, listed: good, url: "https://evil.example/archivum-linux-amd64"},
+		"otherhost": {version: "0.6.0", body: good, listed: good, url: other.URL + "/archivum-linux-amd64"},
 	} {
 		t.Run(name, func(t *testing.T) {
 			c := newServer(t, f)

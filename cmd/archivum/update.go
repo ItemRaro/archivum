@@ -77,12 +77,18 @@ func (a *app) update(args []string) error {
 	switch {
 	case info.DevBuild:
 		a.println("This is a development build (from source): update it with git, not with `archivum update`.")
+		if sub == "install" {
+			return errors.New("update: development builds are not replaced")
+		}
 		return nil
 	case !info.Newer:
 		a.println("archivum is up to date.")
 		return nil
 	case info.Asset == nil:
 		a.println("A new version exists, but there is no ready-made binary for this system.")
+		if sub == "install" {
+			return appupdate.ErrNoAsset
+		}
 		return nil
 	case sub == "check":
 		a.println("A new version is available: run `archivum update install`.")

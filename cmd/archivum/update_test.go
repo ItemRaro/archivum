@@ -74,8 +74,9 @@ func TestUpdateCommand(t *testing.T) {
 		t.Fatalf("same version:\n%s", out)
 	}
 	version = "dev"
-	if out := cli(t, "update", "install"); !strings.Contains(out, "development build") {
-		t.Fatalf("dev:\n%s", out)
+	var dbuf bytes.Buffer
+	if err := run([]string{"update", "install"}, &dbuf, strings.NewReader("")); err == nil || !strings.Contains(dbuf.String(), "development build") {
+		t.Fatalf("dev install: %v\n%s", err, dbuf.String())
 	}
 	if got, _ := os.ReadFile(exe); string(got) != string(bin) {
 		t.Fatal("dev build replaced the binary")
