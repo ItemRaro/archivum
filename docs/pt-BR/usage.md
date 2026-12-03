@@ -526,7 +526,9 @@ scripts (`current`, `latest`, `newer`, `can_apply`, `error`).
 `install` baixa o binário deste sistema (`archivum-linux-amd64` ou
 `archivum-windows-amd64.exe`), confere o tamanho e o SHA-256 com a resposta
 do servidor e só então substitui o programa em execução (no Windows o
-arquivo antigo fica como `archivum.exe.old` até a próxima atualização).
+arquivo antigo fica como `archivum.exe.old` e é apagado na próxima vez que
+a janela abre; downloads incompletos com mais de um dia também são apagados
+nessa hora).
 Arquivos de outro host são recusados. Depois reinicie o archivum. Versões
 compiladas do código-fonte (`version` = `dev`) nunca são substituídas:
 atualize-as pelo git.

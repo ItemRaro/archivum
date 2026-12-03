@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"runtime"
 	"time"
 
 	"shiva.ddns.net/aerona-bot/archivum/internal/appupdate"
@@ -19,6 +20,15 @@ var updateClient = func() *appupdate.Client {
 // updateExe is the binary `update install` replaces (tests point it at a
 // temp file).
 var updateExe = os.Executable
+
+// cleanupUpdate removes leftovers of an earlier in-app update (Windows
+// <exe>.old, stale downloads) when the window starts. Best effort: a file
+// still locked is simply tried again on the next start.
+func cleanupUpdate() {
+	if exe, err := updateExe(); err == nil {
+		_ = appupdate.Cleanup(exe, runtime.GOOS, time.Now())
+	}
+}
 
 // UpdateJSON is `archivum update --json` (read by the window).
 type UpdateJSON struct {

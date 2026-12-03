@@ -512,7 +512,9 @@ scripts (`current`, `latest`, `newer`, `can_apply`, `error`).
 `install` downloads this system's binary (`archivum-linux-amd64` or
 `archivum-windows-amd64.exe`), checks its size and SHA-256 against the
 server's answer and only then replaces the running program (on Windows the
-old file is kept as `archivum.exe.old` until the next update). Files from
+old file is kept as `archivum.exe.old` and removed the next time the
+window starts; unfinished downloads older than a day are removed then
+too). Files from
 another host are refused. Restart archivum afterwards. Builds from source
 (`version` = `dev`) are never replaced: update those with git.
 

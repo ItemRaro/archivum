@@ -15,7 +15,9 @@ e o projeto usa [Versionamento Semântico](https://semver.org/lang/pt-BR/spec/v2
   antes de substituir o binário em execução; outros hosts recusados;
   versões do código-fonte nunca substituídas), seção "Atualizações do
   archivum" em Configurações > Geral, e o "Procurar atualizações" da bandeja
-  também avisa quando há uma versão nova.
+  também avisa quando há uma versão nova. Ao abrir, a janela apaga o que
+  uma atualização anterior deixou (no Windows `archivum.exe.old`, downloads
+  incompletos com mais de um dia).
 - Exportar um backup: `archivum export <ref> <arquivo ou pasta> [--force]`
   e **Exportar...** em cada linha de backup na janela (diálogo de salvar do
   sistema, pergunta antes de substituir um arquivo) -- por exemplo, para

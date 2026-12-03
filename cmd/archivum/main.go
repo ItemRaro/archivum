@@ -123,6 +123,7 @@ restore), a number from "archivum list" (1 = newest), or a file name/path.
 func main() {
 	args := os.Args[1:]
 	if len(args) == 0 || (len(args) == 1 && (args[0] == "gui" || args[0] == "--tray")) {
+		cleanupUpdate()
 		runGUI(len(args) == 1 && args[0] == "--tray", "")
 		return
 	}

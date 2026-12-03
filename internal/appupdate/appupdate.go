@@ -358,7 +358,8 @@ func (c *Client) Download(ctx context.Context, info *Info, dir string) (string, 
 
 // Install downloads the release binary and puts it in place of exe (the
 // running binary). On Windows a running .exe can't be overwritten but can
-// be renamed: the old one becomes <exe>.old (removed on the next update).
+// be renamed: the old one becomes <exe>.old (removed by Cleanup on the
+// next start).
 func (c *Client) Install(ctx context.Context, info *Info, exe string) error {
 	if info.Asset == nil {
 		return ErrNoAsset
@@ -379,6 +380,48 @@ func (c *Client) Install(ctx context.Context, info *Info, exe string) error {
 		return errors.Join(err, os.Remove(tmp))
 	}
 	return nil
+}
+
+// staleTemp is how old a leftover download (.archivum-update-*) must be
+// before Cleanup removes it: a younger one may belong to an update that
+// is running right now in another archivum process.
+const staleTemp = 24 * time.Hour
+
+// Cleanup removes what an earlier update left next to exe: on Windows the
+// previous binary <exe>.old (it can only go once that process exited),
+// and on every OS downloads (.archivum-update-*) older than a day that a
+// killed process never finished. Nothing else is touched. Errors are
+// joined; callers treat them as warnings (a still-running old process
+// keeps its .old locked until it exits).
+func Cleanup(exe, goos string, now time.Time) error {
+	exe, err := filepath.EvalSymlinks(exe)
+	if err != nil {
+		return err
+	}
+	var errs []error
+	if goos == "windows" {
+		if err := os.Remove(exe + ".old"); err != nil && !errors.Is(err, os.ErrNotExist) {
+			errs = append(errs, err)
+		}
+	}
+	dir := filepath.Dir(exe)
+	ents, err := os.ReadDir(dir)
+	if err != nil {
+		return errors.Join(append(errs, err)...)
+	}
+	for _, e := range ents {
+		if !e.Type().IsRegular() || !strings.HasPrefix(e.Name(), ".archivum-update-") {
+			continue
+		}
+		fi, err := e.Info()
+		if err != nil || now.Sub(fi.ModTime()) < staleTemp {
+			continue
+		}
+		if err := os.Remove(filepath.Join(dir, e.Name())); err != nil && !errors.Is(err, os.ErrNotExist) {
+			errs = append(errs, err)
+		}
+	}
+	return errors.Join(errs...)
 }
 
 func replace(tmp, exe, goos string) error {
