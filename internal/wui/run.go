@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"runtime"
 	"strconv"
 	"sync"
 	"sync/atomic"
@@ -124,8 +125,11 @@ func Run(b Backend) error {
 	})
 
 	st := app.SystemTray.New()
+	// Without a label Wails names the Linux tray item "Wails" (its
+	// StatusNotifierItem Title/Id and the tooltip's first line).
+	st.SetLabel("archivum")
 	st.SetIcon(TrayIcon())
-	st.SetTooltip("archivum")
+	st.SetTooltip(trayTooltip(a))
 	menu := app.NewMenu()
 	showItem := menu.Add(a.t("tray_show")).OnClick(func(*application.Context) { show() })
 	checkItem := menu.Add(a.t("tray_check")).OnClick(func(*application.Context) { a.CheckNow() })
@@ -138,6 +142,7 @@ func Run(b Backend) error {
 	// The tray menu follows the language switch (SetLang -> LangChanged)
 	// and the pause state set from Settings (SetSyncPaused -> LangChanged).
 	host.relabel = func() {
+		st.SetTooltip(trayTooltip(a))
 		showItem.SetLabel(a.t("tray_show"))
 		checkItem.SetLabel(a.t("tray_check"))
 		pauseItem.SetLabel(a.t("tray_pause"))
@@ -223,4 +228,14 @@ func (h *v3Host) SaveFile(title, name string) (string, error) {
 	return h.app.Dialog.SaveFileWithOptions(&application.SaveFileDialogOptions{
 		Title: title, Filename: name, Directory: dir, CanCreateDirectories: true,
 	}).PromptForSingleSelection()
+}
+
+// trayTooltip is the tray icon's hover text. On Linux the host shows the
+// label ("archivum") as the title and this as the line below it; on
+// Windows the tooltip is the only text, so it carries the name.
+func trayTooltip(a *App) string {
+	if runtime.GOOS == "linux" {
+		return a.t("tray_tooltip")
+	}
+	return "archivum - " + a.t("tray_tooltip")
 }

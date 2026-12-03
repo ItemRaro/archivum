@@ -227,6 +227,9 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   timeouts used to fail it as a lint finding).
 
 ### Fixed
+- The tray icon showed up as "Wails" on Linux (item title and the first
+  line of its tooltip): it is named "archivum" now, with "WoW addons and
+  settings" below it (translated; on Windows the tooltip carries both).
 - Wails window without a D-Bus session bus (e.g. a bare X session): the
   notifications service failed to start and the app quit at once; it now
   runs as a plain window without notifications.

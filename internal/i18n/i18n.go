@@ -201,6 +201,7 @@ var catalog = map[string]text{
 	"zip_empty":               {"Choose the addon .zip or paste a download link first.", "Escolha o .zip do addon ou cole um link de download antes."},
 	"downloading":             {"Downloading %s...", "Baixando %s..."},
 	"browse_zip":              {"Choose .zip...", "Escolher .zip..."},
+	"tray_tooltip":            {"WoW addons and settings", "Addons e configurações do WoW"},
 	"tray_show":               {"Show archivum", "Mostrar o archivum"},
 	"tray_quit":               {"Quit", "Sair"},
 	"tray_check":              {"Check for updates", "Procurar atualizações"},

@@ -241,6 +241,9 @@ e o projeto usa [Versionamento Semântico](https://semver.org/lang/pt-BR/spec/v2
   (timeouts do proxy o faziam falhar como se fosse um achado do lint).
 
 ### Corrigido
+- O ícone da bandeja aparecia como "Wails" no Linux (título do item e
+  primeira linha da dica): agora se chama "archivum", com "Addons e
+  configurações do WoW" embaixo (traduzido; no Windows a dica traz os dois).
 - Janela Wails sem barramento de sessão D-Bus (ex.: uma sessão X simples):
   o serviço de notificações não iniciava e o app fechava na hora; agora
   ela abre como janela comum, sem notificações.
