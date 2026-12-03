@@ -10,10 +10,12 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ## [Unreleased]
 
 ### Added
-- Red badge with the number of missing addons (in the newest backup, not
-  installed): on the window's Addons tab (all games together) and on the
-  corner of the Differences side tab's icon (the game picked there, also
-  with the side menu collapsed). Hidden when nothing is missing.
+- Red alerts for addons: a red dot on the window's Addons tab when any game
+  differs from its newest backup (missing or extra addons) or has installs
+  waiting in the queue; on the Addons pages a red badge with the number on
+  the icon of Differences (missing + extra) and Queue (waiting installs),
+  also with the side menu collapsed. Hidden when there is nothing. The
+  side tabs no longer show counts after their names.
 - In-app updates from the public update server: `archivum update [check]
   [--json] | install` (size + SHA-256 checked before the running binary is
   replaced; other hosts refused; source builds never replaced), Settings >
@@ -59,8 +61,7 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   them and isn't added to the account's PCs yet). The window app pushes the
   settings to the account every time it quits.
 - Collapsible side menu in the window: the « button at the bottom of the
-  side menu shrinks it to icons (the label and
-  count show as a tooltip), » expands it again. The choice is remembered
+  side menu shrinks it to icons (the label shows as a tooltip), » expands it again. The choice is remembered
   (`archivum config side-menu full|compact`).
 - Install an addon from a link: `archivum addons install <link>` and the
   Addons > Install field accept a CurseForge download link
@@ -94,7 +95,7 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   by SHA-256 and in full), then syncs, and notifies the result; failed
   items stay queued with the reason. A plain `addons install` while the
   game runs now points to `--queue`. In the Wails window: Addons > Queue
-  (count on the side tab, remove items, "Install now" when the game is
+  (remove items, "Install now" when the game is
   closed), and Addons > Install offers "Add to queue" while the game runs.
 - Prototype of the new window built with Wails (system web view, plain
   HTML/CSS/JavaScript, no npm): main tabs Games | Addons | Settings with
@@ -172,6 +173,9 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   notification ("up to date" included).
 
 ### Changed
+- Side menus: Addons starts with Manage (then Differences, Install, Queue)
+  and Settings with General (then Backups, Addons, This PC, Cloudsync);
+  each opens on that first page.
 - New look for the window with COLOR THEMES (Settings > General > Theme, or
   `archivum config theme <name>`): **Dark** (default, modern flat charcoal
   with amber), **Light**, **Classic** (World of Warcraft frames: bronze

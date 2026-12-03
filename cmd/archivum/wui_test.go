@@ -240,30 +240,54 @@ func TestWailsAddonQueue(t *testing.T) {
 	}
 }
 
-// TestWailsMissingAddons: the Addons tab badge counts the addons the
-// newest backup has and AddOns lacks; no backup = nothing to count.
-func TestWailsMissingAddons(t *testing.T) {
+// TestWailsAddonAlerts: the Addons tab dot is on when a game differs from
+// its newest backup (missing or extra addons) or has queued installs; no
+// backup yet = nothing to compare.
+func TestWailsAddonAlerts(t *testing.T) {
 	t.Setenv("ARCHIVUM_CONFIG", filepath.Join(t.TempDir(), "config.json"))
 	exe := testutil.Game(t)
 	cli(t, "add", exe)
+	running := false
 	a := wui.New(wui.Backend{Run: cliRun, LoadConfig: loadConfig, Version: "test",
-		Running: func(string) (bool, int, bool) { return false, 0, true }})
+		Running: func(string) (bool, int, bool) { return running, 1, true }})
 	games, _ := a.Games()
 	name := games[0].Name
-	if m, err := a.MissingAddons(); err != nil || m.Total != 0 || m.Games[name] != 0 {
-		t.Fatalf("no backup yet: %+v, %v", m, err)
+	check := func(what string, alert bool, want wui.GameAlerts) {
+		t.Helper()
+		m, err := a.AddonAlerts()
+		if err != nil || m.Alert != alert || m.Games[name] != want {
+			t.Fatalf("%s: %+v, %v (want alert %v, %+v)", what, m, err, alert, want)
+		}
 	}
+	check("no backup yet", false, wui.GameAlerts{})
 	if r := a.BackupNow(name, ""); r.Err != "" {
 		t.Fatal(r.Err)
 	}
-	if m, _ := a.MissingAddons(); m.Total != 0 {
-		t.Fatalf("nothing missing: %+v", m)
-	}
+	check("in sync", false, wui.GameAlerts{})
+
 	addonsDir := filepath.Join(filepath.Dir(exe), "Interface", "AddOns")
-	if err := os.Rename(filepath.Join(addonsDir, "Auctionator"), filepath.Join(t.TempDir(), "Auctionator")); err != nil {
+	moved := filepath.Join(t.TempDir(), "Auctionator")
+	if err := os.Rename(filepath.Join(addonsDir, "Auctionator"), moved); err != nil {
 		t.Fatal(err)
 	}
-	if m, err := a.MissingAddons(); err != nil || m.Total != 1 || m.Games[name] != 1 {
-		t.Fatalf("one missing: %+v, %v", m, err)
+	check("one missing", true, wui.GameAlerts{Missing: 1})
+	if err := os.Rename(moved, filepath.Join(addonsDir, "Auctionator")); err != nil {
+		t.Fatal(err)
 	}
+	if err := os.MkdirAll(filepath.Join(addonsDir, "Extra"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(addonsDir, "Extra", "Extra.toc"), []byte("## Title: Extra\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	check("one extra", true, wui.GameAlerts{Extra: 1})
+	cli(t, "backup", "--force") // only AddOns changed: a plain backup says "unchanged"
+	check("in sync again", false, wui.GameAlerts{})
+
+	zip := writeZip(t, map[string]string{"Queued/Queued.toc": "## Version: 1\n"})
+	running = true
+	if r := a.QueueZip(name, zip); r.Err != "" {
+		t.Fatalf("queue: %+v", r)
+	}
+	check("queued install", true, wui.GameAlerts{Queue: 1})
 }

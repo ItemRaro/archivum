@@ -7,7 +7,7 @@ const S = {
   lang: "en", texts: {}, version: "",
   tab: "games",
   compact: false,        // side menu collapsed to icons (saved in config)
-  side: { games: "home", addons: "diff", settings: "backups" },
+  side: { games: "home", addons: "manage", settings: "general" },
   open: new Set(),       // expanded game cards
   last: null,            // last action result shown in the output panel
   addonsGame: "",        // game picked on the Addons tab
@@ -110,9 +110,9 @@ function ask(title, body, okLabel, danger = false, noCancel = false) {
 // SIDES = each top tab's side tabs: [id, label, icon].
 const SIDES = {
   games: [["home", () => t("side_my_games"), "gamepad"], ["add", () => t("side_add_game"), "plus"]],
-  addons: [["diff", () => t("side_diff"), "compare"], ["manage", () => t("side_manage"), "puzzle"],
+  addons: [["manage", () => t("side_manage"), "puzzle"], ["diff", () => t("side_diff"), "compare"],
     ["install", () => t("side_install"), "download"], ["queue", () => t("side_queue"), "clock"]],
-  settings: [["backups", () => t("backups"), "archive"], ["general", () => t("side_general"), "gear"],
+  settings: [["general", () => t("side_general"), "gear"], ["backups", () => t("backups"), "archive"],
     ["addons", () => t("side_addons_settings"), "link"], ["device", () => t("side_device"), "monitor"],
     ["cloudsync", () => t("side_cloudsync"), "cloud"]],
 };
@@ -186,13 +186,13 @@ async function render() {
       type: "button", "data-side": id, "data-label": label(), title: label(),
       onclick: () => { S.side[S.tab] = id; render(); },
     }, el("span.side-ico", { "aria-hidden": "true" }, sideIcon(icon), el("span.badge.dot", { id: "dot-" + id, hidden: true })),
-    el("span.side-label", {}, label()), el("span.count", { id: "count-" + id }))), toggle);
-  refreshBadges();
+    el("span.side-label", {}, label()))), toggle);
   const content = document.getElementById("content");
   const page = PAGES[S.tab + "/" + S.side[S.tab]];
   content.replaceChildren(el("p.muted", {}, t("loading")));
   try {
     content.replaceChildren(...[].concat(await page()));
+    refreshBadges(); // after the page: it may have picked the game
   } catch (e) {
     content.replaceChildren(el("p.error", {}, t("error_prefix") + String(e)));
   }
@@ -452,58 +452,41 @@ function addonCard(a, extra, installed = false) {
   return card;
 }
 
-// refreshBadges shows the red badges with the number of missing addons:
-// on the Addons top tab (all games) and on the corner of the Differences
-// side tab's icon (the game picked on the Addons pages). No busy overlay: it is only a hint.
+// refreshBadges paints the red alerts (no busy overlay: only a hint):
+// a plain dot on the Addons top tab when any game differs from its newest
+// backup or has queued installs, and on the Addons pages a dot with the
+// number on the icon of Differences (missing + extra addons) and Queue.
 async function refreshBadges() {
   let m;
-  try { m = await api().MissingAddons(); } catch (e) { return; }
+  try { m = await api().AddonAlerts(); } catch (e) { return; }
+  const top = document.getElementById("badge-addons");
+  if (top) {
+    top.hidden = !m.alert;
+    top.textContent = "";
+    top.title = t("addons_alert");
+    top.setAttribute("aria-label", t("addons_alert"));
+  }
   const games = m.games || {};
-  const one = S.addonsGame in games ? games[S.addonsGame] : m.total;
-  const paint = (node, n, label) => {
+  const g = games[S.addonsGame] || games[Object.keys(games)[0]];
+  if (S.tab !== "addons" || !g) return;
+  const dot = (id, n, label) => {
+    const node = document.getElementById("dot-" + id);
     if (!node) return;
     node.hidden = !(n > 0);
     node.textContent = n > 99 ? "99+" : String(n);
     node.title = label;
-    node.setAttribute("aria-label", label);
+    // collapsed menu: the tab's tooltip carries the alert too
+    const tab = node.closest(".side-tab");
+    if (tab) tab.title = tab.dataset.label + (n > 0 ? " - " + label : "");
   };
-  paint(document.getElementById("badge-addons"), m.total, t("addons_missing_badge", m.total));
-  if (S.tab === "addons") {
-    paint(document.getElementById("dot-diff"), one, t("addons_missing_badge", one));
-  }
-}
-
-function setCount(id, text) {
-  const n = document.getElementById("count-" + id);
-  if (!n) return;
-  n.textContent = text;
-  // collapsed menu: the count lives in the tooltip
-  const b = n.closest(".side-tab");
-  if (b) b.title = b.dataset.label + (text ? " " + text : "");
-}
-
-// counts fills the Addons side-tab counts from a comparison view.
-function counts(v) {
-  setCount("diff", "(-" + v.missing.length + "/+" + v.extra.length + ")");
-  setCount("manage", "(" + v.installed.length + ")");
-  queueCount();
-}
-
-// queueCount fills the Queue side-tab count (no busy overlay).
-async function queueCount() {
-  try { setCount("queue", "(" + ((await api().Queue(S.addonsGame)) || []).length + ")"); } catch (e) { /* optional */ }
-}
-
-// refreshCounts updates the counts without the busy overlay (Install page).
-async function refreshCounts() {
-  try { counts(await api().Addons(S.addonsGame, S.addonsBackup)); } catch (e) { /* counts are optional */ }
+  dot("diff", g.missing + g.extra, t("badge_diff", g.missing + g.extra, g.missing, g.extra));
+  dot("queue", g.queue, t("badge_queue", g.queue));
 }
 
 async function addonsDiff() {
   const { games, head } = await addonsHeader();
   if (games.length === 0) return head;
   const v = await call("Addons", S.addonsGame, S.addonsBackup);
-  counts(v);
   const out = [...head];
   if (v.backups.length === 0) { out.push(el("p.muted", {}, t("no_backups"))); return out; }
   const sel = el("select", { onchange: (e) => { S.addonsBackup = e.target.value; render(); } },
@@ -528,7 +511,6 @@ async function addonsManage() {
   const { games, head } = await addonsHeader();
   if (games.length === 0) return head;
   const v = await call("Addons", S.addonsGame, S.addonsBackup);
-  counts(v);
   return [...head, el("p.muted.mono", {}, t("addons_dir", v.dir)), el("p.summary", {}, t("installed_count", v.installed.length)),
     el("div.cards", {}, v.installed.map((a) => addonCard(a, null, true)))];
 }
@@ -565,9 +547,8 @@ async function addonsInstall() {
     if (g && !g.runCheck) body.push(el("p.warn-text", {}, t("cant_check_running")));
     if (!(await ask(t("install_title"), body, queue ? t("queue_confirm") : t("install_confirm")))) return;
     output(queue ? await call("QueueZip", S.addonsGame, zip.value) : await call("InstallZip", S.addonsGame, zip.value, false));
-    refreshCounts();
+    refreshBadges();
   };
-  refreshCounts();
   if (S.pendingLink) {
     // a curseforge:// link from the desktop: fill it in and go straight to
     // the download + confirm dialog (nothing is installed without the OK)
@@ -587,7 +568,6 @@ async function addonsQueue() {
   const { games, head } = await addonsHeader();
   if (games.length === 0) return head;
   const items = (await call("Queue", S.addonsGame)) || [];
-  setCount("queue", "(" + items.length + ")");
   const out = [...head, el("h1", {}, t("side_queue")), el("p.muted", {}, t("queue_hint"))];
   if (items.length === 0) { out.push(el("p.muted", {}, t("queue_empty"))); return out; }
   const g = games.find((x) => x.name === S.addonsGame);

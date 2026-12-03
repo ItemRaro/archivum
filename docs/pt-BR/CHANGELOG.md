@@ -10,11 +10,13 @@ e o projeto usa [Versionamento Semântico](https://semver.org/lang/pt-BR/spec/v2
 ## [Unreleased]
 
 ### Adicionado
-- Marcador vermelho com o número de addons faltando (estão no backup mais
-  recente e não estão instalados): na aba Addons da janela (todos os jogos
-  somados) e no canto do ícone da aba lateral Divergências (o jogo
-  escolhido ali, também com o menu lateral recolhido). Some quando não
-  falta nada.
+- Alertas vermelhos de addons: um ponto vermelho na aba Addons da janela
+  quando algum jogo diverge do backup mais recente (addons faltando ou a
+  mais) ou tem instalações esperando na fila; nas páginas de Addons um
+  marcador vermelho com o número no ícone de Divergências (faltando + a
+  mais) e de Fila (instalações esperando), também com o menu lateral
+  recolhido. Some quando não há nada. As abas laterais não mostram mais
+  contagens depois do nome.
 - Atualizações pelo próprio app, do servidor público de atualizações:
   `archivum update [check] [--json] | install` (tamanho + SHA-256 conferidos
   antes de substituir o binário em execução; outros hosts recusados;
@@ -62,8 +64,7 @@ e o projeto usa [Versionamento Semântico](https://semver.org/lang/pt-BR/spec/v2
   da conta). O app da janela envia as configurações para a conta toda vez
   que fecha.
 - Menu lateral recolhível na janela: o botão « no fim do menu lateral o
-  reduz a ícones (o nome e a contagem
-  aparecem na dica ao passar o mouse), » expande de novo. A escolha fica
+  reduz a ícones (o nome aparece na dica ao passar o mouse), » expande de novo. A escolha fica
   salva (`archivum config side-menu full|compact`).
 - Instalar addon a partir de um link: `archivum addons install <link>` e o
   campo da página Addons > Instalar aceitam um link de download do
@@ -100,7 +101,7 @@ e o projeto usa [Versionamento Semântico](https://semver.org/lang/pt-BR/spec/v2
   conferida de novo por SHA-256 e por inteiro), depois sincroniza, e avisa o
   resultado; itens com falha ficam na fila com o motivo. Um `addons install`
   comum com o jogo aberto agora indica o `--queue`. Na janela Wails:
-  Addons > Fila (contagem na aba lateral, tirar itens, "Instalar agora" com o jogo
+  Addons > Fila (tirar itens, "Instalar agora" com o jogo
   fechado), e Addons > Instalar oferece "Pôr na fila" com o jogo aberto.
 - Protótipo da janela nova feita com Wails (visualização web do sistema,
   HTML/CSS/JavaScript puros, sem npm): abas principais Jogos | Addons |
@@ -180,6 +181,9 @@ e o projeto usa [Versionamento Semântico](https://semver.org/lang/pt-BR/spec/v2
   responde com uma notificação ("tudo em dia" inclusive).
 
 ### Alterado
+- Menus laterais: Addons começa por Gerenciar (depois Divergências,
+  Instalar, Fila) e Configurações por Geral (depois Backups, Addons, Este
+  PC, Cloudsync); cada um abre nessa primeira página.
 - Visual novo da janela com TEMAS DE CORES (Configurações > Geral > Tema, ou
   `archivum config theme <nome>`): **Escuro** (padrão, moderno e liso,
   grafite com âmbar), **Claro**, **Clássico** (janelas do World of Warcraft:

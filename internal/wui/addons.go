@@ -286,30 +286,43 @@ func (a *App) Addons(game, file string) (AddonsView, error) {
 	return v, nil
 }
 
-// MissingCounts is how many addons each game is missing compared with its
-// newest backup (grouped like the Differences list), and their sum: the
-// window shows it as a red badge on the Addons tab.
-type MissingCounts struct {
-	Total int            `json:"total"`
-	Games map[string]int `json:"games"`
+// AddonAlerts says whether any game needs a look on the Addons pages:
+// differences with its newest backup (missing or extra addons, grouped like
+// the Differences list) or installs waiting in the queue. The window shows
+// it as a red dot on the Addons tab.
+type AddonAlerts struct {
+	Alert bool                  `json:"alert"`
+	Games map[string]GameAlerts `json:"games"`
 }
 
-// MissingAddons counts the missing addons of every registered game. A game
-// that can't be compared (no backups, unreadable AddOns) counts as 0: the
-// badge is a hint, the Differences page shows the details and errors.
-func (a *App) MissingAddons() (MissingCounts, error) {
-	out := MissingCounts{Games: map[string]int{}}
+// GameAlerts are one game's counts behind AddonAlerts.
+type GameAlerts struct {
+	Missing int `json:"missing"`
+	Extra   int `json:"extra"`
+	Queue   int `json:"queue"`
+}
+
+// AddonAlerts checks every registered game. A game that can't be compared
+// (no backups, unreadable AddOns) only counts its queue: the dot is a hint,
+// the pages show the details and errors.
+func (a *App) AddonAlerts() (AddonAlerts, error) {
+	out := AddonAlerts{Games: map[string]GameAlerts{}}
 	cfg, err := a.b.LoadConfig()
 	if err != nil {
 		return out, err
 	}
 	for _, in := range cfg.Installs {
-		v, err := a.Addons(in.Name, "")
-		if err != nil {
-			continue
+		var g GameAlerts
+		if v, err := a.Addons(in.Name, ""); err == nil && v.Chosen != "" {
+			g.Missing, g.Extra = len(v.Missing), len(v.Extra)
 		}
-		out.Games[in.Name] = len(v.Missing)
-		out.Total += len(v.Missing)
+		if q, err := a.Queue(in.Name); err == nil {
+			g.Queue = len(q)
+		}
+		out.Games[in.Name] = g
+		if g.Missing+g.Extra+g.Queue > 0 {
+			out.Alert = true
+		}
 	}
 	return out, nil
 }
