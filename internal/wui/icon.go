@@ -2,8 +2,8 @@ package wui
 
 import "io/fs"
 
-// The app icon is the archivum emblem (frontend/img/logo.svg: the project
-// avatar inside the gold portrait ring). Tray and window want raster
+// The app icon is the archivum logo (frontend/img/logo.svg: a grimoire
+// with a stylized "A" inside the gold portrait ring). Tray and window want raster
 // bytes, so two PNGs rendered from logo.svg ship next to it
 // (frontend/img/icon-64.png, icon-256.png; re-render them with
 // scripts/render-icons.sh when the logo changes).

@@ -1,0 +1,106 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+  <!-- archivum-cloudsync logo: the archivum "A" inside a cloud, in the
+       same gold portrait ring. Own art (vector), drawn by hand for archivum. -->
+  <defs>
+    <linearGradient id="ring" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#fff4c2"/>
+      <stop offset=".18" stop-color="#e7bd5a"/>
+      <stop offset=".42" stop-color="#8a5f1c"/>
+      <stop offset=".6" stop-color="#f1cf74"/>
+      <stop offset=".8" stop-color="#a87828"/>
+      <stop offset="1" stop-color="#4e330c"/>
+    </linearGradient>
+    <linearGradient id="rivet" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fff6cf"/>
+      <stop offset="1" stop-color="#9c6d22"/>
+    </linearGradient>
+    <radialGradient id="sky" cx=".5" cy=".38" r=".62">
+      <stop offset="0" stop-color="#2c3a5c"/>
+      <stop offset=".65" stop-color="#151b2c"/>
+      <stop offset="1" stop-color="#080a12"/>
+    </radialGradient>
+    <radialGradient id="glow" cx=".5" cy=".5" r=".5">
+      <stop offset="0" stop-color="#ffd76a" stop-opacity=".45"/>
+      <stop offset="1" stop-color="#ffd76a" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="leather" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#9a2a22"/>
+      <stop offset=".55" stop-color="#6a1712"/>
+      <stop offset="1" stop-color="#3d0b08"/>
+    </linearGradient>
+    <linearGradient id="spine" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#2e0806"/>
+      <stop offset=".6" stop-color="#5a130e"/>
+      <stop offset="1" stop-color="#3a0a07"/>
+    </linearGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fff1b0"/>
+      <stop offset=".45" stop-color="#f2c55a"/>
+      <stop offset="1" stop-color="#a8721e"/>
+    </linearGradient>
+    <linearGradient id="goldU" gradientUnits="userSpaceOnUse" x1="0" y1="30" x2="0" y2="68">
+      <stop offset="0" stop-color="#fff1b0"/>
+      <stop offset=".45" stop-color="#f2c55a"/>
+      <stop offset="1" stop-color="#b07a22"/>
+    </linearGradient>
+    <linearGradient id="pages" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#d9c79c"/>
+      <stop offset="1" stop-color="#f5ead0"/>
+    </linearGradient>
+    <radialGradient id="vignette" cx=".5" cy=".5" r=".5">
+      <stop offset=".74" stop-color="#000" stop-opacity="0"/>
+      <stop offset="1" stop-color="#000" stop-opacity=".7"/>
+    </radialGradient>
+    <linearGradient id="cloud" gradientUnits="userSpaceOnUse" x1="0" y1="30" x2="0" y2="68">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset=".55" stop-color="#d7e7fb"/>
+      <stop offset="1" stop-color="#8fb3e0"/>
+    </linearGradient>
+  </defs>
+
+  <!-- background disk -->
+  <circle cx="50" cy="50" r="40" fill="url(#sky)"/>
+  <circle cx="50" cy="50" r="27" fill="url(#glow)"/>
+
+  <!-- cloud with the stylized A -->
+  <g fill="#0c1a2e" stroke="#0c1a2e" stroke-width="3.2" stroke-linejoin="round">
+    <circle cx="34" cy="57" r="11"/>
+    <circle cx="50" cy="46" r="16"/>
+    <circle cx="66.5" cy="56" r="11.5"/>
+    <rect x="34" y="54" width="32.5" height="14" rx="2"/>
+  </g>
+  <g fill="url(#cloud)">
+    <circle cx="34" cy="57" r="11"/>
+    <circle cx="50" cy="46" r="16"/>
+    <circle cx="66.5" cy="56" r="11.5"/>
+    <rect x="34" y="54" width="32.5" height="14" rx="2"/>
+  </g>
+  <path d="M28 52a9 9 0 0 1 9-6M41 37a13 13 0 0 1 14-4" fill="none" stroke="#fff" stroke-opacity=".8" stroke-width="1.4" stroke-linecap="round"/>
+  <g stroke-linecap="square">
+    <g stroke="#1c0603" stroke-linejoin="miter">
+      <path d="M42.5 63 L50.5 37.5" stroke-width="4.6"/>
+      <path d="M50.5 37.5 L58.5 63" stroke-width="6.8"/>
+      <path d="M45.4 55 H56.8" stroke-width="4.4"/>
+      <path d="M39.5 63.5 H46 M55.5 63.5 H62" stroke-width="4.2"/>
+    </g>
+    <g stroke="url(#goldU)" stroke-linejoin="miter">
+      <path d="M42.5 63 L50.5 37.5" stroke-width="2.2"/>
+      <path d="M50.5 37.5 L58.5 63" stroke-width="4.4"/>
+      <path d="M45.4 55 H56.8" stroke-width="2"/>
+      <path d="M39.5 63.5 H46 M55.5 63.5 H62" stroke-width="1.8"/>
+    </g>
+  </g>
+  <!-- ring -->
+  <circle cx="50" cy="50" r="40" fill="url(#vignette)"/>
+  <circle cx="50" cy="50" r="45.2" fill="none" stroke="#1a1006" stroke-width="9.5"/>
+  <circle cx="50" cy="50" r="44.2" fill="none" stroke="url(#ring)" stroke-width="7"/>
+  <circle cx="50" cy="50" r="47.4" fill="none" stroke="#fff0b8" stroke-opacity=".45" stroke-width=".7"/>
+  <circle cx="50" cy="50" r="40.6" fill="none" stroke="#2b1a07" stroke-width="1.4"/>
+  <circle cx="50" cy="50" r="41.6" fill="none" stroke="#ffe9a3" stroke-opacity=".35" stroke-width=".6"/>
+  <g fill="url(#rivet)" stroke="#3a2508" stroke-width=".8">
+    <circle cx="18.7" cy="18.7" r="2.6"/>
+    <circle cx="81.3" cy="18.7" r="2.6"/>
+    <circle cx="18.7" cy="81.3" r="2.6"/>
+    <circle cx="81.3" cy="81.3" r="2.6"/>
+  </g>
+</svg>

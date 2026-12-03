@@ -175,22 +175,23 @@ e o projeto usa [Versionamento Semântico](https://semver.org/lang/pt-BR/spec/v2
   responde com uma notificação ("tudo em dia" inclusive).
 
 ### Alterado
-- Visual novo da janela com TEMAS DE CORES (Configurações > Geral > Tema,
-  ou `archivum config theme <nome>`): **Escuro** (padrão, moderno e liso,
-  grafite com âmbar), **Claro**, **Clássico** (janelas do World of
-  Warcraft: bordas de bronze, títulos dourados, botões vermelhos),
-  **Retail** (azul-marinho, azul Blizzard, títulos dourados) e **Forever**
-  (violeta profundo com turquesa). Só as cores mudam; o tema vai para a
-  conta do Cloudsync junto com as outras configurações compartilhadas. No
-  canto superior esquerdo fica o emblema do archivum num anel de retrato
-  com o nome "Archivum" embaixo (só o anel quando o menu lateral está
-  recolhido); a versão foi para baixo do nome. Os títulos usam a fonte
-  Cinzel (SIL Open Font License, embutida).
+- Visual novo da janela com TEMAS DE CORES (Configurações > Geral > Tema, ou
+  `archivum config theme <nome>`): **Escuro** (padrão, moderno e liso,
+  grafite com âmbar), **Claro**, **Clássico** (janelas do World of Warcraft:
+  bordas de bronze, títulos dourados, botões vermelhos), **Retail**
+  (azul-marinho, azul Blizzard, títulos dourados) e **Forever** (violeta
+  profundo com turquesa). Só as cores mudam; o tema vai para a conta do
+  Cloudsync junto com as outras configurações compartilhadas. No canto
+  superior esquerdo fica o novo logo do archivum (um grimório com um "A"
+  estilizado num anel dourado de retrato) com o nome "Archivum" embaixo (só
+  o logo quando o menu lateral está recolhido); a versão foi para baixo do
+  nome. Os títulos usam a fonte Cinzel (SIL Open Font License, embutida).
 - O ícone da bandeja, o da janela/barra de tarefas e o do menu de
-  aplicativos (instalador) agora são o emblema do archivum, e cada aba
-  lateral tem um ícone do que ela faz (controle para jogos, engrenagem para
-  configurações gerais, nuvem para o Cloudsync, caixa para backups, peça de
-  quebra-cabeça para addons, ...).
+  aplicativos (instalador) agora são o novo logo (a página de configurações
+  do Cloudsync mostra o logo do Cloudsync: o mesmo "A" numa nuvem), e cada
+  aba lateral tem um ícone do que ela faz (controle para jogos, engrenagem
+  para configurações gerais, nuvem para o Cloudsync, caixa para backups,
+  peça de quebra-cabeça para addons, ...).
 - O `install.sh` busca as versões no servidor público de atualizações do
   archivum (`https://sync.archivum.occuria.com.br/updates/v1/archivum`, o
   novo serviço selfupdate) sem token: o SHA-256 de cada arquivo informado

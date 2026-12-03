@@ -47,7 +47,7 @@ a { color: var(--link); }
 }
 .pane { display: grid; grid-template-rows: auto 1fr; min-width: 0; min-height: 0; }
 
-/* emblem: the icon inside a portrait ring, name below */
+/* logo (img/logo.svg: grimoire with the "A" in the gold ring), name below */
 .brand {
   display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 14px 8px 12px;
   border-bottom: 1px solid var(--line); position: relative;
@@ -56,9 +56,9 @@ a { color: var(--link); }
   content: ""; position: absolute; left: 18%; right: 18%; bottom: -1px; height: 1px;
   background: linear-gradient(90deg, transparent, var(--accent), transparent);
 }
-.emblem { position: relative; width: 78px; height: 78px; flex: none; filter: drop-shadow(0 3px 4px var(--emblem-shadow)); }
-.emblem-icon { position: absolute; inset: 11%; width: 78%; height: 78%; border-radius: 50%; object-fit: cover; background: #000; }
-.emblem-ring { position: absolute; inset: 0; width: 100%; height: 100%; filter: var(--ring-filter); }
+.emblem { display: block; width: 78px; height: 78px; flex: none; filter: drop-shadow(0 3px 4px var(--emblem-shadow)); }
+/* page logo (e.g. the Cloudsync logo on its settings page) */
+.page-logo { width: 34px; height: 34px; vertical-align: middle; margin-right: 10px; }
 .brand-name {
   margin-top: 6px; font-size: 21px; font-weight: 700; letter-spacing: .06em; line-height: 1.1;
   color: var(--title); text-shadow: var(--brand-shadow);
@@ -254,7 +254,7 @@ dialog h2 { margin-top: 0; text-align: center; }
   --line: #2b2e37; --line-hi: #3b3f4b; --edge: transparent; --hover: rgba(255, 255, 255, .04);
   --text: #e8e9ed; --muted: #9196a3; --title: #f4f5f7; --accent: #f0b43c; --accent-hi: #ffc857; --link: #ffc857;
   --title-shadow: none; --brand-shadow: none; --emblem-shadow: rgba(0, 0, 0, .55);
-  --ring-filter: saturate(.9);
+ 
   --tab-active-bg: #121317; --side-active-bg: rgba(240, 180, 60, .10);
   --ico-bg: #20232a; --ico-active-bg: #f0b43c; --ico-active-text: #1a1408;
   --btn-bg: #23262e; --btn-shadow: none;
@@ -279,7 +279,7 @@ dialog h2 { margin-top: 0; text-align: center; }
   --line: #dcd9d1; --line-hi: #c7c3b8; --edge: transparent; --hover: rgba(0, 0, 0, .04);
   --text: #1f1e1b; --muted: #6b675e; --title: #17160f; --accent: #b7791f; --accent-hi: #a3660f; --link: #9a5d0a;
   --title-shadow: none; --brand-shadow: none; --emblem-shadow: rgba(60, 40, 0, .3);
-  --ring-filter: none;
+ 
   --tab-active-bg: #f4f3f0; --side-active-bg: rgba(183, 121, 31, .12);
   --ico-bg: #f7f6f3; --ico-active-bg: #b7791f; --ico-active-text: #fff;
   --btn-bg: #ffffff; --btn-shadow: 0 1px 1px rgba(0, 0, 0, .06);
@@ -308,7 +308,7 @@ dialog h2 { margin-top: 0; text-align: center; }
   --line: #4a3a26; --line-hi: #7a5f36; --edge: #000; --hover: rgba(201, 164, 92, .07);
   --text: #f1e7d0; --muted: #a8977a; --title: #ffd100; --accent: #c9a45c; --accent-hi: #ffd100; --link: #ffd100;
   --title-shadow: 0 1px 2px #000; --brand-shadow: 0 0 6px rgba(255, 209, 0, .25), 0 2px 2px #000;
-  --emblem-shadow: rgba(0, 0, 0, .7); --ring-filter: none;
+  --emblem-shadow: rgba(0, 0, 0, .7);
   --tab-active-bg: linear-gradient(180deg, #2c2217 0%, #120e0a 100%);
   --side-active-bg: linear-gradient(90deg, #33281b 0%, #1f1912 100%);
   --ico-bg: linear-gradient(180deg, #2a2118, #15100b); --ico-active-bg: linear-gradient(180deg, #ffe27a, #b8862a); --ico-active-text: #2a1a06;
@@ -342,7 +342,7 @@ dialog h2 { margin-top: 0; text-align: center; }
   --line: #23324b; --line-hi: #34496b; --edge: #05080e; --hover: rgba(80, 160, 255, .07);
   --text: #e3ebf7; --muted: #8ea0bb; --title: #f8d36a; --accent: #4aa8ff; --accent-hi: #74c0ff; --link: #74c0ff;
   --title-shadow: 0 1px 2px rgba(0, 0, 0, .6); --brand-shadow: 0 0 8px rgba(74, 168, 255, .35), 0 2px 2px #000;
-  --emblem-shadow: rgba(0, 0, 0, .6); --ring-filter: none;
+  --emblem-shadow: rgba(0, 0, 0, .6);
   --tab-active-bg: linear-gradient(180deg, #1a2a44 0%, #0c1320 100%); --side-active-bg: linear-gradient(90deg, rgba(74, 168, 255, .18), rgba(74, 168, 255, .04));
   --ico-bg: #111a2a; --ico-active-bg: linear-gradient(180deg, #74c0ff, #2b7fd6); --ico-active-text: #061224;
   --btn-bg: linear-gradient(180deg, #1c2a42 0%, #142035 100%); --btn-shadow: inset 0 1px 0 rgba(160, 200, 255, .08);
@@ -370,7 +370,7 @@ dialog h2 { margin-top: 0; text-align: center; }
   --line: #2f2549; --line-hi: #44366a; --edge: #07050d; --hover: rgba(150, 120, 255, .08);
   --text: #ebe6f7; --muted: #a197bb; --title: #e9e2ff; --accent: #4fd8c9; --accent-hi: #7ff0e3; --link: #7ff0e3;
   --title-shadow: 0 0 10px rgba(160, 120, 255, .35); --brand-shadow: 0 0 10px rgba(127, 240, 227, .35), 0 2px 2px #000;
-  --emblem-shadow: rgba(40, 10, 80, .7); --ring-filter: hue-rotate(205deg) saturate(.75) brightness(1.08);
+  --emblem-shadow: rgba(40, 10, 80, .7);
   --tab-active-bg: linear-gradient(180deg, #2a2046 0%, #130f22 100%); --side-active-bg: linear-gradient(90deg, rgba(79, 216, 201, .14), rgba(140, 100, 255, .05));
   --ico-bg: #181230; --ico-active-bg: linear-gradient(180deg, #8ff5e9, #2fb5a6); --ico-active-text: #08201d;
   --btn-bg: linear-gradient(180deg, #261d3e 0%, #1b1530 100%); --btn-shadow: inset 0 1px 0 rgba(200, 180, 255, .08);

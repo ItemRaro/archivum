@@ -7,7 +7,7 @@ import (
 )
 
 // TestIcons checks the embedded tray/window icons: right size, round
-// (transparent corners) and the emblem's gold ring at the top edge.
+// (transparent corners) and the logo's gold ring at the top edge.
 func TestIcons(t *testing.T) {
 	for _, c := range []struct {
 		name string
