@@ -222,7 +222,8 @@ async function fillGame(body, g) {
       output(r);
       if (!r.err) render();
     }, "primary"),
-    launchBtn);
+    launchBtn,
+    btn(t("friend_restore"), () => friendFlow(g, false, false, false)));
   const cmd = el("input.grow.mono", { type: "text", spellcheck: "false" });
   const src = el("div.muted", {});
   const launcherBox = el("div.launcher", {},
@@ -293,6 +294,35 @@ async function restoreFlow(g, file, keepConf) {
   body.push(el("label.check", {}, check, t("keep_conf")));
   if (!(await ask(t("restore_preview"), body, t("restore_confirm")))) return;
   const r = await call("Restore", g.name, file, keepConf, false);
+  output(r);
+  render();
+}
+
+// friendFlow restores a friend's backup file: picked once in the system
+// dialog (Go keeps the path), then preview + two opt-in extras.
+async function friendFlow(g, conf, chars, picked) {
+  if (!picked) {
+    const p = await call("PickFriendBackup");
+    if (!p || !p.name) return;
+    S.friendName = p.name;
+  }
+  const plan = await call("FriendRestore", g.name, conf, chars, true);
+  if (plan.err) { output(plan); return; }
+  const again = (c, ch) => {
+    document.getElementById("dlg").close("cancel");
+    friendFlow(g, c, ch, true);
+  };
+  const cConf = el("input", { type: "checkbox", id: "friendconf", checked: conf });
+  cConf.addEventListener("change", () => again(cConf.checked, chars));
+  const cChars = el("input", { type: "checkbox", id: "friendchars", checked: chars });
+  cChars.addEventListener("change", () => again(conf, cChars.checked));
+  const body = [el("p", {}, t("friend_ask", S.friendName || "")), el("pre.plan", {}, plan.out)];
+  if (!g.runCheck) body.push(el("p.warn-text", {}, t("cant_check_running")));
+  body.push(el("p.muted.small", {}, t("friend_help")),
+    el("label.check", {}, cConf, t("friend_config")),
+    el("label.check", {}, cChars, t("friend_chars")));
+  if (!(await ask(t("friend_preview"), body, t("friend_confirm")))) return;
+  const r = await call("FriendRestore", g.name, conf, chars, false);
   output(r);
   render();
 }

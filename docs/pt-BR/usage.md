@@ -133,6 +133,31 @@ de segurança.
 
 `--char` e `--addon` podem ser combinados.
 
+### `archivum restore-friend <arquivo>`
+
+Pega as configurações do arquivo de backup de um AMIGO (feito em outra
+conta Battle.net e enviado a você, ex.: um `.tar.gz` do archivum dele). Por
+padrão só as **configurações de addons da conta inteira** dele são
+aplicadas: `WTF/Account/<conta dele>/SavedVariables/*.lua`, gravadas na sua
+própria pasta de conta. O plano também lista os addons que ele usa e que
+você não tem ou tem numa versão mais antiga (instale com
+`archivum addons install`). Nada mais seu é alterado e nada é removido;
+antes é feito um backup de segurança (`archivum restore undo`). O arquivo é
+conferido como qualquer outro backup (só tipos de arquivo de configuração
+do WoW, caminhos seguros, limites de tamanho). Recusado com o jogo aberto.
+
+| Opção | Significado |
+| --- | --- |
+| `--config` | Também o `Config.wtf` dele (gráficos, som: configurações do PC dele) |
+| `--characters` | Também as pastas dos personagens que existem do seu lado com o mesmo reino + nome (os outros são listados e pulados) |
+| `--account CONTA` | Sua pasta de conta, quando `WTF/Account` tem mais de uma |
+| `--from CONTA` | A pasta de conta dele, quando o backup tem mais de uma |
+| `--dry-run`, `--yes`, `--force` | Como no `restore` |
+
+Na janela: Jogos > card do jogo > **Restaurar configurações de um
+amigo...** abre o seletor de arquivos do sistema, mostra o plano e as duas
+opções (ambas desligadas por padrão).
+
 ## Sincronização (início)
 
 Os primeiros comandos de sincronização. Eles levam backups entre este PC

@@ -129,6 +129,31 @@ rules.
 
 `--char` and `--addon` can be combined.
 
+### `archivum restore-friend <file>`
+
+Takes the settings from a FRIEND'S backup file (made on another Battle.net
+account and sent to you, e.g. a `.tar.gz` from their archivum). By
+default only their **account-wide addon settings** are applied:
+`WTF/Account/<their account>/SavedVariables/*.lua`, written into your own
+account folder. The plan also lists the addons their setup uses that you
+don't have or have in an older version (install them with
+`archivum addons install`). Nothing else of yours is changed and nothing
+is removed; a safety backup comes first (`archivum restore undo`). The
+file is checked like any other backup (only WoW config file types, safe
+paths, size limits). Refused while the game runs.
+
+| Flag | Meaning |
+| --- | --- |
+| `--config` | Also their `Config.wtf` (graphics, sound: their PC's settings) |
+| `--characters` | Also the character folders of characters that exist on your side with the same realm + name (others are listed and skipped) |
+| `--account ACCT` | Your account folder, when `WTF/Account` has more than one |
+| `--from ACCT` | Their account folder, when the backup has more than one |
+| `--dry-run`, `--yes`, `--force` | As for `restore` |
+
+In the window: Games > a game's card > **Restore a friend's settings...**
+opens the system file dialog, shows the plan and the two options (both
+off by default).
+
 ## Sync (early)
 
 The first sync commands. They move backups between this PC and a

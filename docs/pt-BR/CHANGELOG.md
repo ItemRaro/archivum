@@ -10,6 +10,14 @@ e o projeto usa [Versionamento Semântico](https://semver.org/lang/pt-BR/spec/v2
 ## [Unreleased]
 
 ### Adicionado
+- Restaurar o arquivo de backup de um AMIGO: `archivum restore-friend
+  <arquivo>` e o botão "Restaurar configurações de um amigo..." no card do
+  jogo na janela (seletor de arquivos do sistema). Por padrão só as
+  configurações de addons da conta inteira dele (SavedVariables) são
+  gravadas na sua pasta de conta, e o plano lista os addons que ele usa e
+  que você não tem ou tem mais antigos; opcionais `--config` (o Config.wtf
+  dele) e `--characters` (só personagens com o mesmo reino + nome aqui).
+  Nada seu é removido; antes é feito um backup de segurança.
 - A confirmação de instalação mostra o nome do addon no topo (o título do
   .toc, ex.: EllesmereUI; em pacotes, o addon principal do qual as outras
   pastas dependem ou que dá nome a elas). `addons install --dry-run` mostra

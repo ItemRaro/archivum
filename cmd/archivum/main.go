@@ -42,6 +42,11 @@ Usage:
   archivum show    [-g game] <ref>    details of one backup
   archivum restore [-g game] <ref> [--char Name] [--addon Name]
                    [--no-conf] [--dry-run] [--yes]
+  archivum restore-friend [-g game] <file> [--config] [--characters]
+                   [--account ACCT] [--from ACCT] [--dry-run] [--yes]
+                                      a friend's backup file: by default only
+                                      the account-wide addon settings, mapped
+                                      onto your account folder
   archivum prune   [-g game] [--keep N] [--keep-auto N] [--dry-run]
 
   archivum status  [-g game]          paths, last backup, addon drift
@@ -191,6 +196,11 @@ func (a *app) dispatch(args []string) error {
 			return err
 		}
 		return a.restore(rest)
+	case "restore-friend":
+		if _, err := a.origin(); err != nil { // the undo backup carries it too
+			return err
+		}
+		return a.restoreFriend(rest)
 	case "prune":
 		return a.prune(rest)
 	case "status":

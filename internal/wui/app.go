@@ -69,6 +69,7 @@ type App struct {
 	lastAuto    time.Time // last automatic sync that ran (under mu)
 	lastAutoErr string    // its errors, "" = fine
 	uris        []string  // received curseforge:// links not shown yet (under mu)
+	friendFile  string    // friend's backup chosen in the file dialog (under mu)
 }
 
 // receiveURI queues a link handed over by the desktop (at start or from

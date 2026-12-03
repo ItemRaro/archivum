@@ -10,6 +10,14 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ## [Unreleased]
 
 ### Added
+- Restore a FRIEND'S backup file: `archivum restore-friend <file>` and the
+  window's Games card button "Restore a friend's settings..." (system file
+  dialog). By default only their account-wide addon settings
+  (SavedVariables) are written into your account folder, and the plan
+  lists the addons their setup uses that you lack or have older; opt-in
+  `--config` (their Config.wtf) and `--characters` (only characters with
+  the same realm + name here). Nothing of yours is removed; a safety
+  backup comes first.
 - The install confirmation shows the addon's name on top (its .toc title,
   e.g. EllesmereUI; for packs, the main addon the other folders depend on
   or are named after). `addons install --dry-run` prints it as the first

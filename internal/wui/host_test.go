@@ -14,10 +14,11 @@ type fakeHost struct {
 	setErr   error
 	relabels int
 	notes    []string
+	file     string // what OpenFile "chooses"
 }
 
 func (h *fakeHost) OpenURL(string) error                    { return nil }
-func (h *fakeHost) OpenFile(string, string) (string, error) { return "", nil }
+func (h *fakeHost) OpenFile(string, string) (string, error) { return h.file, nil }
 func (h *fakeHost) OpenDir(string) (string, error)          { return "", nil }
 func (h *fakeHost) LangChanged()                            { h.relabels++ }
 func (h *fakeHost) Notify(title, body string) error {
