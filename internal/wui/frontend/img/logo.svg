@@ -1,6 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
-  <!-- archivum logo: a grimoire with a stylized "A" inside the gold
-       portrait ring. Own art (vector), drawn by hand for archivum. -->
+  <!-- archivum logo: an ornate grimoire (tilted, 3/4 view, leather with
+       silver fittings and a glowing shield plate bearing a stylized "A")
+       inside the gold portrait ring. Own vector art for archivum. -->
   <defs>
     <linearGradient id="ring" x1="0" y1="0" x2="1" y2="1">
       <stop offset="0" stop-color="#fff4c2"/>
@@ -14,82 +15,130 @@
       <stop offset="0" stop-color="#fff6cf"/>
       <stop offset="1" stop-color="#9c6d22"/>
     </linearGradient>
-    <radialGradient id="sky" cx=".5" cy=".38" r=".62">
-      <stop offset="0" stop-color="#2c3a5c"/>
-      <stop offset=".65" stop-color="#151b2c"/>
-      <stop offset="1" stop-color="#080a12"/>
+    <radialGradient id="bg" cx=".55" cy=".45" r=".6">
+      <stop offset="0" stop-color="#5a2a10"/>
+      <stop offset=".45" stop-color="#26120a"/>
+      <stop offset="1" stop-color="#080506"/>
     </radialGradient>
-    <radialGradient id="glow" cx=".5" cy=".5" r=".5">
-      <stop offset="0" stop-color="#ffd76a" stop-opacity=".45"/>
-      <stop offset="1" stop-color="#ffd76a" stop-opacity="0"/>
+    <linearGradient id="leather" gradientUnits="userSpaceOnUse" x1="30" y1="22" x2="66" y2="80">
+      <stop offset="0" stop-color="#9a5a2c"/>
+      <stop offset=".5" stop-color="#6b3517"/>
+      <stop offset="1" stop-color="#2e1407"/>
+    </linearGradient>
+    <linearGradient id="spine" gradientUnits="userSpaceOnUse" x1="29" y1="0" x2="37" y2="0">
+      <stop offset="0" stop-color="#2a1206"/>
+      <stop offset=".55" stop-color="#5c2c12"/>
+      <stop offset="1" stop-color="#341707"/>
+    </linearGradient>
+    <linearGradient id="pages" gradientUnits="userSpaceOnUse" x1="66" y1="0" x2="73" y2="0">
+      <stop offset="0" stop-color="#b9a47a"/>
+      <stop offset="1" stop-color="#f1e6c8"/>
+    </linearGradient>
+    <linearGradient id="silver" gradientUnits="userSpaceOnUse" x1="0" y1="18" x2="0" y2="80">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset=".35" stop-color="#e4dccb"/>
+      <stop offset=".7" stop-color="#b3a88f"/>
+      <stop offset="1" stop-color="#7d7360"/>
+    </linearGradient>
+    <radialGradient id="plate" cx=".5" cy=".42" r=".6">
+      <stop offset="0" stop-color="#fff2a0"/>
+      <stop offset=".3" stop-color="#ffb43a"/>
+      <stop offset=".7" stop-color="#e2541a"/>
+      <stop offset="1" stop-color="#8e1a0a"/>
     </radialGradient>
-    <linearGradient id="leather" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#9a2a22"/>
-      <stop offset=".55" stop-color="#6a1712"/>
-      <stop offset="1" stop-color="#3d0b08"/>
+    <linearGradient id="goldA" gradientUnits="userSpaceOnUse" x1="0" y1="36" x2="0" y2="66">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset=".4" stop-color="#fff0a8"/>
+      <stop offset="1" stop-color="#ffc84a"/>
     </linearGradient>
-    <linearGradient id="spine" x1="0" y1="0" x2="1" y2="0">
-      <stop offset="0" stop-color="#2e0806"/>
-      <stop offset=".6" stop-color="#5a130e"/>
-      <stop offset="1" stop-color="#3a0a07"/>
-    </linearGradient>
-    <linearGradient id="gold" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#fff1b0"/>
-      <stop offset=".45" stop-color="#f2c55a"/>
-      <stop offset="1" stop-color="#a8721e"/>
-    </linearGradient>
-    <linearGradient id="goldU" gradientUnits="userSpaceOnUse" x1="0" y1="30" x2="0" y2="68">
-      <stop offset="0" stop-color="#fff1b0"/>
-      <stop offset=".45" stop-color="#f2c55a"/>
-      <stop offset="1" stop-color="#b07a22"/>
-    </linearGradient>
-    <linearGradient id="pages" x1="0" y1="0" x2="1" y2="0">
-      <stop offset="0" stop-color="#d9c79c"/>
-      <stop offset="1" stop-color="#f5ead0"/>
-    </linearGradient>
+    <radialGradient id="aura" cx=".5" cy=".5" r=".5">
+      <stop offset="0" stop-color="#ff9a2e" stop-opacity=".75"/>
+      <stop offset="1" stop-color="#ff6a1a" stop-opacity="0"/>
+    </radialGradient>
     <radialGradient id="vignette" cx=".5" cy=".5" r=".5">
-      <stop offset=".74" stop-color="#000" stop-opacity="0"/>
-      <stop offset="1" stop-color="#000" stop-opacity=".7"/>
+      <stop offset=".72" stop-color="#000" stop-opacity="0"/>
+      <stop offset="1" stop-color="#000" stop-opacity=".75"/>
     </radialGradient>
+    <filter id="soft" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="1.6"/>
+    </filter>
+    <clipPath id="disk"><circle cx="50" cy="50" r="40.5"/></clipPath>
   </defs>
 
-  <!-- background disk -->
-  <circle cx="50" cy="50" r="40" fill="url(#sky)"/>
-  <circle cx="50" cy="50" r="27" fill="url(#glow)"/>
+  <g clip-path="url(#disk)">
+    <circle cx="50" cy="50" r="41" fill="url(#bg)"/>
+    <circle cx="50" cy="47" r="30" fill="url(#aura)" opacity=".55"/>
 
-  <!-- grimoire: pages, spine, cover -->
-  <rect x="33" y="25.5" width="39" height="51" rx="2.5" fill="url(#pages)" stroke="#3a2a12" stroke-width="1"/>
-  <path d="M70 29v44M68.4 29v44" stroke="#b9a273" stroke-width=".6"/>
-  <rect x="27" y="23" width="42" height="53" rx="3" fill="url(#leather)" stroke="#1f0503" stroke-width="1.4"/>
-  <rect x="27" y="23" width="7" height="53" rx="2.5" fill="url(#spine)"/>
-  <path d="M28 33h5.5M28 66h5.5" stroke="url(#goldU)" stroke-width="1.6"/>
-  <!-- gold inset frame + corner fittings -->
-  <rect x="37" y="27.5" width="28" height="44" rx="1.5" fill="none" stroke="url(#goldU)" stroke-width="1"/>
-  <path d="M69 23h-7l7 7zM69 76h-7l7-7z" fill="url(#gold)" stroke="#5a3a0c" stroke-width=".6"/>
-  <path d="M34 23h6l-6 6zM34 76h6l-6-6z" fill="url(#gold)" stroke="#5a3a0c" stroke-width=".6"/>
-  <!-- clasp -->
-  <rect x="66" y="45" width="8" height="9" rx="1.6" fill="url(#gold)" stroke="#5a3a0c" stroke-width=".8"/>
-  <circle cx="70" cy="49.5" r="1.3" fill="#5a3a0c"/>
+    <g transform="rotate(-11 50 50)">
+      <!-- drop shadow -->
+      <path d="M31 27h37l6-3v52l-6 4H31z" fill="#000" opacity=".55" filter="url(#soft)" transform="translate(2 3)"/>
+      <!-- page block: top + right side, back cover rim -->
+      <path d="M33 24 L39 19.5 H74 L68 24 Z" fill="#e9dcb8" stroke="#3a220c" stroke-width=".8" stroke-linejoin="round"/>
+      <path d="M68 24 L74 19.5 V73.5 L68 78 Z" fill="url(#pages)" stroke="#3a220c" stroke-width=".8" stroke-linejoin="round"/>
+      <path d="M69.5 25.5 l3 -2.2 M69.5 34 l3 -2.2 M69.5 43 l3 -2.2 M69.5 52 l3 -2.2 M69.5 61 l3 -2.2 M69.5 70 l3 -2.2" stroke="#9c8656" stroke-width=".5"/>
+      <path d="M74 19 V74 L68.5 78.6" fill="none" stroke="#3a1a08" stroke-width="1.6" stroke-linejoin="round"/>
 
-  <!-- stylized A: thin left leg, heavy right leg, crossbar, serifs, gem -->
-  <g stroke-linecap="square">
-    <g stroke="#1c0603" stroke-linejoin="miter">
-      <path d="M41.5 64.5 L51 35" stroke-width="5"/>
-      <path d="M51 35 L60.5 64.5" stroke-width="7.4"/>
-      <path d="M44.6 53.5 H58.2" stroke-width="4.6"/>
-      <path d="M38 65 H45.5 M56.5 65 H64" stroke-width="4.4"/>
+      <!-- front cover -->
+      <rect x="29.5" y="23" width="40" height="56" rx="2.5" fill="url(#leather)" stroke="#1a0903" stroke-width="1.3"/>
+      <rect x="29.5" y="23" width="7.5" height="56" rx="2.2" fill="url(#spine)"/>
+      <path d="M33 25 v52" stroke="#1a0903" stroke-width=".6" opacity=".6"/>
+      <!-- stitched inner border -->
+      <rect x="38.5" y="26.5" width="28" height="49" rx="1.5" fill="none" stroke="#c99a5a" stroke-width=".55" stroke-dasharray="1.4 1"/>
+
+      <!-- silver spine bands -->
+      <g fill="url(#silver)" stroke="#3b342a" stroke-width=".6">
+        <rect x="28.5" y="31" width="10" height="3.4" rx="1"/>
+        <rect x="28.5" y="67.6" width="10" height="3.4" rx="1"/>
+      </g>
+
+      <!-- silver corner fittings with curled spikes -->
+      <g fill="url(#silver)" stroke="#3b342a" stroke-width=".6" stroke-linejoin="round">
+        <path d="M70.5 22 h-11 c2 1.2 3.4 2.8 3.8 5 c2.2 .4 3.8 1.8 5 3.8 l2.2 -1 z"/>
+        <path d="M70.5 22 c1.5 -2.6 1 -5.4 -1.2 -7.2 c.2 2.4 -.6 4.2 -2.4 5.2 z"/>
+        <path d="M63 22 c.3 -2.8 -1.2 -5 -3.6 -6 c1.2 2 1.2 4 .1 5.8 z"/>
+        <path d="M70.5 80 h-11 c2 -1.2 3.4 -2.8 3.8 -5 c2.2 -.4 3.8 -1.8 5 -3.8 l2.2 1 z"/>
+        <path d="M37.5 22 h6 c-1.4 1 -2.2 2.2 -2.4 3.8 c-1.6 .3 -2.8 1.2 -3.6 2.6 z"/>
+        <path d="M37.5 80 h6 c-1.4 -1 -2.2 -2.2 -2.4 -3.8 c-1.6 -.3 -2.8 -1.2 -3.6 -2.6 z"/>
+      </g>
+
+      <!-- clasp -->
+      <path d="M69 46 h5.5 a1.6 1.6 0 0 1 1.6 1.6 v6.8 a1.6 1.6 0 0 1 -1.6 1.6 H69 z" fill="url(#silver)" stroke="#3b342a" stroke-width=".7"/>
+      <circle cx="73" cy="51" r="1.2" fill="#e2541a" stroke="#5a1406" stroke-width=".5"/>
+
+      <!-- silver filigree around the plate -->
+      <g fill="none" stroke="url(#silver)" stroke-width="1" stroke-linecap="round">
+        <path d="M52 30 c-3 -2 -7 -1.6 -8.6 1 c-1.2 2 .4 3.8 2.2 3.2"/>
+        <path d="M52 30 c3 -2 7 -1.6 8.6 1 c1.2 2 -.4 3.8 -2.2 3.2"/>
+        <path d="M52 73.6 c-3 1.8 -6.6 1.4 -8 -.8 c-1 -1.8 .4 -3.4 2 -2.8"/>
+        <path d="M52 73.6 c3 1.8 6.6 1.4 8 -.8 c1 -1.8 -.4 -3.4 -2 -2.8"/>
+      </g>
+
+      <!-- glowing shield plate -->
+      <path d="M52 30.5 C61.5 34 64.5 42 64.5 50 C64.5 60 58.5 67.5 52 73 C45.5 67.5 39.5 60 39.5 50 C39.5 42 42.5 34 52 30.5 Z" fill="#ff7a1a" opacity=".8" filter="url(#soft)"/>
+      <path d="M52 30.5 C61.5 34 64.5 42 64.5 50 C64.5 60 58.5 67.5 52 73 C45.5 67.5 39.5 60 39.5 50 C39.5 42 42.5 34 52 30.5 Z" fill="url(#plate)" stroke="url(#silver)" stroke-width="1.8"/>
+      <path d="M52 33.2 C59.6 36.2 62 42.6 62 50 C62 58.6 57 64.8 52 69.6 C47 64.8 42 58.6 42 50 C42 42.6 44.4 36.2 52 33.2 Z" fill="none" stroke="#7a1606" stroke-width=".6" opacity=".7"/>
+
+      <!-- stylized A on the plate -->
+      <g stroke-linecap="square" stroke-linejoin="miter">
+        <g stroke="#5a0f04">
+          <path d="M45.2 62.5 L52 39" stroke-width="4.2"/>
+          <path d="M52 39 L58.8 62.5" stroke-width="6"/>
+          <path d="M47.4 54 H57" stroke-width="3.8"/>
+          <path d="M42.6 63 H48 M56 63 H61.4" stroke-width="3.6"/>
+        </g>
+        <g stroke="url(#goldA)">
+          <path d="M45.2 62.5 L52 39" stroke-width="1.8"/>
+          <path d="M52 39 L58.8 62.5" stroke-width="3.6"/>
+          <path d="M47.4 54 H57" stroke-width="1.6"/>
+          <path d="M42.6 63 H48 M56 63 H61.4" stroke-width="1.4"/>
+        </g>
+      </g>
+      <path d="M52 34.6 l1.6 2 -1.6 2 -1.6 -2z" fill="#fff8d0"/>
     </g>
-    <g stroke="url(#goldU)" stroke-linejoin="miter">
-      <path d="M41.5 64.5 L51 35" stroke-width="2.4"/>
-      <path d="M51 35 L60.5 64.5" stroke-width="4.8"/>
-      <path d="M44.6 53.5 H58.2" stroke-width="2.2"/>
-      <path d="M38 65 H45.5 M56.5 65 H64" stroke-width="1.8"/>
-    </g>
+    <circle cx="50" cy="50" r="41" fill="url(#vignette)"/>
   </g>
-  <path d="M51 27.2 l2.6 3.2 -2.6 3.2 -2.6 -3.2z" fill="#7fe3ff" stroke="#0d2a3a" stroke-width=".8"/>
 
   <!-- ring -->
-  <circle cx="50" cy="50" r="40" fill="url(#vignette)"/>
   <circle cx="50" cy="50" r="45.2" fill="none" stroke="#1a1006" stroke-width="9.5"/>
   <circle cx="50" cy="50" r="44.2" fill="none" stroke="url(#ring)" stroke-width="7"/>
   <circle cx="50" cy="50" r="47.4" fill="none" stroke="#fff0b8" stroke-opacity=".45" stroke-width=".7"/>
