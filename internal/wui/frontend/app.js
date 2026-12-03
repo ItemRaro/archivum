@@ -107,17 +107,43 @@ function ask(title, body, okLabel, danger = false, noCancel = false) {
 
 // ---- shell -----------------------------------------------------------------
 
+// SIDES = each top tab's side tabs: [id, label, icon].
 const SIDES = {
-  games: [["home", () => t("side_my_games")], ["add", () => t("side_add_game")]],
-  addons: [["diff", () => t("side_diff")], ["manage", () => t("side_manage")], ["install", () => t("side_install")], ["queue", () => t("side_queue")]],
-  settings: [["backups", () => t("backups")], ["general", () => t("side_general")], ["addons", () => t("side_addons_settings")], ["device", () => t("side_device")], ["cloudsync", () => t("side_cloudsync")]],
+  games: [["home", () => t("side_my_games"), "gamepad"], ["add", () => t("side_add_game"), "plus"]],
+  addons: [["diff", () => t("side_diff"), "compare"], ["manage", () => t("side_manage"), "puzzle"],
+    ["install", () => t("side_install"), "download"], ["queue", () => t("side_queue"), "clock"]],
+  settings: [["backups", () => t("backups"), "archive"], ["general", () => t("side_general"), "gear"],
+    ["addons", () => t("side_addons_settings"), "link"], ["device", () => t("side_device"), "monitor"],
+    ["cloudsync", () => t("side_cloudsync"), "cloud"]],
 };
 
-// sideIcon is the placeholder icon of a side tab until real icons exist:
-// the label's first letter (so the collapsed menu already works).
-function sideIcon(label) {
-  const m = String(label).match(/\p{L}|\p{N}/u);
-  return m ? m[0].toUpperCase() : "•";
+// ICONS = the side tabs' line icons (24 x 24, drawn with currentColor so
+// every theme colors them). Own simple paths, no icon library.
+const ICON_PATHS = {
+  gamepad: '<path d="M6.5 6h11a4 4 0 0 1 3.95 3.4l.95 6.6a2.7 2.7 0 0 1-4.9 1.9L16 16H8l-1.5 1.9a2.7 2.7 0 0 1-4.9-1.9l.95-6.6A4 4 0 0 1 6.5 6z"/><path d="M8 9.5v4M6 11.5h4"/><circle cx="15.5" cy="10.5" r=".6"/><circle cx="17.5" cy="12.5" r=".6"/>',
+  plus: '<circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/>',
+  compare: '<path d="M8 3 4 7l4 4M4 7h16M16 13l4 4-4 4M20 17H4"/>',
+  puzzle: '<path d="M10 4.5a2 2 0 0 1 4 0V6h3.5a.5.5 0 0 1 .5.5V10h1.5a2 2 0 0 1 0 4H18v3.5a.5.5 0 0 1-.5.5H14v-1.5a2 2 0 0 0-4 0V18H6.5a.5.5 0 0 1-.5-.5V14h1.5a2 2 0 0 0 0-4H6V6.5a.5.5 0 0 1 .5-.5H10z"/>',
+  download: '<path d="M12 3v12M7 10l5 5 5-5M5 20h14"/>',
+  clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/>',
+  archive: '<rect x="3" y="4" width="18" height="4" rx="1"/><path d="M5 8v11a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8M10 12h4"/>',
+  gear: '<path d="M19.30 9.88L21.88 10.44L21.88 13.56L19.30 14.12L18.66 15.66L20.09 17.88L17.88 20.09L15.66 18.66L14.12 19.30L13.56 21.88L10.44 21.88L9.88 19.30L8.34 18.66L6.12 20.09L3.91 17.88L5.34 15.66L4.70 14.12L2.12 13.56L2.12 10.44L4.70 9.88L5.34 8.34L3.91 6.12L6.12 3.91L8.34 5.34L9.88 4.70L10.44 2.12L13.56 2.12L14.12 4.70L15.66 5.34L17.88 3.91L20.09 6.12L18.66 8.34Z"/><circle cx="12" cy="12" r="3.2"/>',
+  monitor: '<rect x="2.5" y="4" width="19" height="13" rx="2"/><path d="M8 21h8M12 17v4"/>',
+  link: '<path d="M10 13.5a4.5 4.5 0 0 0 6.8.5l2.9-2.9a4.5 4.5 0 0 0-6.4-6.4l-1.6 1.6"/><path d="M14 10.5a4.5 4.5 0 0 0-6.8-.5l-2.9 2.9a4.5 4.5 0 0 0 6.4 6.4l1.6-1.6"/>',
+  cloud: '<path d="M7 19a4.5 4.5 0 0 1-.6-8.96A6 6 0 0 1 18 9.5h.5a4.75 4.75 0 0 1 0 9.5z"/><path d="M12 12v5M9.5 14.5 12 12l2.5 2.5"/>',
+};
+
+// sideIcon = the icon of a side tab, by what that page does.
+function sideIcon(name) {
+  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  svg.setAttribute("viewBox", "0 0 24 24");
+  svg.setAttribute("fill", "none");
+  svg.setAttribute("stroke", "currentColor");
+  svg.setAttribute("stroke-width", "1.8");
+  svg.setAttribute("stroke-linecap", "round");
+  svg.setAttribute("stroke-linejoin", "round");
+  svg.innerHTML = ICON_PATHS[name] || ICON_PATHS.gear; // static strings above only
+  return svg;
 }
 
 function applyTexts() {
@@ -155,11 +181,11 @@ async function render() {
     glyph.textContent = S.compact ? "»" : "«";
   };
   paintToggle();
-  side.replaceChildren(...SIDES[S.tab].map(([id, label]) =>
+  side.replaceChildren(...SIDES[S.tab].map(([id, label, icon]) =>
     el("button.side-tab" + (S.side[S.tab] === id ? ".active" : ""), {
       type: "button", "data-side": id, "data-label": label(), title: label(),
       onclick: () => { S.side[S.tab] = id; render(); },
-    }, el("span.side-ico", { "aria-hidden": "true" }, sideIcon(label())),
+    }, el("span.side-ico", { "aria-hidden": "true" }, sideIcon(icon)),
     el("span.side-label", {}, label()), el("span.count", { id: "count-" + id }))), toggle);
   const content = document.getElementById("content");
   const page = PAGES[S.tab + "/" + S.side[S.tab]];

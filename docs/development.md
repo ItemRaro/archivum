@@ -140,8 +140,11 @@ approved, both exist and a build tag picks one. The CLI is the same.
   copy, it shows the running window. `archivum --tray` starts hidden in the
   tray (for "start with the system"). On Linux the tray is a
   StatusNotifierItem over D-Bus: KDE, Xfce and Cinnamon show it, GNOME needs
-  the AppIndicator extension. The tray icon is drawn in Go
-  (`wui.TrayIcon`, same shapes as `img/logo.svg`). The tray menu follows
+  the AppIndicator extension. The tray and window icons are
+  PNGs rendered from `img/logo.svg` (the emblem `img/emblem.jpg` inside
+  `img/ring.svg`): after changing the emblem or the ring run
+  `scripts/render-icons.sh [chromium]` and commit `logo.svg`,
+  `icon-64.png` (tray) and `icon-256.png` (window). The tray menu follows
   the language switch. Without a D-Bus session bus (no
   `$DBUS_SESSION_BUS_ADDRESS` and no `$XDG_RUNTIME_DIR/bus`) archivum runs
   as a plain window: no tray, no single-instance check, closing the window

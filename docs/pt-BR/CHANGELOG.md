@@ -57,7 +57,7 @@ e o projeto usa [Versionamento Semântico](https://semver.org/lang/pt-BR/spec/v2
   da conta). O app da janela envia as configurações para a conta toda vez
   que fecha.
 - Menu lateral recolhível na janela: o botão « no fim do menu lateral o
-  reduz a ícones (por enquanto letras provisórias; o nome e a contagem
+  reduz a ícones (o nome e a contagem
   aparecem na dica ao passar o mouse), » expande de novo. A escolha fica
   salva (`archivum config side-menu full|compact`).
 - Instalar addon a partir de um link: `archivum addons install <link>` e o
@@ -186,6 +186,11 @@ e o projeto usa [Versionamento Semântico](https://semver.org/lang/pt-BR/spec/v2
   com o nome "Archivum" embaixo (só o anel quando o menu lateral está
   recolhido); a versão foi para baixo do nome. Os títulos usam a fonte
   Cinzel (SIL Open Font License, embutida).
+- O ícone da bandeja, o da janela/barra de tarefas e o do menu de
+  aplicativos (instalador) agora são o emblema do archivum, e cada aba
+  lateral tem um ícone do que ela faz (controle para jogos, engrenagem para
+  configurações gerais, nuvem para o Cloudsync, caixa para backups, peça de
+  quebra-cabeça para addons, ...).
 - O `install.sh` busca as versões no servidor público de atualizações do
   archivum (`https://sync.archivum.occuria.com.br/updates/v1/archivum`, o
   novo serviço selfupdate) sem token: o SHA-256 de cada arquivo informado

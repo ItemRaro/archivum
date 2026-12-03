@@ -145,8 +145,11 @@ escolhe qual. A CLI é a mesma.
   cópia, mostra a janela que já está rodando. `archivum --tray` inicia
   escondido na bandeja (para "iniciar com o sistema"). No Linux a bandeja é
   um StatusNotifierItem via D-Bus: KDE, Xfce e Cinnamon mostram, o GNOME
-  precisa da extensão AppIndicator. O ícone da bandeja é desenhado em Go
-  (`wui.TrayIcon`, mesmas formas do `img/logo.svg`). O menu da bandeja
+  precisa da extensão AppIndicator. Os ícones da bandeja e da janela
+  são PNGs gerados a partir do `img/logo.svg` (o emblema `img/emblem.jpg`
+  dentro do `img/ring.svg`): depois de mudar o emblema ou o anel rode
+  `scripts/render-icons.sh [chromium]` e faça commit do `logo.svg`, do
+  `icon-64.png` (bandeja) e do `icon-256.png` (janela). O menu da bandeja
   acompanha a troca de idioma. Sem barramento de sessão D-Bus (sem
   `$DBUS_SESSION_BUS_ADDRESS` e sem `$XDG_RUNTIME_DIR/bus`) o archivum roda
   como janela simples: sem bandeja, sem checagem de instância única, fechar

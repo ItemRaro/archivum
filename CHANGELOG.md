@@ -55,7 +55,7 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   them and isn't added to the account's PCs yet). The window app pushes the
   settings to the account every time it quits.
 - Collapsible side menu in the window: the « button at the bottom of the
-  side menu shrinks it to icons (placeholder letters for now; the label and
+  side menu shrinks it to icons (the label and
   count show as a tooltip), » expands it again. The choice is remembered
   (`archivum config side-menu full|compact`).
 - Install an addon from a link: `archivum addons install <link>` and the
@@ -178,6 +178,10 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   ring with the name "Archivum" below it (only the ring when the side menu
   is collapsed); the version moved under the name. Titles use the Cinzel
   font (SIL Open Font License, embedded).
+- The tray icon, the window/task bar icon and the menu entry icon
+  (installer) are the archivum emblem now, and every side tab has a line
+  icon for what it does (controller for games, gear for general settings,
+  cloud for Cloudsync, box for backups, puzzle piece for addons, ...).
 - `install.sh` gets releases from archivum's public update server
   (`https://sync.archivum.occuria.com.br/updates/v1/archivum`, the new
   selfupdate service) without a token: each file's SHA-256 from the server is

@@ -6,29 +6,30 @@ import (
 	"testing"
 )
 
-func TestTrayIcon(t *testing.T) {
-	for _, size := range []int{16, 64, 256} {
-		img, err := png.Decode(bytes.NewReader(TrayIcon(size)))
+// TestIcons checks the embedded tray/window icons: right size, round
+// (transparent corners) and the emblem's gold ring at the top edge.
+func TestIcons(t *testing.T) {
+	for _, c := range []struct {
+		name string
+		data []byte
+		size int
+	}{{"tray", TrayIcon(), 64}, {"app", AppIcon(), 256}} {
+		img, err := png.Decode(bytes.NewReader(c.data))
 		if err != nil {
-			t.Fatalf("size %d: %v", size, err)
+			t.Fatalf("%s: %v", c.name, err)
 		}
-		if b := img.Bounds(); b.Dx() != size || b.Dy() != size {
-			t.Fatalf("size %d: got %v", size, b)
+		if b := img.Bounds(); b.Dx() != c.size || b.Dy() != c.size {
+			t.Fatalf("%s: size %v, want %d", c.name, b, c.size)
 		}
-		// corner = transparent (rounded box), centre of the handle = white,
-		// box body below the handle = logo blue
-		if _, _, _, a := img.At(0, 0).RGBA(); a != 0 {
-			t.Errorf("size %d: corner not transparent", size)
+		for _, p := range [][2]int{{0, 0}, {c.size - 1, 0}, {0, c.size - 1}, {c.size - 1, c.size - 1}} {
+			if _, _, _, a := img.At(p[0], p[1]).RGBA(); a != 0 {
+				t.Errorf("%s: corner %v not transparent", c.name, p)
+			}
 		}
-		px := func(x, y float64) (uint32, uint32, uint32) {
-			r, g, b, _ := img.At(int(x*float64(size)/32), int(y*float64(size)/32)).RGBA()
-			return r >> 8, g >> 8, b >> 8
-		}
-		if r, g, b := px(16, 14.5); r != 0xff || g != 0xff || b != 0xff {
-			t.Errorf("size %d: handle = %x %x %x", size, r, g, b)
-		}
-		if r, g, b := px(16, 22); r != 0x5b || g != 0x8c || b != 0xff {
-			t.Errorf("size %d: body = %x %x %x", size, r, g, b)
+		// the ring's gold band, ~6% below the top in the middle
+		r, g, b, a := img.At(c.size/2, c.size*6/100).RGBA()
+		if a>>8 < 200 || r>>8 < 120 || r < b || g < b {
+			t.Errorf("%s: no gold ring at the top: %d %d %d %d", c.name, r>>8, g>>8, b>>8, a>>8)
 		}
 	}
 }

@@ -59,7 +59,7 @@ func Run(b Backend) error {
 	opts := application.Options{
 		Name:         "archivum",
 		Description:  "World of Warcraft addon and settings manager",
-		Icon:         TrayIcon(256),
+		Icon:         AppIcon(),
 		Services:     services,
 		Assets:       application.AssetOptions{Handler: application.BundledAssetFileServer(Assets())},
 		ErrorHandler: func(err error) { warn(err.Error()) },
@@ -124,7 +124,7 @@ func Run(b Backend) error {
 	})
 
 	st := app.SystemTray.New()
-	st.SetIcon(TrayIcon(64))
+	st.SetIcon(TrayIcon())
 	st.SetTooltip("archivum")
 	menu := app.NewMenu()
 	showItem := menu.Add(a.t("tray_show")).OnClick(func(*application.Context) { show() })
