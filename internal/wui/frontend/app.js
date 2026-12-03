@@ -185,8 +185,9 @@ async function render() {
     el("button.side-tab" + (S.side[S.tab] === id ? ".active" : ""), {
       type: "button", "data-side": id, "data-label": label(), title: label(),
       onclick: () => { S.side[S.tab] = id; render(); },
-    }, el("span.side-ico", { "aria-hidden": "true" }, sideIcon(icon)),
+    }, el("span.side-ico", { "aria-hidden": "true" }, sideIcon(icon), el("span.badge.dot", { id: "dot-" + id, hidden: true })),
     el("span.side-label", {}, label()), el("span.count", { id: "count-" + id }))), toggle);
+  refreshBadges();
   const content = document.getElementById("content");
   const page = PAGES[S.tab + "/" + S.side[S.tab]];
   content.replaceChildren(el("p.muted", {}, t("loading")));
@@ -449,6 +450,27 @@ function addonCard(a, extra, installed = false) {
         }, "danger") : null)));
   card.addEventListener("toggle", () => { if (card.open) S.addonOpen.add(key); else S.addonOpen.delete(key); });
   return card;
+}
+
+// refreshBadges shows the red badges with the number of missing addons:
+// on the Addons top tab (all games) and on the corner of the Differences
+// side tab's icon (the game picked on the Addons pages). No busy overlay: it is only a hint.
+async function refreshBadges() {
+  let m;
+  try { m = await api().MissingAddons(); } catch (e) { return; }
+  const games = m.games || {};
+  const one = S.addonsGame in games ? games[S.addonsGame] : m.total;
+  const paint = (node, n, label) => {
+    if (!node) return;
+    node.hidden = !(n > 0);
+    node.textContent = n > 99 ? "99+" : String(n);
+    node.title = label;
+    node.setAttribute("aria-label", label);
+  };
+  paint(document.getElementById("badge-addons"), m.total, t("addons_missing_badge", m.total));
+  if (S.tab === "addons") {
+    paint(document.getElementById("dot-diff"), one, t("addons_missing_badge", one));
+  }
 }
 
 function setCount(id, text) {

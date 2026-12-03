@@ -7,7 +7,7 @@
   font-weight: 400 900; font-display: swap;
 }
 :root {
-  --radius: 8px; --side-w: 200px;
+  --radius: 8px; --side-w: 232px;
   --mono: ui-monospace, "DejaVu Sans Mono", Consolas, monospace;
   --display: "Cinzel", Georgia, "Times New Roman", serif;
 }
@@ -89,7 +89,7 @@ a { color: var(--link); }
 /* side tabs */
 .side { flex: 1; padding: 12px 8px; display: flex; flex-direction: column; gap: 4px; min-width: 0; min-height: 0; overflow: auto; }
 .side-tab {
-  display: flex; align-items: center; gap: 10px; text-align: left; background: none; border: 1px solid transparent;
+  display: flex; align-items: center; gap: 8px; text-align: left; background: none; border: 1px solid transparent;
   color: var(--muted); font: inherit; padding: 8px 12px; border-radius: 6px; cursor: pointer; border-left: 3px solid transparent;
 }
 .side-tab:hover { background: var(--hover); color: var(--text); }
@@ -116,6 +116,17 @@ body.compact .side-tab { justify-content: center; padding: 8px 0; }
 body.compact .side-label, body.compact .side-tab .count { display: none; }
 body.compact .side-toggle { align-self: center; }
 .count { color: var(--muted); font-size: 12px; }
+/* red badge: number of missing addons (Addons tab, Differences side tab) */
+.badge {
+  display: inline-grid; place-items: center; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px;
+  background: var(--badge-bg); color: #fff; font: 700 11px/1 system-ui, "Segoe UI", sans-serif; letter-spacing: 0;
+  box-shadow: 0 0 0 2px var(--badge-ring); text-shadow: none;
+}
+.badge[hidden] { display: none; }
+.tab .badge { margin-left: 8px; position: relative; top: -1px; }
+/* side tabs: the badge sits on the icon's corner (also when collapsed) */
+.side-ico { position: relative; }
+.side-ico .badge { position: absolute; top: -7px; right: -9px; min-width: 16px; height: 16px; font-size: 10px; padding: 0 4px; }
 .content { overflow: auto; padding: 18px 24px 28px; min-height: 0; }
 
 /* buttons + inputs */
@@ -248,6 +259,7 @@ dialog h2 { margin-top: 0; text-align: center; }
 
 /* DARK (default): modern, flat neutral charcoal with an amber accent. */
 :root, [data-theme="dark"] {
+  --badge-bg: #e5383b; --badge-ring: #17181d;
   color-scheme: dark;
   --app-bg: #121317; --rail-bg: #17181d; --top-bg: #17181d; --out-bg: #141519;
   --card-bg: #1d1f25; --card-hi: #262932; --item-bg: #1b1d23; --tint: rgba(255, 255, 255, .02);
@@ -273,6 +285,7 @@ dialog h2 { margin-top: 0; text-align: center; }
 
 /* LIGHT: the same modern look on a warm off-white. */
 [data-theme="light"] {
+  --badge-bg: #d62828; --badge-ring: #ebe9e4;
   color-scheme: light;
   --app-bg: #f4f3f0; --rail-bg: #ebe9e4; --top-bg: #faf9f7; --out-bg: #ebe9e4;
   --card-bg: #ffffff; --card-hi: #f1efea; --item-bg: #ffffff; --tint: rgba(0, 0, 0, .02);
@@ -298,6 +311,7 @@ dialog h2 { margin-top: 0; text-align: center; }
 
 /* CLASSIC: the WoW frame look (bronze edges, gold titles, red buttons). */
 [data-theme="classic"] {
+  --badge-bg: #c8231b; --badge-ring: #1c150e;
   color-scheme: dark;
   --app-bg: radial-gradient(ellipse 90% 70% at 60% 0%, #241b12 0%, #120e0a 55%, #0b0907 100%);
   --rail-bg: linear-gradient(180deg, #1c150e 0%, #140f0a 100%);
@@ -335,6 +349,7 @@ dialog h2 { margin-top: 0; text-align: center; }
 
 /* RETAIL: modern game UI, deep navy with Blizzard blue and gold titles. */
 [data-theme="retail"] {
+  --badge-bg: #e8473d; --badge-ring: #0d1420;
   color-scheme: dark;
   --app-bg: radial-gradient(ellipse 100% 70% at 70% 0%, #14233a 0%, #0c1320 55%, #090d16 100%);
   --rail-bg: #0d1420; --top-bg: #0f1726; --out-bg: #0b111b;
@@ -363,6 +378,7 @@ dialog h2 { margin-top: 0; text-align: center; }
 
 /* FOREVER: arcane night, deep violet with teal light and silver titles. */
 [data-theme="forever"] {
+  --badge-bg: #e0405f; --badge-ring: #120e20;
   color-scheme: dark;
   --app-bg: radial-gradient(ellipse 100% 70% at 65% 0%, #241a3a 0%, #130f22 55%, #0c0a16 100%);
   --rail-bg: #120e20; --top-bg: #151026; --out-bg: #100c1c;

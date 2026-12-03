@@ -285,3 +285,31 @@ func (a *App) Addons(game, file string) (AddonsView, error) {
 	v.Extra = groupAddons(extra, installedVer)
 	return v, nil
 }
+
+// MissingCounts is how many addons each game is missing compared with its
+// newest backup (grouped like the Differences list), and their sum: the
+// window shows it as a red badge on the Addons tab.
+type MissingCounts struct {
+	Total int            `json:"total"`
+	Games map[string]int `json:"games"`
+}
+
+// MissingAddons counts the missing addons of every registered game. A game
+// that can't be compared (no backups, unreadable AddOns) counts as 0: the
+// badge is a hint, the Differences page shows the details and errors.
+func (a *App) MissingAddons() (MissingCounts, error) {
+	out := MissingCounts{Games: map[string]int{}}
+	cfg, err := a.b.LoadConfig()
+	if err != nil {
+		return out, err
+	}
+	for _, in := range cfg.Installs {
+		v, err := a.Addons(in.Name, "")
+		if err != nil {
+			continue
+		}
+		out.Games[in.Name] = len(v.Missing)
+		out.Total += len(v.Missing)
+	}
+	return out, nil
+}

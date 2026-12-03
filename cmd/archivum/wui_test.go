@@ -239,3 +239,31 @@ func TestWailsAddonQueue(t *testing.T) {
 		t.Fatalf("left: %+v", q)
 	}
 }
+
+// TestWailsMissingAddons: the Addons tab badge counts the addons the
+// newest backup has and AddOns lacks; no backup = nothing to count.
+func TestWailsMissingAddons(t *testing.T) {
+	t.Setenv("ARCHIVUM_CONFIG", filepath.Join(t.TempDir(), "config.json"))
+	exe := testutil.Game(t)
+	cli(t, "add", exe)
+	a := wui.New(wui.Backend{Run: cliRun, LoadConfig: loadConfig, Version: "test",
+		Running: func(string) (bool, int, bool) { return false, 0, true }})
+	games, _ := a.Games()
+	name := games[0].Name
+	if m, err := a.MissingAddons(); err != nil || m.Total != 0 || m.Games[name] != 0 {
+		t.Fatalf("no backup yet: %+v, %v", m, err)
+	}
+	if r := a.BackupNow(name, ""); r.Err != "" {
+		t.Fatal(r.Err)
+	}
+	if m, _ := a.MissingAddons(); m.Total != 0 {
+		t.Fatalf("nothing missing: %+v", m)
+	}
+	addonsDir := filepath.Join(filepath.Dir(exe), "Interface", "AddOns")
+	if err := os.Rename(filepath.Join(addonsDir, "Auctionator"), filepath.Join(t.TempDir(), "Auctionator")); err != nil {
+		t.Fatal(err)
+	}
+	if m, err := a.MissingAddons(); err != nil || m.Total != 1 || m.Games[name] != 1 {
+		t.Fatalf("one missing: %+v, %v", m, err)
+	}
+}

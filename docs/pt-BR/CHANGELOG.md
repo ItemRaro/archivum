@@ -10,6 +10,11 @@ e o projeto usa [Versionamento Semântico](https://semver.org/lang/pt-BR/spec/v2
 ## [Unreleased]
 
 ### Adicionado
+- Marcador vermelho com o número de addons faltando (estão no backup mais
+  recente e não estão instalados): na aba Addons da janela (todos os jogos
+  somados) e no canto do ícone da aba lateral Divergências (o jogo
+  escolhido ali, também com o menu lateral recolhido). Some quando não
+  falta nada.
 - Atualizações pelo próprio app, do servidor público de atualizações:
   `archivum update [check] [--json] | install` (tamanho + SHA-256 conferidos
   antes de substituir o binário em execução; outros hosts recusados;

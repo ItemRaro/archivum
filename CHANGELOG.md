@@ -10,6 +10,10 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ## [Unreleased]
 
 ### Added
+- Red badge with the number of missing addons (in the newest backup, not
+  installed): on the window's Addons tab (all games together) and on the
+  corner of the Differences side tab's icon (the game picked there, also
+  with the side menu collapsed). Hidden when nothing is missing.
 - In-app updates from the public update server: `archivum update [check]
   [--json] | install` (size + SHA-256 checked before the running binary is
   replaced; other hosts refused; source builds never replaced), Settings >
