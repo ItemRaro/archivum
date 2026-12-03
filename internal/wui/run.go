@@ -6,6 +6,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"os"
 	"strconv"
 	"sync"
 	"sync/atomic"
@@ -218,6 +219,8 @@ func (h *v3Host) OpenDir(title string) (string, error) {
 }
 
 func (h *v3Host) SaveFile(title, name string) (string, error) {
-	return h.app.Dialog.SaveFile().SetMessage(title).SetFilename(name).
-		CanCreateDirectories(true).PromptForSingleSelection()
+	dir, _ := os.UserHomeDir() // not the cwd (run.sh = the source tree)
+	return h.app.Dialog.SaveFileWithOptions(&application.SaveFileDialogOptions{
+		Title: title, Filename: name, Directory: dir, CanCreateDirectories: true,
+	}).PromptForSingleSelection()
 }
