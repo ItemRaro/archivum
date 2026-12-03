@@ -51,6 +51,9 @@ type Backend struct {
 	Hidden bool
 	// Warn prints a problem the window can't show (stderr; nil = drop).
 	Warn func(msg string)
+	// OpenURI is a curseforge:// link archivum was started with
+	// (--open-uri); the window offers to install it.
+	OpenURI string
 }
 
 // App is bound to the webview. Every exported method is callable from JS.
@@ -63,8 +66,42 @@ type App struct {
 	icons map[string]iconCache // exe path -> icon
 	sched *autosync.Scheduler  // the tray timer; nil in tests
 
-	lastAuto    time.Time // last automatic sync that ran (under mu)
-	lastAutoErr string    // its errors, "" = fine
+	lastAuto    time.Time      // last automatic sync that ran (under mu)
+	lastAutoErr string         // its errors, "" = fine
+	uris        []string       // received curseforge:// links not shown yet (under mu)
+	friendFile  string         // friend's backup chosen in the file dialog (under mu)
+	export      *pendingExport // export waiting for "replace?" (under mu)
+}
+
+// receiveURI queues a link handed over by the desktop (at start or from
+// a second launch). The raw text is logged: the exact curseforge:// form
+// is not documented, so real links help to check the parser.
+func (a *App) receiveURI(uri string) {
+	uri = strings.TrimSpace(uri)
+	if uri == "" || len(uri) > 4096 {
+		return
+	}
+	if a.b.Warn != nil {
+		a.b.Warn("link received: " + strconv.Quote(uri))
+	}
+	a.mu.Lock()
+	if len(a.uris) < 20 {
+		a.uris = append(a.uris, uri)
+	}
+	a.mu.Unlock()
+}
+
+// TakeURI returns the next received link ("" = none); the window polls it
+// and opens Addons > Install with the link filled in.
+func (a *App) TakeURI() string {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	if len(a.uris) == 0 {
+		return ""
+	}
+	u := a.uris[0]
+	a.uris = a.uris[1:]
+	return u
 }
 
 // New creates the bound object.
@@ -83,6 +120,9 @@ func New(b Backend) *App {
 	if cfg, err := b.LoadConfig(); err == nil && cfg.Language != "" {
 		a.lang = cfg.Language
 	}
+	if b.OpenURI != "" {
+		a.receiveURI(b.OpenURI)
+	}
 	return a
 }
 
@@ -94,6 +134,8 @@ type Host interface {
 	OpenFile(title, pattern string) (string, error)
 	// OpenDir returns the chosen folder ("" = cancelled).
 	OpenDir(title string) (string, error)
+	// SaveFile asks where to save a file named name ("" = cancelled).
+	SaveFile(title, name string) (string, error)
 	// Autostart reports whether archivum is registered to start at login
 	// and where (the .desktop file or the registry key).
 	Autostart() (enabled bool, where string, err error)
@@ -131,19 +173,39 @@ func result(out string, err error) Result {
 
 // Boot is everything the page needs on load.
 type Boot struct {
-	Version string                       `json:"version"`
-	Lang    string                       `json:"lang"`
-	Texts   map[string]map[string]string `json:"texts"`
+	Version     string                       `json:"version"`
+	Lang        string                       `json:"lang"`
+	Texts       map[string]map[string]string `json:"texts"`
+	SideCompact bool                         `json:"sideCompact"` // side menu collapsed to icons
+	Theme       string                       `json:"theme"`       // color theme ("" = default)
 }
 
 // Init returns the version, the active language and both catalogs, so the
 // page can switch language without a round trip.
 func (a *App) Init() Boot {
+	compact, theme := false, ""
+	if cfg, err := a.b.LoadConfig(); err == nil {
+		compact, theme = cfg.SideCompact, cfg.Theme
+	}
 	a.mu.Lock()
 	defer a.mu.Unlock()
-	return Boot{Version: a.b.Version, Lang: a.lang, Texts: map[string]map[string]string{
+	return Boot{Version: a.b.Version, Lang: a.lang, SideCompact: compact, Theme: theme, Texts: map[string]map[string]string{
 		i18n.EN: i18n.All(i18n.EN), i18n.PT: i18n.All(i18n.PT),
 	}}
+}
+
+// SetTheme saves the window's color theme (config.Themes).
+func (a *App) SetTheme(theme string) Result {
+	return result(a.b.Run("config", "theme", theme))
+}
+
+// SetSideCompact remembers whether the side menu is collapsed to icons.
+func (a *App) SetSideCompact(compact bool) Result {
+	v := "full"
+	if compact {
+		v = "compact"
+	}
+	return result(a.b.Run("config", "side-menu", v))
 }
 
 // SetLang switches the language and saves it in archivum.json.
@@ -285,6 +347,9 @@ type BackupItem struct {
 	Build string `json:"build"`
 	Note  string `json:"note"`
 	Size  string `json:"size"`
+	// From = name of the PC that made it; Here = this install made it.
+	From string `json:"from"`
+	Here bool   `json:"here"`
 }
 
 // Backups lists a game's backups, newest first.
@@ -297,20 +362,25 @@ func (a *App) Backups(game string) ([]BackupItem, error) {
 	if err != nil {
 		return nil, err
 	}
+	host, _ := os.Hostname()
 	out := make([]BackupItem, 0, len(entries))
 	for i := len(entries) - 1; i >= 0; i-- {
-		out = append(out, item(entries[i]))
+		out = append(out, originItem(entries[i], svc.Cfg.Device, host))
 	}
 	return out, nil
 }
 
-func item(e backup.Entry) BackupItem {
-	it := BackupItem{File: filepath.Base(e.Path), Time: e.Name.Time.Local().Format("2006-01-02 15:04:05")}
+func item(e backup.Entry) BackupItem { return originItem(e, nil, "") }
+
+// originItem is item plus which PC made the backup (self = this install).
+func originItem(e backup.Entry, self *config.Device, host string) BackupItem {
+	it := BackupItem{File: filepath.Base(e.Path), Time: e.Name.Time.Local().Format("2006-01-02 15:04:05"), Here: true}
 	if e.Name.Kind != backup.KindManual {
 		it.Kind = e.Name.Kind
 	}
 	if m, err := backup.ReadManifest(e.Path); err == nil {
 		it.Build, it.Note = m.GameVersion, m.Note
+		it.From, it.Here = m.Origin(self, host)
 	}
 	if st, err := os.Stat(e.Path); err == nil {
 		it.Size = humanSize(st.Size())
@@ -522,20 +592,22 @@ func (a *App) Detect(path string) (Detection, error) {
 	return d, nil
 }
 
-// Settings are the editable backup settings.
+// Settings are the backup settings: BackupDir is the fixed main folder
+// (shown only); CopyDir, Keep and KeepAuto are editable.
 type Settings struct {
 	BackupDir string `json:"backupDir"`
+	CopyDir   string `json:"copyDir"`
 	Keep      int    `json:"keep"`
 	KeepAuto  int    `json:"keepAuto"`
 }
 
-// GetSettings reads the backup settings.
+// GetSettings reads the current settings from the config.
 func (a *App) GetSettings() (Settings, error) {
 	cfg, err := a.b.LoadConfig()
 	if err != nil {
 		return Settings{}, err
 	}
-	return Settings{BackupDir: cfg.BackupDir, Keep: cfg.KeepManual, KeepAuto: cfg.KeepAuto}, nil
+	return Settings{BackupDir: cfg.BackupDir, CopyDir: cfg.CopyDir, Keep: cfg.KeepManual, KeepAuto: cfg.KeepAuto}, nil
 }
 
 // SaveSettings runs `archivum config <key> <value>` for every changed field.
@@ -544,10 +616,14 @@ func (a *App) SaveSettings(s Settings) Result {
 	if err != nil {
 		return result("", err)
 	}
+	copyDir := strings.TrimSpace(s.CopyDir)
+	if copyDir == "" && cur.CopyDir != "" {
+		copyDir = "off"
+	}
 	var outs []string
 	var errs []error
 	for _, k := range []struct{ key, val, cur string }{
-		{"backup-dir", strings.TrimSpace(s.BackupDir), cur.BackupDir},
+		{"copy-dir", copyDir, cur.CopyDir},
 		{"keep", strconv.Itoa(s.Keep), strconv.Itoa(cur.Keep)},
 		{"keep-auto", strconv.Itoa(s.KeepAuto), strconv.Itoa(cur.KeepAuto)},
 	} {
@@ -565,6 +641,10 @@ func (a *App) SaveSettings(s Settings) Result {
 	}
 	return result(strings.Join(outs, "\n"), errors.Join(errs...))
 }
+
+// ImportCopies brings backups found only in the copy folder into the main
+// folder (`archivum copies import`; checked, never restored).
+func (a *App) ImportCopies() Result { return result(a.b.Run("copies", "import")) }
 
 // Size is one measured folder.
 type Size struct {
@@ -590,6 +670,9 @@ func (a *App) Sizes() ([]Size, error) {
 		return s
 	}
 	out := []Size{measure(a.t("size_backups_total"), cfg.BackupDir)}
+	if cfg.CopyDir != "" {
+		out = append(out, measure(a.t("size_copy_dir"), cfg.CopyDir))
+	}
 	seen := map[string]bool{}
 	for _, in := range cfg.Installs {
 		if !seen[in.Flavor] {

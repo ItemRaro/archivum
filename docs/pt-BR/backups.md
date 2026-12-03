@@ -60,8 +60,17 @@ forever_2026-11-26_180501Z_auto-prerestore.tar.gz
   `<versão>_wtf_<horário>_<conta>.tar.gz`. Eles continuam funcionando em
   todo lugar.
 
-Os backups ficam em `<backup-dir>/<versão>/`, por padrão
-`~/.local/share/archivum/backups/forever/`.
+Os backups ficam na pasta principal fixa do archivum, `<backups>/<versão>/`:
+`~/.local/share/archivum/backups/forever/` no Linux,
+`%LOCALAPPDATA%\archivum\backups\forever\` no Windows (com
+`ARCHIVUM_CONFIG` definido: uma pasta `backups` ao lado desse arquivo de
+configuração). O Cloudsync trabalha nessa pasta. Uma **pasta de cópia**
+opcional (`archivum config copy-dir <caminho>`) recebe uma cópia de cada
+backup novo, para Google Drive, Syncthing e apps parecidos ou como cópia de
+segurança adicional. O archivum só copia para ela; ler dela só acontece com
+`archivum copies import`. Uma configuração antiga com pasta de backups
+própria é migrada uma vez: os backups dela são copiados (e conferidos) para
+a pasta principal, e ela vira a pasta de cópia.
 
 ## Formato
 

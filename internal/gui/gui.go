@@ -531,6 +531,7 @@ func (g *GUI) settingsPage() fyne.CanvasObject {
 	box.Add(bold(g.t("backups")))
 	dir := widget.NewEntry()
 	dir.SetText(cfg.BackupDir)
+	dir.Disable() // fixed main folder; the copy folder is set in the new window / CLI
 	dirBrowse := widget.NewButtonWithIcon(g.t("browse_folder"), theme.FolderOpenIcon(), func() {
 		fd := dialog.NewFolderOpen(func(u fyne.ListableURI, err error) {
 			if err == nil && u != nil {
@@ -540,6 +541,7 @@ func (g *GUI) settingsPage() fyne.CanvasObject {
 		fd.Resize(g.win.Canvas().Size())
 		fd.Show()
 	})
+	dirBrowse.Disable()
 	keep := widget.NewEntry()
 	keep.SetText(strconv.Itoa(cfg.KeepManual))
 	keepAuto := widget.NewEntry()

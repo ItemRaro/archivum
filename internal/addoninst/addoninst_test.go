@@ -239,3 +239,36 @@ func TestLyingSize(t *testing.T) {
 		t.Fatal("bomb installed")
 	}
 }
+
+// The confirm dialog names the zip by its main addon (Marcus: show the
+// title of the addon being installed).
+func TestPlanTitle(t *testing.T) {
+	ellesmere := mkzip(t,
+		entry{name: "EllesmereUI_Options/EllesmereUI_Options.toc", data: "## Title: |cff00ccffEllesmere|r Options\n"},
+		entry{name: "EllesmereUI/EllesmereUI.toc", data: "## Title: |cff00ccffEllesmere|rUI\n## Version: 6.1\n"},
+		entry{name: "EllesmereUI_Nameplates/EllesmereUI_Nameplates.toc", data: "## Title: Ellesmere Nameplates\n"},
+	)
+	noTitle := mkzip(t, entry{name: "Plain/Plain.toc", data: "## Version: 1\n"})
+	twoUnrelated := mkzip(t,
+		entry{name: "Zeta/Zeta.toc", data: "## Title: Zeta\n"},
+		entry{name: "Alpha/Alpha.toc", data: "## Title: Alpha Addon\n"},
+	)
+	dbm := mkzip(t,
+		entry{name: "DBM-GUI/DBM-GUI.toc", data: "## Title: DBM GUI\n## Dependencies: DBM-Core\n"},
+		entry{name: "DBM-Core/DBM-Core.toc", data: "## Title: |cffffe00aDBM|r Core\n"},
+		entry{name: "DBM-StatusBarTimers/DBM-StatusBarTimers.toc", data: "## Title: DBM Bars\n## RequiredDeps: DBM-Core\n"},
+	)
+	for zipPath, want := range map[string]string{ellesmere: "EllesmereUI", noTitle: "Plain",
+		twoUnrelated: "Alpha Addon + Zeta", dbm: "DBM Core"} {
+		p, err := Inspect(zipPath, game(t), DefaultLimits)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := p.Title(); got != want {
+			t.Errorf("Title() = %q, want %q (folders %v)", got, want, p.Folders)
+		}
+	}
+	if (Plan{}).Title() != "" {
+		t.Error("an empty plan has no title")
+	}
+}

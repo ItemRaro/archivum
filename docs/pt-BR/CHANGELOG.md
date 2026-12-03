@@ -9,7 +9,112 @@ e o projeto usa [Versionamento Semântico](https://semver.org/lang/pt-BR/spec/v2
 
 ## [Unreleased]
 
+## [0.6.0-beta] - 2026-12-03
+
+Primeira release da janela nova (Wails): ícone na bandeja, temas,
+instalação e fila de addons, login no Cloudsync e sincronização
+automática, restaurar backup de um amigo, atualização pelo próprio app.
+É uma beta: avise se algo estiver estranho.
+
 ### Adicionado
+- Versões de pré-lançamento: `X.Y.Z-beta` (também `-beta.N`, `-alpha`,
+  `-rc`). A atualização do app e o `install.sh` ordenam como o
+  Versionamento Semântico (`0.6.0-beta` < `0.6.0-beta.2` < `0.6.0`), então
+  uma beta passa para a release final; o CI publica tags `vX.Y.Z-beta[.N]`
+  como as normais.
+- Alertas vermelhos de addons: um ponto vermelho na aba Addons da janela
+  quando algum jogo diverge do backup mais recente (addons faltando ou a
+  mais) ou tem instalações esperando na fila; nas páginas de Addons um
+  marcador vermelho com o número no ícone de Divergências (faltando + a
+  mais) e de Fila (instalações esperando), também com o menu lateral
+  recolhido. Some quando não há nada. As abas laterais não mostram mais
+  contagens depois do nome.
+- Atualizações pelo próprio app, do servidor público de atualizações:
+  `archivum update [check] [--json] | install` (tamanho + SHA-256 conferidos
+  antes de substituir o binário em execução; outros hosts recusados;
+  versões do código-fonte nunca substituídas), seção "Atualizações do
+  archivum" em Configurações > Geral, e o "Procurar atualizações" da bandeja
+  também avisa quando há uma versão nova. Ao abrir, a janela apaga o que
+  uma atualização anterior deixou (no Windows `archivum.exe.old`, downloads
+  incompletos com mais de um dia).
+- Exportar um backup: `archivum export <ref> <arquivo ou pasta> [--force]`
+  e **Exportar...** em cada linha de backup na janela (diálogo de salvar do
+  sistema, pergunta antes de substituir um arquivo) -- por exemplo, para
+  enviar a um amigo usar com `restore-friend`.
+- Restaurar o arquivo de backup de um AMIGO: `archivum restore-friend
+  <arquivo>` e o botão "Restaurar configurações de um amigo..." no card do
+  jogo na janela (seletor de arquivos do sistema). Por padrão só as
+  configurações de addons da conta inteira dele (SavedVariables) são
+  gravadas na sua pasta de conta, e o plano lista os addons que ele usa e
+  que você não tem ou tem mais antigos; opcionais `--config` (o Config.wtf
+  dele) e `--characters` (só personagens com o mesmo reino + nome aqui).
+  Nada seu é removido; antes é feito um backup de segurança.
+- A confirmação de instalação mostra o nome do addon no topo (o título do
+  .toc, ex.: EllesmereUI; em pacotes, o addon principal do qual as outras
+  pastas dependem ou que dá nome a elas). `addons install --dry-run` mostra
+  esse nome na primeira linha, `Addon: <título>`.
+- Os backups guardam o PC que os fez (id + nome do dispositivo no manifesto
+  do arquivo; o id é criado no primeiro backup). `archivum list` tem a
+  coluna PC e `archivum show` mostra
+  `PC: <nome> (this PC | another PC)`; a lista de backups da janela marca
+  os de outros PCs com "de <nome>" e ganha o filtro "Mostrar backups de"
+  quando há mais de uma origem. Backups antigos usam o nome do host.
+- Botão Install do CurseForge: `archivum curseforge-links on|off|status` e a
+  nova opção em Configurações > Addons da janela (desligada por padrão)
+  fazem o archivum abrir os links `curseforge://` (Linux: entrada de menu +
+  padrão no mimeapps.list; Windows: HKCU\Software\Classes\curseforge). O
+  programa anterior fica salvo e volta com `off`. Um link clicado abre
+  Addons > Instalar na janela aberta (ou abre a janela): download, prévia,
+  confirmação; com o jogo aberto vai para a fila. `addons install`/
+  `download` também aceitam links `curseforge://`. Cada link recebido
+  aparece no painel de saída (o formato do link ainda não é documentado).
+- Entrar no Cloudsync (CLI ou janela) já torna a conta o destino da
+  sincronização (sem passo extra; `archivum cloud use` faz isso à mão) e
+  sincroniza as configurações uma vez (`archivum settings sync`: as
+  configurações compartilhadas da conta valem quando ela tem; uma
+  instalação nova sem jogo só as recebe e ainda não entra na lista de PCs
+  da conta). O app da janela envia as configurações para a conta toda vez
+  que fecha.
+- Menu lateral recolhível na janela: o botão « no fim do menu lateral o
+  reduz a ícones (o nome aparece na dica ao passar o mouse), » expande de novo. A escolha fica
+  salva (`archivum config side-menu full|compact`).
+- Instalar addon a partir de um link: `archivum addons install <link>` e o
+  campo da página Addons > Instalar aceitam um link de download do
+  CurseForge (`https://www.curseforge.com/api/v1/mods/<id>/files/<id>/download`,
+  sem chave de API) ou um link de arquivo do forgecdn.net. Só `https` e só
+  esses hosts, conferidos em cada redirecionamento; limite de 256 MiB; o
+  zip baixado passa pelas mesmas verificações. Links da página Install do
+  CurseForge são recusados com explicação. Novo `archivum addons download
+  <link>`.
+- Id de dispositivo: o archivum cria uma única vez um id aleatório para
+  esta instalação (guardado no `config.json`) e marca com ele todo backup
+  enviado, junto com o nome do dispositivo e um comentário opcional, para
+  agrupar os backups por PC mesmo depois de um novo login. Com Cloudsync a
+  lista de dispositivos da conta fica dentro da lista de backups
+  criptografada. Novo `archivum device [set --name/--comment | forget
+  <id>]`; a sessão de login usa o nome do dispositivo por padrão.
+- Janela Wails: aba lateral Configurações > **Este PC** (nome, comentário,
+  id; com Cloudsync, os PCs da conta com visto por último, número de
+  backups e **Esquecer**) e `archivum device --json` por trás dela.
+  Configurações > Cloudsync agora chama a lista do servidor de "Sessões
+  (PCs conectados)" para não confundir com a lista de PCs.
+- Configurações na conta Cloudsync: `archivum settings [show | push |
+  pull [--as <id>]]`. Preferências compartilhadas (idioma, quantidades a
+  manter, intervalo da sincronização) mais a seção de cada PC (pasta de
+  backups, jogos) dentro da lista criptografada de backups, validadas na
+  leitura; `pull --as` adota a identidade de outro PC depois de
+  reinstalar, conferindo de novo cada caminho de jogo. Na janela: botões
+  em Configurações > Este PC (salvar / aplicar / "Este PC é este").
+- Fila de instalação de addons: `archivum addons install <zip> --queue`
+  (com o jogo aberto) confere o zip e guarda uma cópia na pasta de dados do
+  archivum, nunca em AddOns/WTF; `archivum addons queue [--remove <id>]
+  [--run]` lista, remove ou executa a fila. Quando o jogo fecha, o app da
+  bandeja faz primeiro o backup de saída, depois instala a fila (cada cópia
+  conferida de novo por SHA-256 e por inteiro), depois sincroniza, e avisa o
+  resultado; itens com falha ficam na fila com o motivo. Um `addons install`
+  comum com o jogo aberto agora indica o `--queue`. Na janela Wails:
+  Addons > Fila (tirar itens, "Instalar agora" com o jogo
+  fechado), e Addons > Instalar oferece "Pôr na fila" com o jogo aberto.
 - Protótipo da janela nova feita com Wails (visualização web do sistema,
   HTML/CSS/JavaScript puros, sem npm): abas principais Jogos | Addons |
   Configurações com abas laterais, cartões de jogo que expandem (backup com
@@ -88,12 +193,86 @@ e o projeto usa [Versionamento Semântico](https://semver.org/lang/pt-BR/spec/v2
   responde com uma notificação ("tudo em dia" inclusive).
 
 ### Alterado
+- As releases trazem a janela Wails: o `archivum-linux-amd64` precisa do
+  GTK 3 + WebKitGTK 4.1 (não mais OpenGL), o `archivum-windows-amd64.exe`
+  usa o WebView2. Para compilar do código, `./build.sh`. A janela Fyne
+  (0.5.x) continua no código (`./build.sh --fyne`), mas não sai mais nas
+  releases.
+- Menus laterais: Addons começa por Gerenciar (depois Divergências,
+  Instalar, Fila) e Configurações por Geral (depois Backups, Addons, Este
+  PC, Cloudsync); cada um abre nessa primeira página.
+- Visual novo da janela com TEMAS DE CORES (Configurações > Geral > Tema, ou
+  `archivum config theme <nome>`): **Escuro** (padrão, moderno e liso,
+  grafite com âmbar), **Claro**, **Clássico** (janelas do World of Warcraft:
+  bordas de bronze, títulos dourados, botões vermelhos), **Retail**
+  (azul-marinho, azul Blizzard, títulos dourados) e **Forever** (violeta
+  profundo com turquesa). Só as cores mudam; o tema vai para a conta do
+  Cloudsync junto com as outras configurações compartilhadas. No canto
+  superior esquerdo fica o novo emblema do archivum (um grimório com o "A",
+  numa moldura dourada) com o nome "Archivum" embaixo (só o logo quando o
+  menu lateral está recolhido); a versão foi para baixo do nome. Os títulos
+  usam a fonte Cinzel (SIL Open Font License, embutida).
+- O ícone da bandeja, o da janela/barra de tarefas e o do menu de
+  aplicativos (instalador) agora são o novo emblema (a página de
+  configurações do Cloudsync mostra o emblema do Cloudsync), e cada aba
+  lateral tem um ícone do que ela faz (controle para jogos, engrenagem para
+  configurações gerais, nuvem para o Cloudsync, caixa para backups, peça de
+  quebra-cabeça para addons, ...).
+- O `install.sh` busca as versões no servidor público de atualizações do
+  archivum (`https://sync.archivum.occuria.com.br/updates/v1/archivum`, o
+  novo serviço selfupdate) sem token: o SHA-256 de cada arquivo informado
+  pelo servidor é conferido e arquivos de qualquer outro host são recusados.
+  Se o servidor não responde, usa o GitLab (com token);
+  `ARCHIVUM_UPDATES_URL` escolhe outro servidor (vazio = desligado). Os
+  releases agora também trazem `archivum-install.sh` e `archivum-logo.svg`,
+  então as atualizações renovam o instalador e o ícone do menu pelo mesmo
+  servidor.
+- As configurações na conta Cloudsync seguem uma regra: tudo é
+  compartilhado, menos onde ficam os jogos de cada PC. A pasta de cópia
+  (uma por sistema operacional, usada só se funcionar no PC que recebe) e
+  o modo do menu lateral agora também são compartilhados, como idioma,
+  quantidades a manter e intervalo da sincronização; os jogos cadastrados
+  (caminho do exe, comando do launcher) ficam por PC e só são assumidos
+  com `settings pull --as`.
+- A pasta principal de backups agora é FIXA (a pasta de dados do próprio
+  archivum, `~/.local/share/archivum/backups` /
+  `%LOCALAPPDATA%\archivum\backups`); o Cloudsync trabalha nela. O `config
+  backup-dir` saiu; a nova **pasta de cópia** opcional (`archivum config
+  copy-dir <caminho|off>`, Configurações > Backups) recebe uma cópia, em
+  sentido único, de cada backup novo, para Google Drive, Syncthing e apps
+  parecidos ou como cópia de segurança adicional. `archivum copies
+  [push|import]` compara, completa ou importa dela (a importação confere
+  cada arquivo e nunca restaura). Uma configuração antiga com pasta de
+  backups própria é migrada na primeira execução: os backups dela são
+  copiados para a pasta principal e ela vira a pasta de cópia (uma pasta
+  que não existe mais é apenas esquecida). As configurações no Cloudsync
+  levam a pasta de cópia.
 - `archivum backup` é recusado com o jogo aberto (antes avisava e fazia o
   backup mesmo assim): nada de backup enquanto você joga.
+- O trabalho passa para a branch `dev`, com um pipeline rápido
+  (verificações, testes, builds Wails); os builds Fyne com cgo, que são
+  lentos, rodam só na `main`, em MRs para a `main` e em tags. Um push novo
+  cancela o pipeline anterior. Releases v0.1.0-v0.5.2 removidas (as tags
+  ficam); a próxima release sai da `main` depois do merge.
+- Script de instalação para Linux `install.sh` (por usuário, sem root):
+  instala a última versão (SHA-256 conferido), `--build` a partir de um
+  clone ou `--local`; entrada no menu + ícone; verificação diária de versões
+  (timer de usuário do systemd) que avisa uma vez a cada versão nova, ou a
+  instala com `auto-update on`; `update`, `status`, `uninstall [--purge]`
+  (pergunta antes de apagar configurações/backups). CI: job `shellcheck` e
+  `install-test` (versão falsa via file://).
+- Novos `./build.sh` (`--windows`, `--fyne`) e `./run.sh` para compilar e
+  rodar a partir de um clone; os jobs Wails do CI usam o mesmo script.
 - O job de lint do CI baixa os módulos Go antes, com novas tentativas
   (timeouts do proxy o faziam falhar como se fosse um achado do lint).
 
 ### Corrigido
+- O ícone da bandeja aparecia como "Wails" no Linux (título do item e
+  primeira linha da dica): agora se chama "archivum", com "Addons e
+  configurações do WoW" embaixo (traduzido; no Windows a dica traz os dois).
+- Janela Wails sem barramento de sessão D-Bus (ex.: uma sessão X simples):
+  o serviço de notificações não iniciava e o app fechava na hora; agora
+  ela abre como janela comum, sem notificações.
 - App da bandeja do Wails: o timer só começa depois que o app iniciou; um
   erro de sincronização na primeira checagem derrubava o app dentro do
   notificador do Wails (conexão D-Bus nula). Falhas de notificação agora
@@ -288,7 +467,8 @@ Primeira versão: backup e restauração locais da pasta WTF.
 - Documentação em inglês e português, e CI que gera binários estáticos para
   Linux (amd64, arm64) e Windows.
 
-[Unreleased]: https://shiva.ddns.net/aerona-bot/archivum/-/compare/v0.5.2...main
+[Unreleased]: https://shiva.ddns.net/aerona-bot/archivum/-/compare/v0.6.0-beta...main
+[0.6.0-beta]: https://shiva.ddns.net/aerona-bot/archivum/-/releases/v0.6.0-beta
 [0.5.2]: https://shiva.ddns.net/aerona-bot/archivum/-/releases/v0.5.2
 [0.5.1]: https://shiva.ddns.net/aerona-bot/archivum/-/releases/v0.5.1
 [0.5.0]: https://shiva.ddns.net/aerona-bot/archivum/-/tags/v0.5.0

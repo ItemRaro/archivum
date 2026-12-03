@@ -19,7 +19,6 @@ func TestSyncTwoMachines(t *testing.T) {
 	setup := func() machine {
 		m := machine{cfg: filepath.Join(t.TempDir(), "config.json"), exe: testutil.Game(t)}
 		use(m)
-		cli(t, "config", "backup-dir", t.TempDir())
 		cli(t, "add", m.exe)
 		cli(t, "remote", "set", "folder", shared)
 		return m

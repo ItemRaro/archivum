@@ -6,12 +6,12 @@
 
 ```
 cmd/archivum/          CLI: argument parsing and output only; no args = the window
-cmd/archivum/gui_fyne.go  starts the Fyne app with the in-process CLI as backend (default build)
-cmd/archivum/gui_wails.go starts the Wails window instead (build tag `wails`, prototype)
+cmd/archivum/gui_wails.go starts the Wails window (build tag `wails`; the released window since 0.6.0-beta)
+cmd/archivum/gui_fyne.go  starts the old Fyne window (build without the `wails` tag; 0.5.x, not released)
 cmd/archivum/ui.go     `archivum ui` (deprecated): net/http + html/template
 cmd/archivum/ui/       embedded page templates and CSS (no JavaScript)
-internal/gui/          the desktop window (Fyne): pages, dialogs, drawn flags
-internal/wui/          the next window (Wails): Go methods bound to the page
+internal/gui/          the old desktop window (Fyne): pages, dialogs, drawn flags
+internal/wui/          the window (Wails): Go methods bound to the page
 internal/wui/frontend/ its page: plain HTML + CSS + JavaScript, embedded, no npm
 internal/peicon/       the game exe's own icon (PE resources) for the game cards
 internal/i18n/         en + pt-BR string catalog of the window
@@ -30,10 +30,9 @@ docs/                  English docs; docs/pt-BR/ holds the Portuguese ones
 
 Rules the code follows:
 
-- **Standard library only, plus [Fyne](https://fyne.io) for the window (and [Wails](https://wails.io) for the next one).**
-  No other third-party modules. Fyne needs cgo, so building needs a C
-  compiler and the OpenGL/X11/Wayland headers (see
-  [installation](installation.md#build-from-source)).
+- **Standard library only, plus [Wails](https://wails.io) for the window (and [Fyne](https://fyne.io) for the old one).**
+  No other third-party modules. On Linux the window needs cgo, GTK 3 and
+  WebKitGTK 4.1 (see [installation](installation.md#build-from-source)).
 - **The window stays thin.** Every action runs the matching CLI command
   in-process and shows its output; new features go into the CLI first.
   Window texts live in `internal/i18n` only, in both languages.
@@ -92,12 +91,14 @@ archivum backup && archivum restore latest --yes
 diff -r /tmp/pristine "$WTF" && echo identical
 ```
 
-## Wails window (prototype)
+## Wails window
 
-The window is moving from Fyne to [Wails](https://wails.io) v2 (the
-system web view: WebKitGTK on Linux, WebView2 on Windows), because a web
-page can look modern and adapt to the window size. Until the new window is
-approved, both exist and a build tag picks one. The CLI is the same.
+The window moved from Fyne to [Wails](https://wails.io) (the system web
+view: WebKitGTK on Linux, WebView2 on Windows), because a web page can look
+modern and adapt to the window size. It is the released window since
+0.6.0-beta; the old Fyne window is still in the code (build without the
+`wails` tag, `./build.sh --fyne`) but no longer released. The CLI is the
+same.
 
 - The page is plain HTML, CSS and JavaScript in `internal/wui/frontend/`,
   embedded with `go:embed`. No JavaScript framework, no npm, no bundler, no
@@ -140,8 +141,12 @@ approved, both exist and a build tag picks one. The CLI is the same.
   copy, it shows the running window. `archivum --tray` starts hidden in the
   tray (for "start with the system"). On Linux the tray is a
   StatusNotifierItem over D-Bus: KDE, Xfce and Cinnamon show it, GNOME needs
-  the AppIndicator extension. The tray icon is drawn in Go
-  (`wui.TrayIcon`, same shapes as `img/logo.svg`). The tray menu follows
+  the AppIndicator extension. The tray and window icons are
+  made from `img/logo.png` (the archivum emblem, square, transparent,
+  512 px): after replacing it run `scripts/render-icons.sh` (python3 +
+  Pillow) and commit `icon-64.png` (tray), `icon-256.png` (window) and
+  `logo.svg` (menu entry icon shipped by the installer, wraps the PNG).
+  `img/cloudsync.png` is the Cloudsync logo. The tray menu follows
   the language switch. Without a D-Bus session bus (no
   `$DBUS_SESSION_BUS_ADDRESS` and no `$XDG_RUNTIME_DIR/bus`) archivum runs
   as a plain window: no tray, no single-instance check, closing the window
@@ -155,16 +160,39 @@ approved, both exist and a build tag picks one. The CLI is the same.
   `archivum --tray`. The OS entry is the only state (nothing in
   `archivum.json`), so the checkbox always shows what will really happen.
 
+## Build and run from a clone
+
+```sh
+git clone https://shiva.ddns.net/aerona-bot/archivum.git && cd archivum
+git checkout dev
+./run.sh              # builds when the code changed, then opens the window
+./run.sh status       # any subcommand; ./run.sh --tray starts in the tray
+./build.sh --windows  # dist/archivum.exe (pure Go cross build, no cgo)
+```
+
+`./build.sh` builds the Wails window for this PC into `dist/archivum`
+(`--fyne` = the old 0.5.x window). It needs Go, gcc, pkg-config, GTK 3 and
+WebKitGTK 4.1 (Arch/CachyOS: `sudo pacman -S --needed go gcc pkgconf gtk3
+webkit2gtk-4.1`) and says what is missing. CI builds with the same script.
+
+## Branches
+
+- `dev`: day-to-day work. Its pipeline is the fast one: checks, tests and
+  the Wails builds (job artifacts, no release).
+- `main`: only merges from `dev`, once a version is tested; full pipeline.
+  Releases are cut by tagging `main`.
+
 ## CI
 
-`.gitlab-ci.yml` runs on merge requests, on `main` and on version tags:
+`.gitlab-ci.yml` runs on merge requests, on `main`, on `dev` and on version
+tags. A newer push cancels the older running pipeline:
 
 | Stage | Jobs |
 | --- | --- |
 | check | `fmt` (gofmt), `vet`, `lint` (golangci-lint) |
 | test | `go test -race` with coverage |
-| build | `build:linux` (linux/amd64) and `build:windows` (MinGW, `-H windowsgui`) in parallel; on branches also `build:wails-linux` and `build:wails-windows` (prototype window, job artifacts only, not released) |
-| release | tags only: write `SHA256SUMS`, upload the binaries to the package registry, create the GitLab release |
+| build | `build:wails-linux` and `build:wails-windows` with `./build.sh` (everywhere; on tags they are the release binaries `archivum-linux-amd64` and `archivum-windows-amd64.exe`, stamped with the tag's version); the old Fyne window `build:linux` and `build:windows` (MinGW) on `main` and MRs into `main` only, never released |
+| release | tags `vX.Y.Z` and pre-release tags `vX.Y.Z-beta[.N]` (also `-alpha`, `-rc`): write `SHA256SUMS`, upload the binaries to the package registry, create the GitLab release |
 
 Every job that compiles installs gcc and the OpenGL/X11/Wayland headers
 first (`apt-get` in the Go image, `apk` in the golangci-lint image).
@@ -181,6 +209,13 @@ first (`apt-get` in the Go image, `apk` in the golangci-lint image).
 4. The `release` job checks that the tag matches `VERSION`, uploads the
    binaries and creates the release. Its notes are this version's section
    from both changelogs.
+
+A pre-release works the same with the suffix in `VERSION`, the changelog
+heading and the tag (`0.6.0-beta`, `## [0.6.0-beta] - ...`, `v0.6.0-beta`;
+then `-beta.2`, ...). Semantic Versioning order: `0.6.0-beta` <
+`0.6.0-beta.2` < `0.6.0-rc` < `0.6.0`; `internal/appupdate` and
+`install.sh` compare versions that way, so beta users move on to the final
+release. Only `alpha`, `beta` and `rc` are accepted.
 
 Versioning follows [Semantic Versioning](https://semver.org/). The backup
 format has its own number (`"format"` in `archivum.json`). Bumping it requires

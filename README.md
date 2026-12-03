@@ -39,23 +39,24 @@ install -Dm755 archivum-linux-amd64 ~/.local/bin/archivum
 archivum          # opens the window
 ```
 
-`~/.local/bin` must be on your `PATH`. On Linux the window needs OpenGL
-and X11 or Wayland, which every desktop already has. Every release also
+`~/.local/bin` must be on your `PATH`. On Linux the window needs GTK 3
+and WebKitGTK 4.1 (`./install.sh` checks and offers to install them); on
+Windows it uses WebView2, which Windows 10/11 already has. Every release also
 ships a `SHA256SUMS` file. See [docs/installation.md](docs/installation.md)
 for how to check the download against it.
 
 ### Build from source
 
-You need Go 1.22 or newer, a C compiler and the OpenGL/X11/Wayland
-development headers (the window uses [Fyne](https://fyne.io)). On
-Debian/Ubuntu:
+You need Go, gcc, pkg-config and the GTK 3 + WebKitGTK 4.1 development
+files (the window uses [Wails](https://wails.io) and the system's web
+view). On Debian/Ubuntu:
 
 ```sh
-sudo apt install gcc libgl1-mesa-dev xorg-dev libwayland-dev libxkbcommon-dev
+sudo apt install golang gcc pkg-config libgtk-3-dev libwebkit2gtk-4.1-dev
 git clone https://shiva.ddns.net/aerona-bot/archivum.git
 cd archivum
-go build -trimpath -ldflags "-s -w -X main.version=$(cat VERSION)" -o archivum ./cmd/archivum
-install -Dm755 archivum ~/.local/bin/archivum
+./build.sh                       # -> dist/archivum (./build.sh --windows -> dist/archivum.exe)
+./install.sh install --local dist/archivum
 ```
 
 Other systems, the Windows cross-build and a Docker image with everything:
@@ -181,3 +182,7 @@ or a file name or path. With more than one game registered, choose one with
 ## License
 
 Not decided yet. Until then, all rights reserved.
+
+The window embeds the Cinzel font (Copyright 2020 The Cinzel Project
+Authors), licensed under the SIL Open Font License 1.1:
+[internal/wui/frontend/fonts/Cinzel-OFL.txt](internal/wui/frontend/fonts/Cinzel-OFL.txt).

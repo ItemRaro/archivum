@@ -21,11 +21,10 @@ func cli(t *testing.T, args ...string) string {
 }
 
 func TestEndToEnd(t *testing.T) {
-	t.Setenv("ARCHIVUM_CONFIG", filepath.Join(t.TempDir(), "config.json"))
+	cfgPath := filepath.Join(t.TempDir(), "config.json")
+	t.Setenv("ARCHIVUM_CONFIG", cfgPath)
 	exe := testutil.Game(t)
-	backups := t.TempDir()
 
-	cli(t, "config", "backup-dir", backups)
 	if out := cli(t, "add", exe, "--battletag", "Aerona#1234"); !strings.Contains(out, "flavor:  forever") {
 		t.Fatal(out)
 	}

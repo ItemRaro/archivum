@@ -133,6 +133,44 @@ de segurança.
 
 `--char` e `--addon` podem ser combinados.
 
+### `archivum restore-friend <arquivo>`
+
+Pega as configurações do arquivo de backup de um AMIGO (feito em outra
+conta Battle.net e enviado a você, ex.: um `.tar.gz` do archivum dele). Por
+padrão só as **configurações de addons da conta inteira** dele são
+aplicadas: `WTF/Account/<conta dele>/SavedVariables/*.lua`, gravadas na sua
+própria pasta de conta. O plano também lista os addons que ele usa e que
+você não tem ou tem numa versão mais antiga (instale com
+`archivum addons install`). Nada mais seu é alterado e nada é removido;
+antes é feito um backup de segurança (`archivum restore undo`). O arquivo é
+conferido como qualquer outro backup (só tipos de arquivo de configuração
+do WoW, caminhos seguros, limites de tamanho). Recusado com o jogo aberto.
+
+| Opção | Significado |
+| --- | --- |
+| `--config` | Também o `Config.wtf` dele (gráficos, som: configurações do PC dele) |
+| `--characters` | Também as pastas dos personagens que existem do seu lado com o mesmo reino + nome (os outros são listados e pulados) |
+| `--account CONTA` | Sua pasta de conta, quando `WTF/Account` tem mais de uma |
+| `--from CONTA` | A pasta de conta dele, quando o backup tem mais de uma |
+| `--dry-run`, `--yes`, `--force` | Como no `restore` |
+
+Na janela: Jogos > card do jogo > **Restaurar configurações de um
+amigo...** abre o seletor de arquivos do sistema, mostra o plano e as duas
+opções (ambas desligadas por padrão).
+
+### `archivum export [-g jogo] <ref> <arquivo ou pasta> [--force]`
+
+Salva uma cópia de um backup em outro lugar, por exemplo para enviar a um
+amigo (que a aplica com `restore-friend`). Numa pasta existente o backup
+mantém o próprio nome; um arquivo existente só é substituído com
+`--force`. A cópia é gravada primeiro ao lado do destino e depois
+renomeada, então uma cópia que falha não deixa nada pela metade. A cópia
+só pode ser lida por você (modo 0600), como os próprios backups.
+
+Na janela: cada linha de backup tem **Exportar...** (diálogo de salvar do
+sistema; se o arquivo escolhido já existe, a janela pergunta antes de
+substituir).
+
 ## Sincronização (início)
 
 Os primeiros comandos de sincronização. Eles levam backups entre este PC
@@ -202,11 +240,17 @@ A última linha é sempre
 ### `archivum cloud` (prévia)
 
 Conta num servidor [archivum-cloudsync](https://shiva.ddns.net/aerona-bot/archivum-cloudsync)
-(dá para hospedar o seu). Para usá-lo como remoto de sincronização:
-`archivum remote set cloud` (veja [sincronização](sync.md)).
+(dá para hospedar o seu). Entrar na conta já a torna o remoto de
+sincronização (veja [sincronização](sync.md)) e sincroniza as
+configurações uma vez (`archivum settings sync`).
 
 - `archivum cloud signup <usuário> [--server URL] [--invite CÓDIGO] [--email E] [--device NOME]`
 - `archivum cloud login <usuário> [--server URL] [--device NOME]`
+- `archivum cloud use`: o passo que roda depois de todo login, feito à mão
+  (a conta vira o remoto de sincronização e as configurações são
+  sincronizadas uma vez). Um remoto de pasta sincronizada deixa de ser
+  usado (nada nele é apagado); para uma pasta do Drive/Syncthing use a
+  pasta de cópia (`archivum config copy-dir`).
 - `archivum cloud status`: servidor, usuário, dispositivo e espaço usado.
 - `archivum cloud devices [--remove ID]`: PCs conectados; `--remove` desconecta um.
 - `archivum cloud logout`
@@ -220,8 +264,93 @@ ela, uma senha esquecida significa que ninguém consegue decifrar seus
 backups na nuvem. Na janela Wails o mesmo fica em **Configurações >
 Cloudsync**, com campo de senha. O endereço do servidor tem que ser `https://` (`http://`
 só para `localhost`). Este PC guarda o token da sessão e a chave de dados
-decifrada em `cloudsync.json`, ao lado do `archivum.json`, legível só por
+decifrada em `cloudsync.json`, ao lado do `config.json`, legível só por
 você; a senha nunca é guardada.
+
+### `archivum device [show | --json | set [--name N] [--comment C] | forget <id>]`
+
+A identidade deste PC para a sincronização. O archivum cria uma única vez
+um **id de dispositivo** aleatório (guardado no `config.json`) e todo
+backup que ele envia leva esse id, então dá para separar os backups por PC
+mesmo depois de sair e entrar de novo na conta (as sessões de login do
+servidor mudam a cada login; o id do dispositivo não). O nome padrão é o
+nome do computador; o comentário é texto livre (por exemplo, "PC da sala").
+
+- `archivum device`: nome, id e comentário deste PC; com remoto Cloudsync,
+  também os PCs da conta (visto por último, número de backups, comentário).
+- `archivum device set --name "PC de jogos" --comment "sala"`: altera
+  esses dados (com Cloudsync, também na lista da conta).
+- `archivum device forget <id>`: tira outro PC da lista da conta; os backups
+  dele ficam.
+- `archivum device --json`: o mesmo em JSON para scripts (`this`, `cloud`,
+  `devices`, `legacy` = backups enviados antes dos ids de dispositivo). Se
+  a conta não puder ser lida (sem rede, sessão encerrada), `cloudErr` diz o
+  motivo e o comando termina com sucesso mesmo assim.
+
+Na janela: Configurações > **Este PC** edita nome e comentário e lista os
+PCs da conta com **Esquecer**.
+
+Cada backup também guarda o PC que o fez (id + nome do dispositivo, dentro
+do arquivo). `archivum list` tem a coluna PC (`this` = este PC),
+`archivum show <ref>` mostra `PC: <nome> (this PC | another
+PC)`, e no card do jogo na janela os backups de outros PCs trazem a marca
+"de <nome>" e um filtro "Mostrar backups de" (todos os PCs / este PC / cada
+PC). Backups feitos antes disso só têm o nome do host, então contam como
+deste PC quando o nome do host bate.
+
+### `archivum settings [show | push | sync | pull [--as <device id>]]`
+
+Guarda as configurações do archivum na conta Cloudsync, dentro da mesma
+lista criptografada dos backups (o servidor não consegue lê-las). Precisa
+do Cloudsync como remoto. Elas são sincronizadas sozinhas logo depois do
+login e enviadas toda vez que o app da janela fecha (Sair na bandeja, ou
+fechar a janela quando não há bandeja); também há botões para fazer isso à
+mão.
+
+A regra: **tudo é compartilhado, menos onde ficam os jogos de cada PC.**
+
+- Compartilhadas por todos os PCs: idioma, quantidades a manter, intervalo
+  da sincronização, menu lateral (completo ou compacto) e a pasta de
+  cópia. A pasta de cópia é guardada uma vez por sistema operacional (uma
+  pasta do Windows não significa nada no Linux), e um PC só a usa se ela
+  funcionar nele: caminho absoluto cuja pasta, ou pelo menos a pasta-mãe,
+  existe, e que não é a pasta principal de backups. Senão esse PC mantém a
+  própria pasta de cópia e diz o motivo.
+- Por PC (pela chave do id de dispositivo), nunca aplicados em outro PC:
+  os jogos cadastrados (caminho do exe, comando do launcher). Só o
+  `pull --as` (este PC É aquele PC, depois de reinstalar) os recebe.
+- Não são configurações, então nunca sincronizam: a chave de pausar a
+  sincronização, a de interceptar links curseforge:// e "Iniciar com o
+  sistema" (são entradas do sistema deste PC), o id de dispositivo.
+- Nunca enviados: a sessão, a senha, a chave de recuperação.
+
+Comandos:
+
+- `archivum settings`: o que a conta tem (compartilhadas + seção de cada PC).
+- `archivum settings push`: salva as configurações deste PC (as
+  compartilhadas e a seção própria).
+- `archivum settings sync`: o passo do login. Se a conta já tem
+  configurações compartilhadas, elas são aplicadas aqui e só a seção deste
+  PC é salva; se não tem, as deste PC viram as da conta. Um PC ainda sem
+  jogo cadastrado (instalação nova) só recebe as compartilhadas e não entra
+  na lista de PCs da conta, para você ainda poder dizer qual PC ele é.
+- `archivum settings pull`: aplica aqui as configurações compartilhadas.
+- `archivum settings pull --as <id>`: depois de reinstalar, "este PC é
+  aquele PC": adota o id de dispositivo, nome e comentário dele (os backups
+  novos contam como daquele PC) e os jogos (e a pasta de backups de um
+  cliente mais antigo como pasta de cópia, quando a conta não tem uma para
+  este sistema). Cada
+  caminho de jogo é conferido de novo como no `archivum add`; um jogo que
+  não está naquele caminho neste PC é avisado e pulado (cadastre de novo ou
+  use Detectar).
+
+Na janela: Configurações > **Este PC** tem **Salvar configurações na
+conta** (= push), **Aplicar configurações da conta** (= pull) e, em cada
+outro PC da conta, **Este PC é este** (= pull --as, pergunta antes).
+
+Com Cloudsync a lista de dispositivos fica dentro da lista de backups
+criptografada, então o servidor nunca vê nomes, comentários nem ids.
+`archivum cloud devices` é outra coisa: as sessões de login do servidor.
 
 ## Informações
 
@@ -252,11 +381,33 @@ estão ok, e depois a lista (addons de várias pastas aparecem uma vez só).
 archivum addons --compare latest
 ```
 
-### `archivum addons install [-g jogo] <arquivo.zip> [--yes] [--dry-run]`
+### `archivum addons install [-g jogo] <arquivo.zip | link> [--yes] [--dry-run] [--queue]`
 
-Instala um addon a partir de um `.zip` que você baixou (por exemplo do
-CurseForge, no navegador). O zip inteiro é conferido antes de gravar
-qualquer coisa:
+Instala um addon a partir de um `.zip` que você baixou, ou direto de um link
+de download do CurseForge:
+
+- `https://www.curseforge.com/api/v1/mods/<id do mod>/files/<id do arquivo>/download`
+  (funciona sem chave de API do CurseForge; redireciona para forgecdn.net), ou
+- um link de arquivo em `forgecdn.net`, por exemplo
+  `https://mediafilez.forgecdn.net/files/9951/88/EllesmereUI-v10.0.zip`.
+
+O link precisa ser `https` e ficar em `www.curseforge.com` /
+`*.forgecdn.net` em **todos** os redirecionamentos; qualquer outro é
+recusado antes de baixar um byte. O download tem limite de 256 MiB, vai
+para `downloads/` na pasta de dados do archivum e é apagado depois da
+instalação (ou depois que a cópia do zip foi para a fila). O link da página
+do botão **Install** do CurseForge (`/wow/addons/<nome>/install/<id do
+arquivo>`) não serve: não tem o id do mod e só abre no navegador -- use o
+link de download, baixe o zip e escolha o arquivo, ou deixe o archivum
+abrir os links `curseforge://` do botão Install (veja
+[`archivum curseforge-links`](#archivum-curseforge-links-status--on--off)).
+Um link `curseforge://` (com id do addon e id do arquivo) também é aceito
+aqui. `archivum addons
+download <link>` só baixa e mostra o caminho local (a janela usa isso: um
+download, depois prévia e instalação a partir do arquivo; esses downloads
+são apagados depois de um dia).
+
+O zip inteiro é conferido antes de gravar qualquer coisa:
 
 - cada item do nível de cima precisa ser uma pasta com o seu próprio `.toc`
   (`<Pasta>.toc` ou `<Pasta>_<versão>.toc`); arquivos soltos, `Blizzard_*`
@@ -270,7 +421,49 @@ Os arquivos são descompactados numa pasta temporária ao lado de `AddOns` e
 depois movidos para o lugar. Pastas já instaladas só são substituídas depois
 que você confirma (ou com `--yes`), e as antigas são **movidas** para
 `Interface/archivum-trash/<hora>/`, nunca apagadas. `--dry-run` só mostra o
-que seria instalado. Recusado com o jogo aberto. A WTF nunca é tocada.
+que seria instalado. Recusado com o jogo aberto, a não ser com `--queue`
+(veja abaixo). A WTF nunca é tocada.
+
+### `archivum curseforge-links [status | on | off]`
+
+O botão **Install** do site do CurseForge abre um link `curseforge://`,
+normalmente no aplicativo do CurseForge. `on` torna o archivum quem abre
+esses links para o seu usuário (opcional; na janela fica em
+Configurações > Addons):
+
+- Linux: uma entrada de menu oculta `archivum-curseforge.desktop` em
+  `~/.local/share/applications` e o padrão `x-scheme-handler/curseforge`
+  em `~/.config/mimeapps.list` (o arquivo que o `xdg-mime` grava);
+- Windows: a chave de registro `HKCU\Software\Classes\curseforge`.
+
+O programa que abria os links antes fica salvo no `config.json` e volta
+com `off` (se você escolheu outro aplicativo nesse meio-tempo, o `off` não
+mexe nele). Clicar em Install passa a iniciar `archivum --open-uri <link>`
+-- ou entrega o link ao archivum que já está aberto -- e a janela abre
+Addons > Instalar com o link: baixa o arquivo
+(`https://www.curseforge.com/api/v1/mods/<id do addon>/files/<id do arquivo>/download`)
+e mostra a prévia e a confirmação de sempre; nada é instalado sem o seu
+OK, e com o jogo aberto vai para a fila. O formato exato dos links do
+CurseForge não é documentado: o archivum aceita qualquer link
+`curseforge://` com `addonId` (ou `projectId`/`modId`) e `fileId`
+numéricos, e mostra cada link recebido no painel de saída -- mande essa
+linha se uma instalação por link falhar.
+
+### `archivum addons queue [-g jogo] [--remove <id>...] [--run]`
+
+Fila de instalação: com o jogo aberto, `archivum addons install <zip>
+--queue` não grava nada em `AddOns`. O zip é conferido como acima e uma
+**cópia** vai para a pasta de dados do archivum (`~/.local/share/archivum/
+queue/` ou `%LOCALAPPDATA%\archivum\queue\`), nunca para AddOns/WTF. Se for
+substituir pastas instaladas, a confirmação é pedida na hora de pôr na fila.
+Quando o jogo fecha, o app da bandeja faz primeiro o backup de saída do jogo
+(o ponto de volta), depois instala a fila (cada cópia é conferida de novo:
+SHA-256 + zip inteiro), depois sincroniza, e avisa o resultado. Se o jogo
+abrir de novo no meio, para e o resto fica na fila; um item com falha fica
+na fila com o motivo. A fila sobrevive a reinícios.
+
+Sem opções, lista a fila do jogo (id, hora, zip, pastas). `--remove <id>`
+tira itens (e apaga as cópias); `--run` instala a fila agora (jogo fechado).
 
 ### `archivum addons uninstall [-g jogo] <pasta>... [--yes]`
 
@@ -280,6 +473,21 @@ WTF ficam. Recusado com o jogo aberto.
 
 ## Configurações
 
+### `archivum copies`
+
+Compara a pasta principal de backups com a pasta de cópia (`config
+copy-dir`). O archivum copia sozinho cada backup novo (feito aqui ou
+baixado) para a pasta de cópia; ele nunca apaga nem substitui nada lá.
+
+| Comando | Efeito |
+| --- | --- |
+| `archivum copies [-g jogo]` | Quantos backups existem só na pasta principal / só na pasta de cópia |
+| `archivum copies push` | Copia agora para a pasta de cópia os backups que faltam nela |
+| `archivum copies import` | Traz para a pasta principal os backups que só existem na pasta de cópia (por exemplo, de outro PC via Syncthing). Cada um é conferido como um download; os quebrados são ignorados. Nada é restaurado |
+
+A janela tem o mesmo: Configurações > Backups mostra a pasta principal
+fixa, o campo da pasta de cópia e **Importar backups dela**.
+
 ### `archivum config`
 
 Sem argumentos, mostra o caminho do arquivo de configuração e os valores
@@ -287,12 +495,14 @@ atuais.
 
 | Comando | Efeito |
 | --- | --- |
-| `archivum config backup-dir <caminho>` | Onde os backups ficam (é criada uma subpasta por versão) |
+| `archivum config copy-dir <caminho\|off>` | Pasta de cópia opcional: cada backup novo também é copiado para ela (veja [`archivum copies`](#archivum-copies)) |
 | `archivum config keep <N>` | Backups manuais mantidos por jogo |
 | `archivum config keep-auto <N>` | Backups automáticos mantidos por jogo |
 | `archivum config language <en\|pt-BR\|auto>` | Idioma da janela (`auto` = idioma do sistema) |
 | `archivum config sync-interval <minutos\|default>` | De quanto em quanto tempo o app da bandeja sincroniza (5 a 1440 minutos; padrão 30) |
 | `archivum config sync-pause <on\|off>` | Pausa as sincronizações automáticas do app da bandeja (o backup de saída do jogo continua) |
+| `archivum config side-menu <full\|compact>` | Menu lateral da janela com nomes, ou recolhido só com ícones (o botão « / » no fim do menu faz o mesmo) |
+| `archivum config theme <dark\|light\|classic\|retail\|forever>` | Cores da janela (Configurações > Geral > Tema faz o mesmo); `dark` (escuro) é o padrão. Só as cores mudam, o layout não. Vai para a conta do Cloudsync junto com as outras configurações compartilhadas |
 
 ### `archivum` / `archivum gui`
 
@@ -305,6 +515,28 @@ Obsoleto: a janela o substitui, e ele será removido numa versão futura.
 Inicia a interface web local e a abre no navegador. `--port N` escolhe a
 porta (padrão: uma livre aleatória), `--no-browser` só mostra o link.
 Detalhes em [Interface web](ui.md).
+
+### `archivum update [check] [--json] | install`
+
+Pergunta ao servidor público de atualizações do archivum
+(`https://sync.archivum.occuria.com.br/updates/v1/archivum`, sem conta nem
+token; `ARCHIVUM_UPDATES_URL` escolhe outro, vazio = desligado) qual é a
+versão mais recente e compara com esta. `--json` mostra a resposta para
+scripts (`current`, `latest`, `newer`, `can_apply`, `error`).
+
+`install` baixa o binário deste sistema (`archivum-linux-amd64` ou
+`archivum-windows-amd64.exe`), confere o tamanho e o SHA-256 com a resposta
+do servidor e só então substitui o programa em execução (no Windows o
+arquivo antigo fica como `archivum.exe.old` e é apagado na próxima vez que
+a janela abre; downloads incompletos com mais de um dia também são apagados
+nessa hora).
+Arquivos de outro host são recusados. Depois reinicie o archivum. Versões
+compiladas do código-fonte (`version` = `dev`) nunca são substituídas:
+atualize-as pelo git.
+
+Na janela: **Configurações > Geral > Atualizações do archivum** (*Procurar
+nova versão*, depois *Atualizar para X*), e o *Procurar atualizações* da
+bandeja também avisa quando existe uma versão nova.
 
 ### `archivum version`
 

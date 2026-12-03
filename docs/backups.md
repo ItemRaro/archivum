@@ -57,8 +57,17 @@ forever_2026-11-26_180501Z_auto-prerestore.tar.gz
 - Backups made by archivum 0.1.x are named
   `<flavor>_wtf_<time>_<account>.tar.gz`. They keep working everywhere.
 
-Backups live in `<backup-dir>/<flavor>/`, by default
-`~/.local/share/archivum/backups/forever/`.
+Backups live in archivum's fixed main folder, `<backups>/<flavor>/`:
+`~/.local/share/archivum/backups/forever/` on Linux,
+`%LOCALAPPDATA%\archivum\backups\forever\` on Windows (with
+`ARCHIVUM_CONFIG` set: a `backups` folder next to that config file).
+Cloudsync works on this folder. An optional **copy folder**
+(`archivum config copy-dir <path>`) gets a copy of every new backup, for
+Google Drive, Syncthing and similar apps or as an extra safety copy.
+archivum only copies into it; reading from it happens only on
+`archivum copies import`. An older config with its own backup folder is
+migrated once: its backups are copied (and checked) into the main folder,
+and that folder becomes the copy folder.
 
 ## Format
 

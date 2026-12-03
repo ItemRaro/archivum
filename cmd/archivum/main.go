@@ -22,6 +22,7 @@ import (
 	"shiva.ddns.net/aerona-bot/archivum/internal/gameinstall"
 	"shiva.ddns.net/aerona-bot/archivum/internal/i18n"
 	"shiva.ddns.net/aerona-bot/archivum/internal/proc"
+	"shiva.ddns.net/aerona-bot/archivum/internal/urihandler"
 	"shiva.ddns.net/aerona-bot/archivum/internal/wtf"
 )
 
@@ -41,17 +42,35 @@ Usage:
   archivum show    [-g game] <ref>    details of one backup
   archivum restore [-g game] <ref> [--char Name] [--addon Name]
                    [--no-conf] [--dry-run] [--yes]
+  archivum restore-friend [-g game] <file> [--config] [--characters]
+                   [--account ACCT] [--from ACCT] [--dry-run] [--yes]
+                                      a friend's backup file: by default only
+                                      the account-wide addon settings, mapped
+                                      onto your account folder
+  archivum export  [-g game] <ref> <file or folder> [--force]
+                                      save a copy of a backup elsewhere (e.g.
+                                      to send it to a friend)
   archivum prune   [-g game] [--keep N] [--keep-auto N] [--dry-run]
 
   archivum status  [-g game]          paths, last backup, addon drift
   archivum addons  [-g game] [--compare latest|N|file]
                                       installed addons (from .toc files), or
                                       what a backup's addons need here
-  archivum addons install   [-g game] <file.zip> [--yes] [--dry-run]
+  archivum addons install   [-g game] <file.zip | link> [--yes] [--dry-run] [--queue]
+                                      link = CurseForge download link
+                                      (.../api/v1/mods/<id>/files/<id>/download)
+                                      or a forgecdn.net file link
+  archivum addons download  <link>    download only; prints the local zip path
   archivum addons uninstall [-g game] <folder>... [--yes]
+  archivum addons queue     [-g game] [--remove <id>...] [--run]
                                       replaced/uninstalled folders are moved to
                                       Interface/archivum-trash, never deleted
-  archivum config  [backup-dir <path> | keep <N> | keep-auto <N> | language en|pt-BR|auto]
+  archivum config  [copy-dir <path>|off | keep <N> | keep-auto <N> | language en|pt-BR|auto]
+                                      backups live in a fixed folder; the copy
+                                      folder gets a copy of each new backup
+  archivum copies  [-g game] [push | import]
+                                      compare / fill the copy folder, or import
+                                      backups found only there (never restores)
   archivum ui      [--port N] [--no-browser]   local web UI (deprecated: use the window)
   archivum launcher [-g game] [--set "command" | --auto] [--start]
                                       the command that opens Battle.net (Lutris
@@ -72,7 +91,27 @@ Usage:
   archivum cloud   [status]           archivum-cloudsync account (preview)
   archivum cloud   signup|login <username> [--server URL] [--device NAME]
                    [--email E] [--invite CODE]   password: one line on stdin
-  archivum cloud   logout | devices [--remove ID]
+                                      signing in makes the account the sync
+                                      target and syncs the settings once
+  archivum cloud   use | logout | devices [--remove ID]
+  archivum device  [show | --json | set [--name N] [--comment C] | forget <id>]
+                                      this PC's sync identity (random id made
+                                      once; backups carry it) and, with
+                                      Cloudsync, the account's PCs
+  archivum settings [show | push | sync | pull [--as <device id>]]
+                                      settings in the Cloudsync account (sync =
+                                      the sign-in step; the window pushes on Quit)
+                                      (shared prefs + each PC's games and
+                                      copy folder); --as = this PC is
+                                      that PC (after a reinstall)
+  archivum curseforge-links [status | on | off]
+                                      open curseforge:// links (the site's
+                                      Install button) in archivum; off gives
+                                      them back to the previous handler
+  archivum update  [check] [--json] | install
+                                      new archivum release? install = download
+                                      it from the update server, check size +
+                                      SHA-256, replace this binary
   archivum version
 
 <ref> is: latest (newest manual backup), undo (state before the last
@@ -84,7 +123,14 @@ restore), a number from "archivum list" (1 = newest), or a file name/path.
 func main() {
 	args := os.Args[1:]
 	if len(args) == 0 || (len(args) == 1 && (args[0] == "gui" || args[0] == "--tray")) {
-		runGUI(len(args) == 1 && args[0] == "--tray")
+		cleanupUpdate()
+		runGUI(len(args) == 1 && args[0] == "--tray", "")
+		return
+	}
+	// A curseforge:// link handed over by the desktop (see
+	// `archivum curseforge-links`): the window (or the running one) takes it.
+	if len(args) == 2 && args[0] == urihandler.OpenArg {
+		runGUI(false, args[1])
 		return
 	}
 	attachConsole()
@@ -123,6 +169,8 @@ func (a *app) dispatch(args []string) error {
 	case "version", "--version":
 		a.println("archivum", version)
 		return nil
+	case "update":
+		return a.update(rest)
 	}
 	p, err := config.DefaultPath()
 	if err != nil {
@@ -131,7 +179,12 @@ func (a *app) dispatch(args []string) error {
 	if a.cfg, err = config.Load(p); err != nil {
 		return err
 	}
+	if err := a.migrateBackupDir(); err != nil {
+		return err
+	}
 	switch cmd {
+	case "copies":
+		return a.copies(rest)
 	case "add":
 		return a.add(rest)
 	case "games":
@@ -139,13 +192,27 @@ func (a *app) dispatch(args []string) error {
 	case "forget":
 		return a.forget(rest)
 	case "backup":
+		// backups carry this install's device id (made + saved once)
+		if _, err := a.origin(); err != nil {
+			return err
+		}
 		return a.backup(rest)
 	case "list", "ls":
 		return a.list(rest)
 	case "show":
 		return a.show(rest)
 	case "restore":
+		if _, err := a.origin(); err != nil { // the undo backup carries it too
+			return err
+		}
 		return a.restore(rest)
+	case "restore-friend":
+		if _, err := a.origin(); err != nil { // the undo backup carries it too
+			return err
+		}
+		return a.restoreFriend(rest)
+	case "export":
+		return a.exportBackup(rest)
 	case "prune":
 		return a.prune(rest)
 	case "status":
@@ -168,6 +235,12 @@ func (a *app) dispatch(args []string) error {
 		return a.launcher(rest)
 	case "cloud":
 		return a.cloud(rest)
+	case "device":
+		return a.device(rest)
+	case "settings":
+		return a.settings(rest)
+	case "curseforge-links":
+		return a.curseforgeLinks(rest)
 	}
 	return fmt.Errorf("unknown command %q (see: archivum help)", cmd)
 }
@@ -349,6 +422,7 @@ func (a *app) backup(args []string) error {
 	if dropped, err := s.Prune(a.cfg.KeepManual, a.cfg.KeepAuto, false); err == nil && len(dropped) > 0 {
 		a.printf("  pruned %d old backup(s) (keeping %d manual, %d automatic)\n", len(dropped), a.cfg.KeepManual, a.cfg.KeepAuto)
 	}
+	a.copyOutNotice(s)
 	a.remoteNotice(s)
 	return nil
 }
@@ -372,20 +446,26 @@ func (a *app) list(args []string) error {
 		a.remoteNotice(s)
 		return nil
 	}
-	t := table{{"#", "DATE (local)", "KIND", "BUILD", "SIZE", "NOTE"}}
+	t := table{{"#", "DATE (local)", "KIND", "BUILD", "SIZE", "PC", "NOTE"}}
+	host, _ := os.Hostname()
 	for i := len(entries) - 1; i >= 0; i-- {
 		e := entries[i]
 		st, _ := os.Stat(e.Path)
-		build, note := "?", ""
+		build, note, pc := "?", "", "?"
 		if m, err := backup.ReadManifest(e.Path); err == nil {
 			build, note = dash(m.GameVersion), m.Note
+			name, here := m.Origin(a.cfg.Device, host)
+			pc = "this"
+			if !here {
+				pc = dash(name)
+			}
 		}
 		kind := e.Name.Kind
 		if kind != backup.KindManual {
 			kind = "auto:" + kind
 		}
 		t = append(t, []string{strconv.Itoa(len(entries) - i), e.Name.Time.Local().Format("2006-01-02 15:04:05"),
-			kind, build, size(st), note})
+			kind, build, size(st), pc, note})
 	}
 	a.printTable(t)
 	a.printf("\nFolder: %s\n", s.Dir())
@@ -419,6 +499,14 @@ func (a *app) show(args []string) error {
 	st, _ := os.Stat(e.Path)
 	a.printf("File:       %s (%s)\n", e.Path, size(st))
 	a.printf("Created:    %s (from %s, %s)\n", m.Created.Local().Format("2006-01-02 15:04:05 MST"), dash(m.Machine), m.Tool)
+	host, _ := os.Hostname()
+	if name, here := m.Origin(a.cfg.Device, host); m.Device != "" {
+		where := "another PC"
+		if here {
+			where = "this PC"
+		}
+		a.printf("PC:         %s (%s)\n", dash(name), where)
+	}
 	a.printf("Kind:       %s\n", m.Kind)
 	if m.Note != "" {
 		a.printf("Note:       %s\n", m.Note)
@@ -717,8 +805,12 @@ func (a *app) addons(args []string) error {
 		switch args[0] {
 		case "install":
 			return a.addonsInstall(args[1:])
+		case "download":
+			return a.addonsDownload(args[1:])
 		case "uninstall":
 			return a.addonsUninstall(args[1:])
+		case "queue":
+			return a.addonsQueue(args[1:])
 		}
 	}
 	fs := flag.NewFlagSet("addons", flag.ContinueOnError)
@@ -784,16 +876,30 @@ func (a *app) compareAddons(s *backup.Service, ref string, installed []addons.Ad
 
 func (a *app) config(args []string) error {
 	if len(args) == 0 {
-		a.printf("config file: %s\nbackup-dir:  %s\nkeep:        %d manual backups per game\nkeep-auto:   %d automatic backups per game\nlanguage:    %s\nsync-interval: %s\nsync-pause:  %s\n",
-			a.cfg.Path(), a.cfg.BackupDir, a.cfg.KeepManual, a.cfg.KeepAuto, dashAuto(a.cfg.Language),
-			syncIntervalText(a.cfg.SyncInterval), onOff(a.cfg.SyncPaused))
+		a.printf("config file: %s\nbackup-dir:  %s (fixed)\ncopy-dir:    %s\nkeep:        %d manual backups per game\nkeep-auto:   %d automatic backups per game\nlanguage:    %s\nsync-interval: %s\nsync-pause:  %s\nside-menu:   %s\ntheme:       %s\n",
+			a.cfg.Path(), a.cfg.BackupDir, copyDirText(a.cfg), a.cfg.KeepManual, a.cfg.KeepAuto, dashAuto(a.cfg.Language),
+			syncIntervalText(a.cfg.SyncInterval), onOff(a.cfg.SyncPaused), sideMenuText(a.cfg.SideCompact), themeText(a.cfg.Theme))
 		return nil
 	}
 	if len(args) != 2 {
-		return errors.New("usage: archivum config [backup-dir <path> | keep <N> | keep-auto <N> | language en|pt-BR|auto |\n" +
-			"                       sync-interval <minutes>|default | sync-pause on|off]")
+		return errors.New("usage: archivum config [copy-dir <path>|off | keep <N> | keep-auto <N> | language en|pt-BR|auto |\n" +
+			"                       sync-interval <minutes>|default | sync-pause on|off | side-menu full|compact |\n" +
+			"                       theme " + strings.Join(config.Themes, "|") + "]")
 	}
 	switch args[0] {
+	case "theme":
+		if !config.ValidTheme(args[1]) || args[1] == "" {
+			return errors.New("theme must be one of: " + strings.Join(config.Themes, ", "))
+		}
+		a.cfg.Theme = args[1]
+		if a.cfg.Theme == config.Themes[0] {
+			a.cfg.Theme = "" // the default: follows a future default change
+		}
+	case "side-menu":
+		if args[1] != "full" && args[1] != "compact" {
+			return errors.New("side-menu must be full or compact")
+		}
+		a.cfg.SideCompact = args[1] == "compact"
 	case "sync-interval":
 		n := 0
 		if args[1] != "default" {
@@ -816,11 +922,21 @@ func (a *app) config(args []string) error {
 		}
 		a.cfg.Language = l
 	case "backup-dir":
+		return fmt.Errorf("the main backup folder is fixed now (%s); for a second folder that archivum copies backups into "+
+			"(Google Drive, Syncthing, ...) use: archivum config copy-dir <path>", a.cfg.BackupDir)
+	case "copy-dir":
+		if args[1] == "off" || args[1] == "" {
+			a.cfg.CopyDir = ""
+			break
+		}
 		abs, err := filepath.Abs(args[1])
 		if err != nil {
 			return err
 		}
-		a.cfg.BackupDir = abs
+		if filepath.Clean(abs) == filepath.Clean(a.cfg.BackupDir) || strings.HasPrefix(abs, filepath.Clean(a.cfg.BackupDir)+string(filepath.Separator)) {
+			return fmt.Errorf("the copy folder can't be the main backup folder (%s) or inside it", a.cfg.BackupDir)
+		}
+		a.cfg.CopyDir = abs
 	case "keep", "keep-auto":
 		n, err := strconv.Atoi(args[1])
 		if err != nil || n < 1 {

@@ -30,7 +30,6 @@ func newGUITest(t *testing.T, lang string) (*guiTest, string) {
 	t.Setenv("ARCHIVUM_CONFIG", filepath.Join(t.TempDir(), "config.json"))
 	exe := testutil.Game(t)
 	cli(t, "add", exe)
-	cli(t, "config", "backup-dir", t.TempDir())
 	cli(t, "config", "language", lang)
 	gt := &guiTest{t: t}
 	a := test.NewTempApp(t)

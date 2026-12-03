@@ -18,9 +18,9 @@ func TestSyncBackground(t *testing.T) {
 	type machine struct{ cfg, exe, dir string }
 	use := func(m machine) { t.Setenv("ARCHIVUM_CONFIG", m.cfg) }
 	setup := func() machine {
-		m := machine{cfg: filepath.Join(t.TempDir(), "config.json"), exe: testutil.Game(t), dir: t.TempDir()}
+		m := machine{cfg: filepath.Join(t.TempDir(), "config.json"), exe: testutil.Game(t)}
+		m.dir = filepath.Join(filepath.Dir(m.cfg), "backups") // the fixed main folder
 		use(m)
-		cli(t, "config", "backup-dir", m.dir)
 		cli(t, "add", m.exe)
 		cli(t, "remote", "set", "folder", shared)
 		return m

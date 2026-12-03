@@ -22,7 +22,6 @@ if [ ! -e "$F/Wow.exe" ]; then
   printf '## Title: Auctionator\n## Version: 354\n## X-Curse-Project-ID: 21500\n' > "$F/Interface/AddOns/Auctionator/Auctionator.toc"
   BIN=${BIN:-.build/archivum}
   "$BIN" add "$F/Wow.exe"
-  "$BIN" config backup-dir "$S/backups"
   "$BIN" backup --note "first backup"
   echo 'CHAR=2' > "$F/WTF/Account/300954433#1/91/Lylleen-Cappin/SavedVariables/Auctionator.lua"
   "$BIN" backup --note "second"

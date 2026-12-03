@@ -41,23 +41,24 @@ install -Dm755 archivum-linux-amd64 ~/.local/bin/archivum
 archivum          # abre a janela
 ```
 
-`~/.local/bin` precisa estar no seu `PATH`. No Linux a janela precisa de
-OpenGL e X11 ou Wayland, que todo desktop já tem. Toda release traz também
+`~/.local/bin` precisa estar no seu `PATH`. No Linux a janela precisa do
+GTK 3 e do WebKitGTK 4.1 (o `./install.sh` confere e oferece instalar); no
+Windows ela usa o WebView2, que o Windows 10/11 já tem. Toda release traz também
 um arquivo `SHA256SUMS`. Veja em [instalação](installation.md) como conferir
 o download com ele.
 
 ### Compilar a partir do código
 
-Precisa do Go 1.22 ou mais novo, de um compilador C e dos headers de
-desenvolvimento de OpenGL/X11/Wayland (a janela usa o
-[Fyne](https://fyne.io)). No Debian/Ubuntu:
+Precisa do Go, gcc, pkg-config e dos arquivos de desenvolvimento do GTK 3
+e do WebKitGTK 4.1 (a janela usa o [Wails](https://wails.io) e a
+visualização web do sistema). No Debian/Ubuntu:
 
 ```sh
-sudo apt install gcc libgl1-mesa-dev xorg-dev libwayland-dev libxkbcommon-dev
+sudo apt install golang gcc pkg-config libgtk-3-dev libwebkit2gtk-4.1-dev
 git clone https://shiva.ddns.net/aerona-bot/archivum.git
 cd archivum
-go build -trimpath -ldflags "-s -w -X main.version=$(cat VERSION)" -o archivum ./cmd/archivum
-install -Dm755 archivum ~/.local/bin/archivum
+./build.sh                       # -> dist/archivum (./build.sh --windows -> dist/archivum.exe)
+./install.sh install --local dist/archivum
 ```
 
 Outros sistemas, a compilação para Windows e uma imagem Docker com tudo:
@@ -184,3 +185,7 @@ escolha qual com `-g <nome>`.
 ## Licença
 
 Ainda não definida. Até lá, todos os direitos reservados.
+
+A janela embute a fonte Cinzel (Copyright 2020 The Cinzel Project
+Authors), sob a SIL Open Font License 1.1:
+[internal/wui/frontend/fonts/Cinzel-OFL.txt](../../internal/wui/frontend/fonts/Cinzel-OFL.txt).

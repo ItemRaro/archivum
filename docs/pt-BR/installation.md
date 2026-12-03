@@ -2,6 +2,47 @@
 
 > 🇺🇸 [English version](../installation.md)
 
+## Linux: script de instalação
+
+O `install.sh` instala o archivum para o seu usuário (sem root): o programa
+em `~/.local/bin`, uma entrada no menu de aplicativos com o ícone e uma
+verificação diária de versões novas que manda uma notificação. Com a
+atualização automática ligada, a verificação instala a versão nova sozinha
+(com o checksum conferido no `SHA256SUMS`); senão, você é avisado uma vez a
+cada versão nova.
+
+```sh
+git clone -b dev https://shiva.ddns.net/aerona-bot/archivum.git && cd archivum
+./install.sh install                 # última versão
+./install.sh install --auto-update   # ... e instala as próximas sozinho
+./install.sh install --build         # compila este clone (./build.sh) e instala
+```
+
+As versões vêm do servidor público de atualizações do archivum
+(`https://sync.archivum.occuria.com.br/updates/v1/archivum`, sem token; o
+SHA-256 de cada arquivo é conferido, e arquivos de qualquer outro host são
+recusados). Use `ARCHIVUM_UPDATES_URL` para outro servidor, ou deixe vazio
+para não usá-lo. Quando o servidor de atualizações não responde, o script
+usa o GitLab, que precisa de um token com `read_api` enquanto o repositório
+for privado: `--token <token>` uma vez (salvo com modo 600 para as
+verificações) ou `ARCHIVUM_TOKEN`. O token só é enviado ao GitLab. O script
+também confere o GTK 3 e o WebKitGTK 4.1 e oferece instalá-los.
+
+Depois de instalado, o script fica em `~/.local/share/archivum-installer/`:
+
+```sh
+~/.local/share/archivum-installer/install.sh status
+~/.local/share/archivum-installer/install.sh update            # agora
+~/.local/share/archivum-installer/install.sh auto-update on    # ou off
+~/.local/share/archivum-installer/install.sh uninstall         # mantém configurações e backups
+~/.local/share/archivum-installer/install.sh uninstall --purge # pergunta e apaga também
+```
+
+A desinstalação também remove a entrada do menu, o ícone, a entrada de
+"Iniciar com o sistema" e a verificação de versões (`archivum-update.timer`).
+Um archivum aberto continua na versão antiga até você sair pela bandeja e
+abrir de novo.
+
 ## Baixar uma versão pronta
 
 Cada release na
@@ -11,11 +52,19 @@ Cada release na
 | --- | --- |
 | `archivum-linux-amd64` | Linux em x86-64 (a maioria dos desktops e notebooks) |
 | `archivum-windows-amd64.exe` | Windows 10/11 em x86-64 |
+| `archivum-install.sh` | o script de instalação Linux daquela versão (usado pelo servidor de atualizações) |
+| `archivum-logo.svg` | o ícone do menu de aplicativos (usado pelo script de instalação) |
 | `SHA256SUMS` | Checksums dos arquivos acima |
 
-O binário de Linux usa a biblioteca C e as bibliotecas OpenGL/X11 do
-sistema (a janela é desenhada com OpenGL), que toda distribuição desktop
-tem. O binário de Windows não depende de nada.
+O binário de Linux usa o GTK 3 e o WebKitGTK 4.1 do sistema (Debian/Ubuntu
+`libgtk-3-0 libwebkit2gtk-4.1-0`, Arch `gtk3 webkit2gtk-4.1`; o script de
+instalação confere). O binário de Windows precisa do runtime WebView2, que
+o Windows 10/11 já tem.
+
+Versões terminadas em `-beta` (também `-beta.2`, `-rc`...) são
+pré-lançamentos da versão antes do traço: `0.6.0-beta` vem antes da
+`0.6.0`. O script de instalação e a atualização do app tratam elas como
+releases normais e passam para a versão final quando ela sair.
 
 ### Conferir o download
 
@@ -50,34 +99,38 @@ archivum avisa e pede que você confirme que o jogo está fechado.
 
 ## Compilar a partir do código
 
-Requisitos: Go 1.22 ou mais novo, git, um compilador C e os headers de
-desenvolvimento de OpenGL, X11 e Wayland (o [Fyne](https://fyne.io), o
-toolkit da janela, usa cgo).
+Requisitos: Go (a versão do `go.mod`; com `GOTOOLCHAIN=auto` um Go mais
+antigo baixa ela), git, gcc, pkg-config e os arquivos de desenvolvimento do
+GTK 3 + WebKitGTK 4.1. A janela é o [Wails](https://wails.io) v3 sobre a
+visualização web do sistema (cgo no Linux).
 
 | Sistema | Pacotes |
 | --- | --- |
-| Debian/Ubuntu | `gcc libgl1-mesa-dev xorg-dev libwayland-dev libxkbcommon-dev` |
-| Fedora | `gcc libXcursor-devel libXrandr-devel mesa-libGL-devel libXi-devel libXinerama-devel libXxf86vm-devel wayland-devel libxkbcommon-devel` |
-| Arch | `gcc libxcursor libxrandr libxinerama libxi mesa wayland libxkbcommon` |
+| Debian/Ubuntu | `golang gcc pkg-config libgtk-3-dev libwebkit2gtk-4.1-dev` |
+| Fedora | `golang gcc pkgconf gtk3-devel webkit2gtk4.1-devel` |
+| Arch/CachyOS | `go gcc pkgconf gtk3 webkit2gtk-4.1` |
 
 ```sh
 git clone https://shiva.ddns.net/aerona-bot/archivum.git
 cd archivum
-go build -trimpath -ldflags "-s -w -X main.version=$(cat VERSION)" -o archivum ./cmd/archivum
-./archivum version
+./build.sh            # -> dist/archivum
+dist/archivum version
 ```
 
-`-X main.version=...` só define o que `archivum version` mostra. Sem ele, o
-binário informa `dev`.
+O `./build.sh` grava `VERSION-dev+<commit>` como versão (o que
+`archivum version` mostra; builds do código nunca são trocados pela
+atualização do app). `ARCHIVUM_VERSION=<x.y.z> ./build.sh` define outra,
+como o CI faz nas releases.
 
-O binário de Windows é compilado com o MinGW (pacote Debian
-`gcc-mingw-w64-x86-64`); `-H windowsgui` faz dele um programa gráfico, sem
-janela de console:
+O binário de Windows é compilado só com Go (sem cgo, sem MinGW); o WebView2
+já vem no Windows 10/11:
 
 ```sh
-CGO_ENABLED=1 GOOS=windows GOARCH=amd64 CC=x86_64-w64-mingw32-gcc \
-  go build -trimpath -ldflags "-s -w -H windowsgui" -o archivum.exe ./cmd/archivum
+./build.sh --windows  # -> dist/archivum.exe
 ```
+
+O `./build.sh --fyne` ainda compila a janela Fyne antiga da 0.5.x (precisa
+dos headers de OpenGL/X11/Wayland); ela não sai mais nas releases.
 
 Não quer instalar os headers? `scripts/dev.Dockerfile` é uma imagem com
 todos eles (veja [desenvolvimento](development.md#testes)).
@@ -93,19 +146,23 @@ todos eles (veja [desenvolvimento](development.md#testes)).
 - No Linux, `XDG_CONFIG_HOME` e `XDG_DATA_HOME` são respeitados.
 - `ARCHIVUM_CONFIG=/caminho/config.json` faz o archivum usar outro arquivo de
   configuração. É útil para testes.
-- Os backups podem ir para qualquer lugar, por exemplo um disco maior:
-  `archivum config backup-dir /mnt/dados/wow-backups`.
+- A pasta principal de backups é fixa. Para manter também uma cópia em
+  outro lugar (uma pasta do Google Drive/Syncthing ou um disco maior):
+  `archivum config copy-dir /mnt/dados/wow-backups`.
 
 O arquivo de configuração é JSON simples, escrito pelo próprio archivum.
 Normalmente não é preciso editá-lo.
 
 ## Atualizar
 
-Baixe o binário novo e substitua o antigo. A configuração e os backups são
+Com o script de instalação: `install.sh update` (ou a atualização automática,
+acima). À mão: baixe o binário novo e substitua o antigo. A configuração e os backups são
 mantidos. Cada backup registra a versão do seu formato, e versões novas do
 archivum continuam lendo os formatos antigos.
 
 ## Desinstalar
+
+Com o script de instalação: `install.sh uninstall [--purge]` (acima). À mão:
 
 ```sh
 rm ~/.local/bin/archivum

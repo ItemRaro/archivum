@@ -131,7 +131,7 @@ func (f *Folder) List(ctx context.Context, flavor string) ([]Object, error) {
 // and renamed, then the record is written the same way. An existing key is
 // refused (backup names carry the time to the second, so a clash means
 // the same backup was already uploaded).
-func (f *Folder) Put(ctx context.Context, key, srcPath, machine string) (Object, error) {
+func (f *Folder) Put(ctx context.Context, key, srcPath string, from Origin) (Object, error) {
 	data, rec, err := f.paths(key)
 	if err != nil {
 		return Object{}, err
@@ -160,7 +160,7 @@ func (f *Folder) Put(ctx context.Context, key, srcPath, machine string) (Object,
 	if err != nil {
 		return Object{}, err
 	}
-	obj := Object{Key: key, Size: n, SHA256: sum, Machine: machine, Uploaded: f.now()}
+	obj := Object{Key: key, Size: n, SHA256: sum, Machine: from.Machine, Device: from.Device, Uploaded: f.now()}
 	body, err := json.MarshalIndent(Record{Format: RecordFormat, Object: obj}, "", "  ")
 	if err != nil {
 		return Object{}, err

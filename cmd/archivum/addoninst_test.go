@@ -47,7 +47,8 @@ func TestAddonsInstallUninstall(t *testing.T) {
 		"Details/Details.toc": "## Title: Details!\n## Version: 2\n",
 		"Details/a.lua":       "A=1",
 	})
-	if out := cli(t, "addons", "install", z, "--dry-run"); !strings.Contains(out, "Details") || !strings.Contains(out, "(new)") {
+	if out := cli(t, "addons", "install", z, "--dry-run"); !strings.Contains(out, "Details") || !strings.Contains(out, "(new)") ||
+		!strings.HasPrefix(out, "Addon: Details!\n") {
 		t.Fatal(out)
 	}
 	if _, err := os.Stat(filepath.Join(addonsDir, "Details")); err == nil {

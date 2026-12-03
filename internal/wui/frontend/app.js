@@ -6,13 +6,16 @@
 const S = {
   lang: "en", texts: {}, version: "",
   tab: "games",
-  side: { games: "home", addons: "diff", settings: "backups" },
+  compact: false,        // side menu collapsed to icons (saved in config)
+  side: { games: "home", addons: "manage", settings: "general" },
   open: new Set(),       // expanded game cards
   last: null,            // last action result shown in the output panel
   addonsGame: "",        // game picked on the Addons tab
   addonsBackup: "",      // backup the differences compare with ("" = newest)
   addonOpen: new Set(),  // expanded addon cards
   detection: null,
+  pendingLink: "",       // curseforge:// link to put in Addons > Install
+  originFilter: {},      // game -> backups shown: "" all, "@here", or a PC name
 };
 
 // api().Method(args...) calls the bound Go method wui.App.Method through the
@@ -104,11 +107,44 @@ function ask(title, body, okLabel, danger = false, noCancel = false) {
 
 // ---- shell -----------------------------------------------------------------
 
+// SIDES = each top tab's side tabs: [id, label, icon].
 const SIDES = {
-  games: [["home", () => t("side_my_games")], ["add", () => t("side_add_game")]],
-  addons: [["diff", () => t("side_diff")], ["manage", () => t("side_manage")], ["install", () => t("side_install")]],
-  settings: [["backups", () => t("backups")], ["general", () => t("side_general")], ["cloudsync", () => t("side_cloudsync")]],
+  games: [["home", () => t("side_my_games"), "gamepad"], ["add", () => t("side_add_game"), "plus"]],
+  addons: [["manage", () => t("side_manage"), "puzzle"], ["diff", () => t("side_diff"), "compare"],
+    ["install", () => t("side_install"), "download"], ["queue", () => t("side_queue"), "clock"]],
+  settings: [["general", () => t("side_general"), "gear"], ["backups", () => t("backups"), "archive"],
+    ["addons", () => t("side_addons_settings"), "link"], ["device", () => t("side_device"), "monitor"],
+    ["cloudsync", () => t("side_cloudsync"), "cloud"]],
 };
+
+// ICONS = the side tabs' line icons (24 x 24, drawn with currentColor so
+// every theme colors them). Own simple paths, no icon library.
+const ICON_PATHS = {
+  gamepad: '<path d="M6.5 6h11a4 4 0 0 1 3.95 3.4l.95 6.6a2.7 2.7 0 0 1-4.9 1.9L16 16H8l-1.5 1.9a2.7 2.7 0 0 1-4.9-1.9l.95-6.6A4 4 0 0 1 6.5 6z"/><path d="M8 9.5v4M6 11.5h4"/><circle cx="15.5" cy="10.5" r=".6"/><circle cx="17.5" cy="12.5" r=".6"/>',
+  plus: '<circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/>',
+  compare: '<path d="M8 3 4 7l4 4M4 7h16M16 13l4 4-4 4M20 17H4"/>',
+  puzzle: '<path d="M10 4.5a2 2 0 0 1 4 0V6h3.5a.5.5 0 0 1 .5.5V10h1.5a2 2 0 0 1 0 4H18v3.5a.5.5 0 0 1-.5.5H14v-1.5a2 2 0 0 0-4 0V18H6.5a.5.5 0 0 1-.5-.5V14h1.5a2 2 0 0 0 0-4H6V6.5a.5.5 0 0 1 .5-.5H10z"/>',
+  download: '<path d="M12 3v12M7 10l5 5 5-5M5 20h14"/>',
+  clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/>',
+  archive: '<rect x="3" y="4" width="18" height="4" rx="1"/><path d="M5 8v11a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8M10 12h4"/>',
+  gear: '<path d="M19.30 9.88L21.88 10.44L21.88 13.56L19.30 14.12L18.66 15.66L20.09 17.88L17.88 20.09L15.66 18.66L14.12 19.30L13.56 21.88L10.44 21.88L9.88 19.30L8.34 18.66L6.12 20.09L3.91 17.88L5.34 15.66L4.70 14.12L2.12 13.56L2.12 10.44L4.70 9.88L5.34 8.34L3.91 6.12L6.12 3.91L8.34 5.34L9.88 4.70L10.44 2.12L13.56 2.12L14.12 4.70L15.66 5.34L17.88 3.91L20.09 6.12L18.66 8.34Z"/><circle cx="12" cy="12" r="3.2"/>',
+  monitor: '<rect x="2.5" y="4" width="19" height="13" rx="2"/><path d="M8 21h8M12 17v4"/>',
+  link: '<path d="M10 13.5a4.5 4.5 0 0 0 6.8.5l2.9-2.9a4.5 4.5 0 0 0-6.4-6.4l-1.6 1.6"/><path d="M14 10.5a4.5 4.5 0 0 0-6.8-.5l-2.9 2.9a4.5 4.5 0 0 0 6.4 6.4l1.6-1.6"/>',
+  cloud: '<path d="M7 19a4.5 4.5 0 0 1-.6-8.96A6 6 0 0 1 18 9.5h.5a4.75 4.75 0 0 1 0 9.5z"/><path d="M12 12v5M9.5 14.5 12 12l2.5 2.5"/>',
+};
+
+// sideIcon = the icon of a side tab, by what that page does.
+function sideIcon(name) {
+  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  svg.setAttribute("viewBox", "0 0 24 24");
+  svg.setAttribute("fill", "none");
+  svg.setAttribute("stroke", "currentColor");
+  svg.setAttribute("stroke-width", "1.8");
+  svg.setAttribute("stroke-linecap", "round");
+  svg.setAttribute("stroke-linejoin", "round");
+  svg.innerHTML = ICON_PATHS[name] || ICON_PATHS.gear; // static strings above only
+  return svg;
+}
 
 function applyTexts() {
   document.documentElement.lang = S.lang;
@@ -125,16 +161,38 @@ async function render() {
   output(S.last); // the empty-output hint follows the language too
   for (const b of document.querySelectorAll(".tab")) b.classList.toggle("active", b.dataset.tab === S.tab);
   const side = document.getElementById("side");
-  side.replaceChildren(...SIDES[S.tab].map(([id, label]) =>
+  document.body.classList.toggle("compact", S.compact);
+  const glyph = el("span.side-toggle-ico", { "aria-hidden": "true" });
+  const toggle = el("button.side-toggle", {
+    type: "button", id: "side-toggle",
+    onclick: async () => {
+      S.compact = !S.compact;
+      paintToggle(); // no re-render: the page keeps what was typed
+      const r = await call("SetSideCompact", S.compact);
+      if (r.err) output(r);
+    },
+  }, glyph);
+  const paintToggle = () => {
+    document.body.classList.toggle("compact", S.compact);
+    const label = S.compact ? t("side_expand") : t("side_collapse");
+    toggle.title = label;
+    toggle.setAttribute("aria-label", label);
+    toggle.setAttribute("aria-expanded", S.compact ? "false" : "true");
+    glyph.textContent = S.compact ? "»" : "«";
+  };
+  paintToggle();
+  side.replaceChildren(...SIDES[S.tab].map(([id, label, icon]) =>
     el("button.side-tab" + (S.side[S.tab] === id ? ".active" : ""), {
-      type: "button", "data-side": id,
+      type: "button", "data-side": id, "data-label": label(), title: label(),
       onclick: () => { S.side[S.tab] = id; render(); },
-    }, el("span", {}, label()), el("span.count", { id: "count-" + id }))));
+    }, el("span.side-ico", { "aria-hidden": "true" }, sideIcon(icon), el("span.badge.dot", { id: "dot-" + id, hidden: true })),
+    el("span.side-label", {}, label()))), toggle);
   const content = document.getElementById("content");
   const page = PAGES[S.tab + "/" + S.side[S.tab]];
   content.replaceChildren(el("p.muted", {}, t("loading")));
   try {
     content.replaceChildren(...[].concat(await page()));
+    refreshBadges(); // after the page: it may have picked the game
   } catch (e) {
     content.replaceChildren(el("p.error", {}, t("error_prefix") + String(e)));
   }
@@ -191,17 +249,19 @@ async function fillGame(body, g) {
       output(r);
       if (!r.err) render();
     }, "primary"),
-    launchBtn);
+    launchBtn,
+    btn(t("friend_restore"), () => friendFlow(g, false, false, false)));
   const cmd = el("input.grow.mono", { type: "text", spellcheck: "false" });
   const src = el("div.muted", {});
   const launcherBox = el("div.launcher", {},
     el("label", {}, t("launcher_cmd")),
+    el("div.muted.small", {}, t("launcher_hint")),
     el("div.row", {}, cmd, btn(t("save"), async () => {
       const r = await call("SetLauncher", g.name, cmd.value);
       output(r);
       fillLauncher();
     })),
-    src, el("div.muted.small", {}, t("launcher_hint")));
+    src);
   async function fillLauncher() {
     const l = await call("Launcher", g.name);
     cmd.value = l.cmd || "";
@@ -214,14 +274,57 @@ async function fillGame(body, g) {
   body.replaceChildren(el("div.muted.mono", {}, g.exe), actions, launcherBox, el("h3", {}, t("backups")), list);
   const items = await call("Backups", g.name);
   if (!items || items.length === 0) { list.replaceChildren(el("p.muted", {}, t("no_backups"))); return; }
-  list.replaceChildren(...items.map((b, i) => el("div.item", {},
+  // backups from other PCs carry their name; a filter appears when there
+  // is more than one origin
+  const others = [...new Set(items.filter((b) => !b.here).map((b) => b.from || "?"))].sort();
+  const fill = () => {
+    const f = S.originFilter[g.name] || "";
+    const shown = items.map((b, i) => [b, i]).filter(([b]) =>
+      f === "" || (f === "@here" ? b.here : !b.here && (b.from || "?") === f));
+    list.replaceChildren(...shown.map(([b, i]) => backupRow(g, b, i)));
+    if (shown.length === 0) list.append(el("p.muted", {}, t("no_backups")));
+  };
+  if (others.length > 0) {
+    const sel = el("select", { id: "origin-filter" },
+      el("option", { value: "" }, t("origin_all")),
+      el("option", { value: "@here" }, t("origin_here")),
+      others.map((n) => el("option", { value: n }, n)));
+    sel.value = S.originFilter[g.name] || "";
+    sel.addEventListener("change", () => { S.originFilter[g.name] = sel.value; fill(); });
+    list.before(el("div.row", {}, el("label", { for: "origin-filter" }, t("origin_filter")), sel));
+  }
+  fill();
+}
+
+function backupRow(g, b, i) {
+  return el("div.item", {},
     el("div.item-main", {},
       el("div", {}, el("b", {}, (i + 1) + ". " + b.time), " ",
         el("span.pill", {}, b.kind ? t("kind_auto", b.kind) : t("kind_manual")), " ",
+        b.here ? null : el("span.pill.warn", {}, t("origin_from", b.from || "?")), b.here ? null : " ",
         el("span.muted", {}, (b.build || "-") + "  " + b.size)),
       b.note ? el("div.note", {}, b.note) : null),
     btn(t("restore"), () => restoreFlow(g, b.file, false)),
-    btn(t("delete"), () => deleteFlow(g, b.file), "danger"))));
+    exportBtn(g, b.file),
+    btn(t("delete"), () => deleteFlow(g, b.file), "danger"));
+}
+
+function exportBtn(g, file) {
+  const b = btn(t("export"), () => exportFlow(g, file));
+  b.title = t("export_tip");
+  return b;
+}
+
+// exportFlow saves a copy of a backup: the place comes from the system save
+// dialog (Go keeps the path); an existing file is replaced only after a yes.
+async function exportFlow(g, file) {
+  const r = await call("ExportBackup", g.name, file);
+  if (r.replace) {
+    if (!(await ask(t("export_replace"), [el("p", {}, t("export_ask", r.replace))], t("export_replace"), true))) return;
+    output(await call("ExportReplace"));
+    return;
+  }
+  if (r.out || r.err) output(r);
 }
 
 async function restoreFlow(g, file, keepConf) {
@@ -237,6 +340,35 @@ async function restoreFlow(g, file, keepConf) {
   body.push(el("label.check", {}, check, t("keep_conf")));
   if (!(await ask(t("restore_preview"), body, t("restore_confirm")))) return;
   const r = await call("Restore", g.name, file, keepConf, false);
+  output(r);
+  render();
+}
+
+// friendFlow restores a friend's backup file: picked once in the system
+// dialog (Go keeps the path), then preview + two opt-in extras.
+async function friendFlow(g, conf, chars, picked) {
+  if (!picked) {
+    const p = await call("PickFriendBackup");
+    if (!p || !p.name) return;
+    S.friendName = p.name;
+  }
+  const plan = await call("FriendRestore", g.name, conf, chars, true);
+  if (plan.err) { output(plan); return; }
+  const again = (c, ch) => {
+    document.getElementById("dlg").close("cancel");
+    friendFlow(g, c, ch, true);
+  };
+  const cConf = el("input", { type: "checkbox", id: "friendconf", checked: conf });
+  cConf.addEventListener("change", () => again(cConf.checked, chars));
+  const cChars = el("input", { type: "checkbox", id: "friendchars", checked: chars });
+  cChars.addEventListener("change", () => again(conf, cChars.checked));
+  const body = [el("p", {}, t("friend_ask", S.friendName || "")), el("pre.plan", {}, plan.out)];
+  if (!g.runCheck) body.push(el("p.warn-text", {}, t("cant_check_running")));
+  body.push(el("p.muted.small", {}, t("friend_help")),
+    el("label.check", {}, cConf, t("friend_config")),
+    el("label.check", {}, cChars, t("friend_chars")));
+  if (!(await ask(t("friend_preview"), body, t("friend_confirm")))) return;
+  const r = await call("FriendRestore", g.name, conf, chars, false);
   output(r);
   render();
 }
@@ -320,27 +452,41 @@ function addonCard(a, extra, installed = false) {
   return card;
 }
 
-function setCount(id, text) {
-  const n = document.getElementById("count-" + id);
-  if (n) n.textContent = text;
-}
-
-// counts fills the Addons side-tab counts from a comparison view.
-function counts(v) {
-  setCount("diff", "(-" + v.missing.length + "/+" + v.extra.length + ")");
-  setCount("manage", "(" + v.installed.length + ")");
-}
-
-// refreshCounts updates the counts without the busy overlay (Install page).
-async function refreshCounts() {
-  try { counts(await api().Addons(S.addonsGame, S.addonsBackup)); } catch (e) { /* counts are optional */ }
+// refreshBadges paints the red alerts (no busy overlay: only a hint):
+// a plain dot on the Addons top tab when any game differs from its newest
+// backup or has queued installs, and on the Addons pages a dot with the
+// number on the icon of Differences (missing + extra addons) and Queue.
+async function refreshBadges() {
+  let m;
+  try { m = await api().AddonAlerts(); } catch (e) { return; }
+  const top = document.getElementById("badge-addons");
+  if (top) {
+    top.hidden = !m.alert;
+    top.textContent = "";
+    top.title = t("addons_alert");
+    top.setAttribute("aria-label", t("addons_alert"));
+  }
+  const games = m.games || {};
+  const g = games[S.addonsGame] || games[Object.keys(games)[0]];
+  if (S.tab !== "addons" || !g) return;
+  const dot = (id, n, label) => {
+    const node = document.getElementById("dot-" + id);
+    if (!node) return;
+    node.hidden = !(n > 0);
+    node.textContent = n > 99 ? "99+" : String(n);
+    node.title = label;
+    // collapsed menu: the tab's tooltip carries the alert too
+    const tab = node.closest(".side-tab");
+    if (tab) tab.title = tab.dataset.label + (n > 0 ? " - " + label : "");
+  };
+  dot("diff", g.missing + g.extra, t("badge_diff", g.missing + g.extra, g.missing, g.extra));
+  dot("queue", g.queue, t("badge_queue", g.queue));
 }
 
 async function addonsDiff() {
   const { games, head } = await addonsHeader();
   if (games.length === 0) return head;
   const v = await call("Addons", S.addonsGame, S.addonsBackup);
-  counts(v);
   const out = [...head];
   if (v.backups.length === 0) { out.push(el("p.muted", {}, t("no_backups"))); return out; }
   const sel = el("select", { onchange: (e) => { S.addonsBackup = e.target.value; render(); } },
@@ -365,7 +511,6 @@ async function addonsManage() {
   const { games, head } = await addonsHeader();
   if (games.length === 0) return head;
   const v = await call("Addons", S.addonsGame, S.addonsBackup);
-  counts(v);
   return [...head, el("p.muted.mono", {}, t("addons_dir", v.dir)), el("p.summary", {}, t("installed_count", v.installed.length)),
     el("div.cards", {}, v.installed.map((a) => addonCard(a, null, true)))];
 }
@@ -374,30 +519,82 @@ async function addonsInstall() {
   const { games, head } = await addonsHeader();
   if (games.length === 0) return head;
   const zip = el("input.grow.mono", { type: "text", spellcheck: "false", placeholder: t("zip_placeholder") });
+  const fromDesktop = S.pendingLink; // keep the raw link visible in the output
   const go = async () => {
+    const link = zip.value.trim();
+    if (/^(https?:\/\/|curseforge:)/i.test(link)) {
+      // links are downloaded once; the field then holds the local zip
+      const pre = fromDesktop && link === fromDesktop ? t("link_received", link) : "";
+      output({ out: [pre, t("downloading", link)].filter(Boolean).join("\n") });
+      const f = await call("FetchAddon", link);
+      output({ out: [pre, f.out].filter(Boolean).join("\n"), err: f.err });
+      if (f.err) return;
+      zip.value = f.path;
+    }
     const plan = await call("InstallZip", S.addonsGame, zip.value, true);
     if (plan.err) { output(plan); return; }
-    // the CLI's "Dry run: nothing changed." line is noise in a confirm dialog
-    const preview = plan.out.split("\n").filter((l) => !l.startsWith("Dry run:")).join("\n");
-    const body = [el("p", {}, t("install_ask", S.addonsGame)), el("pre.plan", {}, preview)];
+    // the CLI's "Dry run: nothing changed." line is noise in a confirm dialog;
+    // its "Addon: <title>" line becomes the dialog's heading
+    const lines = plan.out.split("\n");
+    const titleLine = lines.find((l) => l.startsWith("Addon: "));
+    const addonTitle = titleLine ? titleLine.slice("Addon: ".length).trim() : "";
+    const preview = lines.filter((l) => !l.startsWith("Dry run:") && l !== titleLine).join("\n");
     const g = games.find((x) => x.name === S.addonsGame);
+    const queue = g && g.running; // game open: nothing written now, queued for its exit
+    const body = [];
+    if (addonTitle && addonTitle !== "-") body.push(el("h2.addon-title", {}, addonTitle));
+    body.push(el("p", {}, queue ? t("queue_ask", S.addonsGame) : t("install_ask", S.addonsGame)), el("pre.plan", {}, preview));
     if (g && !g.runCheck) body.push(el("p.warn-text", {}, t("cant_check_running")));
-    if (!(await ask(t("install_title"), body, t("install_confirm")))) return;
-    output(await call("InstallZip", S.addonsGame, zip.value, false));
-    refreshCounts();
+    if (!(await ask(t("install_title"), body, queue ? t("queue_confirm") : t("install_confirm")))) return;
+    output(queue ? await call("QueueZip", S.addonsGame, zip.value) : await call("InstallZip", S.addonsGame, zip.value, false));
+    refreshBadges();
   };
-  refreshCounts();
+  if (S.pendingLink) {
+    // a curseforge:// link from the desktop: fill it in and go straight to
+    // the download + confirm dialog (nothing is installed without the OK)
+    zip.value = S.pendingLink;
+    S.pendingLink = "";
+    setTimeout(go, 0);
+  }
   return [...head, el("h1", {}, t("install_title")), el("p.muted", {}, t("install_hint")),
     el("div.row", {}, zip,
       btn(t("browse_zip"), async () => { const p = await call("BrowseZip"); if (p) zip.value = p; }),
       btn(t("install_check"), go, "primary"))];
 }
 
+// addonsQueue: installs waiting for the game to close (Marcus: the game
+// runs -> queue; on exit: backup first, then the queue, then sync).
+async function addonsQueue() {
+  const { games, head } = await addonsHeader();
+  if (games.length === 0) return head;
+  const items = (await call("Queue", S.addonsGame)) || [];
+  const out = [...head, el("h1", {}, t("side_queue")), el("p.muted", {}, t("queue_hint"))];
+  if (items.length === 0) { out.push(el("p.muted", {}, t("queue_empty"))); return out; }
+  const g = games.find((x) => x.name === S.addonsGame);
+  const run = btn(t("queue_run"), async () => {
+    output(await call("QueueRun", S.addonsGame));
+    render();
+  }, "primary");
+  if (g && g.running) { run.disabled = true; run.title = t("blocked_addons", g.pid); }
+  out.push(el("div.row", {}, run));
+  out.push(el("div.cards", {}, items.map((it) => el("div.card.small.queue-item", {},
+    el("div.card-main", {}, el("div.card-title", {}, it.name),
+      el("div.muted", {}, it.added + "  ·  " + it.folders.join(", ")),
+      it.replace ? el("div.muted", {}, t("queue_replaces")) : null,
+      it.error ? el("div.warn-text", {}, t("queue_failed", it.error)) : null),
+    el("div.row", {}, btn(t("queue_remove"), async () => {
+      if (!(await ask(t("queue_remove"), [el("p", {}, t("queue_remove_ask", it.name))], t("queue_remove"), true))) return;
+      output(await call("QueueRemove", [it.id]));
+      render();
+    }))))));
+  return out;
+}
+
 // ---- Settings --------------------------------------------------------------
 
 async function settingsBackups() {
   const s = await call("GetSettings");
-  const dir = el("input.grow", { type: "text", value: s.backupDir });
+  const dir = el("input.grow", { type: "text", value: s.copyDir || "", placeholder: t("copy_dir_none") });
   const keep = el("input.num", { type: "number", min: "0", value: String(s.keep) });
   const keepAuto = el("input.num", { type: "number", min: "0", value: String(s.keepAuto) });
   const sizes = el("div.list", {});
@@ -408,14 +605,21 @@ async function settingsBackups() {
       el("div.item-main", {}, el("b", {}, x.label), el("div.muted.mono", {}, x.path)),
       el("span.size", {}, x.err ? t("error_prefix") + x.err : x.size))));
   };
+  const copyRow = el("div.row", {}, dir, btn(t("browse_folder"), async () => { const p = await call("BrowseFolder"); if (p) dir.value = p; }));
+  if (s.copyDir) {
+    copyRow.append(btn(t("copy_dir_import"), async () => output(await call("ImportCopies"))));
+  }
   return [el("h1", {}, t("backups")),
     el("div.form", {},
       el("label", {}, t("backup_dir")),
-      el("div.row", {}, dir, btn(t("browse_folder"), async () => { const p = await call("BrowseFolder"); if (p) dir.value = p; })),
+      el("div", {}, el("p.muted", {}, t("backup_dir_fixed")), el("div.mono", { id: "main-dir" }, s.backupDir)),
+      el("label", {}, t("copy_dir")),
+      el("div", {}, el("p.muted", { id: "copy-hint" }, t("copy_dir_hint")), copyRow),
       el("label", {}, t("keep")), keep,
       el("label", {}, t("keep_auto")), keepAuto),
     el("div.row", {}, btn(t("save"), async () => {
-      output(await call("SaveSettings", { backupDir: dir.value, keep: Number(keep.value), keepAuto: Number(keepAuto.value) }));
+      output(await call("SaveSettings", { copyDir: dir.value, keep: Number(keep.value), keepAuto: Number(keepAuto.value) }));
+      render();
     }, "primary")),
     el("h2", {}, t("sizes")), el("div.row", {}, btn(t("measure"), measure)), sizes];
 }
@@ -429,13 +633,75 @@ async function settingsGeneral() {
   });
   const out = [el("h1", {}, t("side_general")),
     el("h2", {}, t("language")), el("p", {}, t("language_hint")),
+    ...themeSection(),
     el("h2", {}, t("autostart")),
+    el("p.muted", {}, t("autostart_hint")),
     el("label.check", {}, box, t("autostart_label"))];
   if (!a.supported) out.push(el("p.muted", {}, t("autostart_unsupported")));
   else if (a.err) out.push(el("p.warn-text", {}, t("error_prefix") + a.err));
   else if (a.enabled) out.push(el("p.muted.mono", {}, a.where));
-  out.push(el("p.muted", {}, t("autostart_hint")));
-  return out.concat(await syncSection());
+  return out.concat(await syncSection(), updateSection());
+}
+
+// THEMES = the window's color themes (same layout, other colors); the
+// first is the default. Labels are literal t() calls for the i18n test.
+const THEMES = [["dark", () => t("theme_dark")], ["light", () => t("theme_light")],
+  ["classic", () => t("theme_classic")], ["retail", () => t("theme_retail")], ["forever", () => t("theme_forever")]];
+
+function applyTheme() {
+  document.documentElement.dataset.theme = S.theme || THEMES[0][0];
+}
+
+// themeSection = one preview swatch per theme; a click applies it at
+// once and saves it (config theme).
+function themeSection() {
+  const current = S.theme || THEMES[0][0];
+  const pick = el("div.themes", { role: "radiogroup", "aria-label": t("theme") }, THEMES.map(([id, label], i) =>
+    el("button.theme-pick" + (id === current ? ".active" : ""), {
+      type: "button", role: "radio", "aria-checked": id === current ? "true" : "false", "data-theme-id": id,
+      onclick: async () => {
+        S.theme = id;
+        applyTheme();
+        const r = await call("SetTheme", id);
+        if (r.err) output(r);
+        render();
+      },
+    },
+    el("span.swatch", { "data-theme": id, "aria-hidden": "true" },
+      el("span.sw-side"), el("span.sw-main", {}, el("span.sw-title"), el("span.sw-line"), el("span.sw-btn"))),
+    el("span.theme-name", {}, label() + (i === 0 ? " (" + t("theme_default") + ")" : "")))));
+  return [el("h2", {}, t("theme")), el("p.muted", {}, t("theme_hint")), pick];
+}
+
+// updateSection = this version + "Check for a new version" (on click only:
+// the page never calls the network by itself) + "Update to X" when the
+// server has a newer release for this platform.
+function updateSection() {
+  const out = [el("h2", {}, t("app_update")), el("p.muted", {}, t("app_update_hint")),
+    el("p", {}, t("app_update_current", S.version || ""))];
+  const u = S.appUpdate;
+  if (u) {
+    if (u.error) out.push(el("p.warn-text", {}, t("error_prefix") + u.error));
+    else {
+      out.push(el("p", {}, t("app_update_latest", u.latest)));
+      if (u.dev_build) out.push(el("p.muted", {}, t("app_update_dev")));
+      else if (!u.newer) out.push(el("p.muted", {}, t("app_update_uptodate")));
+      else if (!u.can_apply) out.push(el("p.muted", {}, t("app_update_noasset")));
+    }
+  }
+  const row = el("div.row", {}, btn(t("app_update_check"), async () => {
+    S.appUpdate = await call("UpdateCheck");
+    render();
+  }));
+  if (u && u.can_apply) row.append(btn(t("app_update_install", u.latest), async () => {
+    if (!(await ask(t("app_update"), [el("p", {}, t("app_update_ask", u.latest))], t("app_update_install", u.latest)))) return;
+    const r = await call("UpdateInstall");
+    output(r);
+    if (!r.err) S.appUpdate = null;
+    render();
+  }, "primary"));
+  out.push(row);
+  return out;
 }
 
 // syncSection = the tray timer's settings: interval, pause, last run and a
@@ -469,7 +735,7 @@ async function syncSection() {
 
 async function settingsCloudsync() {
   const st = await call("CloudStatus");
-  const head = [el("h1", {}, t("side_cloudsync")), el("p.muted", {}, t("cloud_intro"))];
+  const head = [el("h1", {}, el("img.page-logo", { src: "img/cloudsync.png", alt: "" }), t("side_cloudsync")), el("p.muted", {}, t("cloud_intro"))];
   if (st.signedIn) return head.concat(await cloudAccount(st));
   const signup = S.cloudSignup === true;
   const field = (label, input) => [el("label", {}, label), input];
@@ -501,6 +767,7 @@ async function settingsCloudsync() {
       while (!(await ask(t("cloud_recovery_title"), body, t("cloud_recovery_ok"), false, true))) { /* again */ }
     }
     S.cloudServer = "";
+    await refreshPrefs(); // the account's language and theme may apply now
     render();
   };
   return head.concat(mode, form, el("div.row", {}, btn(signup ? t("cloud_signup") : t("cloud_signin"), go, "primary")));
@@ -532,17 +799,93 @@ async function cloudAccount(st) {
   return out;
 }
 
+// settingsDevice = this install's sync identity (name, comment, id) and,
+// with Cloudsync, the account's PCs from the encrypted device registry.
+async function settingsDevice() {
+  const d = await call("Devices");
+  const out = [el("h1", {}, t("side_device")), el("p.muted", {}, t("device_intro"))];
+  if (d.err) return out.concat(el("p.warn-text", {}, t("error_prefix") + d.err));
+  const name = el("input.grow", { type: "text", id: "device-name", maxlength: "64", value: d.this.name });
+  const comment = el("input.grow", { type: "text", id: "device-comment", maxlength: "200", value: d.this.comment, placeholder: t("device_comment_hint") });
+  out.push(el("div.form", {}, el("label", {}, t("device_name")), name, el("label", {}, t("device_comment")), comment),
+    el("p.muted.mono", {}, t("device_id", d.this.id)),
+    el("div.row", {}, btn(t("save"), async () => {
+      output(await call("SetDevice", name.value.trim(), comment.value.trim()));
+      render();
+    }, "primary")));
+  out.push(el("h2", {}, t("device_account")));
+  if (!d.cloud) return out.concat(el("p.muted", {}, t("device_not_cloud")));
+  if (d.cloudErr) return out.concat(el("p.warn-text", {}, t("error_prefix") + d.cloudErr));
+  out.push(el("p.muted", {}, t("device_account_hint")));
+  out.push(el("div.row", {},
+    btn(t("settings_push"), async () => output(await call("SettingsPush")), "primary"),
+    btn(t("settings_pull"), () => pullSettings(""))));
+  for (const p of d.devices || []) {
+    out.push(el("div.item", {}, el("div.item-main", {},
+      el("b", {}, p.name || p.id), p.current ? el("span.pill.ok", {}, t("cloud_this_pc")) : null,
+      p.comment ? el("div", {}, p.comment) : null,
+      el("div.muted.mono", {}, p.id + "  " + t("device_seen", p.seen || "-") + "  " + t("device_backups", p.backups))),
+    p.current ? null : btn(t("device_adopt"), async () => {
+      if (!(await ask(t("device_adopt"), [el("p", {}, t("device_adopt_ask", p.name || p.id))], t("device_adopt")))) return;
+      await pullSettings(p.id);
+    }),
+    p.current ? null : btn(t("device_forget"), async () => {
+      if (!(await ask(t("device_forget"), [el("p", {}, t("device_forget_ask", p.name || p.id))], t("device_forget"), true))) return;
+      output(await call("ForgetDevice", p.id));
+      render();
+    }, "danger")));
+  }
+  if (d.legacy > 0) out.push(el("p.muted", {}, t("device_legacy", d.legacy)));
+  return out;
+}
+
+// pullSettings applies the account's settings (as = adopt that PC) and
+// picks up a language change.
+async function pullSettings(as) {
+  const r = await call("SettingsPull", as);
+  output(r);
+  if (!r.err) await refreshPrefs();
+  render();
+}
+
+// settingsAddons: opt-in handler for the CurseForge site's Install button.
+async function settingsAddons() {
+  const st = await call("CurseForgeLinks");
+  const out = [el("h1", {}, t("side_addons_settings")), el("h2", {}, t("cf_links")), el("p.muted", {}, t("cf_links_hint"))];
+  if (st.err) return out.concat(el("p.warn-text", {}, t("error_prefix") + st.err));
+  const box = el("input", { type: "checkbox", id: "cf-links", checked: st.on });
+  box.addEventListener("change", async () => {
+    output(await call("SetCurseForgeLinks", box.checked));
+    render();
+  });
+  out.push(el("label.check", {}, box, t("cf_links_label")),
+    el("p.muted.mono", {}, t("cf_links_current", st.current || t("cf_links_none"))),
+    el("p.muted.mono", {}, st.where),
+    el("p.muted", {}, t("cf_links_report")));
+  return out;
+}
+
 const PAGES = {
+  "settings/device": settingsDevice, "settings/addons": settingsAddons,
   "games/home": gamesHome, "games/add": gamesAdd,
-  "addons/diff": addonsDiff, "addons/manage": addonsManage, "addons/install": addonsInstall,
+  "addons/diff": addonsDiff, "addons/manage": addonsManage, "addons/install": addonsInstall, "addons/queue": addonsQueue,
   "settings/backups": settingsBackups, "settings/general": settingsGeneral, "settings/cloudsync": settingsCloudsync,
 };
+
+// refreshPrefs re-reads the prefs the account's settings may have changed.
+async function refreshPrefs() {
+  const b = await api().Init();
+  S.lang = b.lang; S.theme = b.theme || ""; S.compact = !!b.sideCompact;
+  applyTheme();
+}
 
 // ---- boot ------------------------------------------------------------------
 
 async function boot() {
   const b = await api().Init();
-  S.lang = b.lang; S.texts = b.texts; S.version = b.version;
+  S.lang = b.lang; S.texts = b.texts; S.version = b.version; S.compact = !!b.sideCompact;
+  S.theme = b.theme || "";
+  applyTheme();
   document.getElementById("version").textContent = b.version;
   for (const tab of document.querySelectorAll(".tab")) {
     tab.addEventListener("click", () => { S.tab = tab.dataset.tab; render(); });
@@ -558,6 +901,22 @@ async function boot() {
   if (m && SIDES[m[1]]) { S.tab = m[1]; S.side[m[1]] = m[2]; }
   output(null);
   render();
+  pollLinks();
+}
+
+// pollLinks picks up curseforge:// links handed to archivum (at start or
+// by a second launch) and opens Addons > Install with the link.
+async function pollLinks() {
+  try {
+    const uri = await api().TakeURI();
+    if (uri) {
+      S.pendingLink = uri;
+      S.tab = "addons"; S.side.addons = "install";
+      output({ out: t("link_received", uri) });
+      await render();
+    }
+  } catch (e) { /* window closing */ }
+  setTimeout(pollLinks, 1500);
 }
 
 window.addEventListener("DOMContentLoaded", () => {

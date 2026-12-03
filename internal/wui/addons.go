@@ -102,6 +102,93 @@ func (a *App) InstallZip(game, zipPath string, preview bool) Result {
 	return result(a.b.Run(args...))
 }
 
+// QueueItem is one queued install for the Addons > Queue page.
+type QueueItem struct {
+	ID      string   `json:"id"`
+	Name    string   `json:"name"`
+	Added   string   `json:"added"` // local time
+	Folders []string `json:"folders"`
+	Replace bool     `json:"replace"`
+	Error   string   `json:"error"`
+}
+
+// Fetched is a downloaded addon link: the local zip the page then previews
+// and installs (one download, not one per step).
+type Fetched struct {
+	Path string `json:"path"`
+	Out  string `json:"out"`
+	Err  string `json:"err"`
+}
+
+// FetchAddon downloads a pasted CurseForge link into archivum's downloads
+// folder (allowed hosts + https on every redirect, size cap; the zip is
+// checked like any other before anything is installed).
+func (a *App) FetchAddon(link string) Fetched {
+	r := result(a.b.Run("addons", "download", strings.TrimSpace(link)))
+	f := Fetched{Out: r.Out, Err: r.Err}
+	if r.Err == "" {
+		for _, l := range strings.Split(r.Out, "\n") {
+			if p, ok := strings.CutPrefix(l, "Saved to: "); ok {
+				f.Path = strings.TrimSpace(p)
+			}
+		}
+		if f.Path == "" {
+			f.Err = "download finished without a file"
+		}
+	}
+	return f
+}
+
+// QueueZip puts a checked zip into the install queue (the page asked the
+// user first, replace confirmation included). Allowed while the game runs:
+// nothing is written into AddOns until the game closes.
+func (a *App) QueueZip(game, zipPath string) Result {
+	svc, err := a.service(game)
+	if err != nil {
+		return result("", err)
+	}
+	p := strings.TrimSpace(zipPath)
+	if p == "" {
+		return Result{Err: a.t("zip_empty")}
+	}
+	return result(a.b.Run("addons", "install", "-g", svc.Inst.Name, p, "--queue", "--yes"))
+}
+
+// Queue lists the game's queued installs (read-only).
+func (a *App) Queue(game string) ([]QueueItem, error) {
+	svc, err := a.service(game)
+	if err != nil {
+		return nil, err
+	}
+	items, err := addonQueue().For(svc.Inst.Name)
+	out := []QueueItem{}
+	for _, it := range items {
+		out = append(out, QueueItem{ID: it.ID, Name: it.Name, Added: it.Added.Local().Format("2006-01-02 15:04"),
+			Folders: it.Folders, Replace: it.Replace, Error: it.Error})
+	}
+	return out, err
+}
+
+// QueueRemove drops queued installs (and their zip copies).
+func (a *App) QueueRemove(ids []string) Result {
+	if len(ids) == 0 {
+		return Result{Err: "no queued installs given"}
+	}
+	return result(a.b.Run(append([]string{"addons", "queue", "--remove", "--"}, ids...)...))
+}
+
+// QueueRun installs the game's queue now (game closed only).
+func (a *App) QueueRun(game string) Result {
+	svc, err := a.service(game)
+	if err != nil {
+		return result("", err)
+	}
+	if msg := a.blocked(svc, "blocked_addons"); msg != "" {
+		return Result{Err: msg}
+	}
+	return result(a.b.Run("addons", "queue", "-g", svc.Inst.Name, "--run"))
+}
+
 // Uninstall moves addon folders to Interface/archivum-trash (undo = move
 // them back). WTF SavedVariables are not touched.
 func (a *App) Uninstall(game string, folders []string) Result {
@@ -197,4 +284,45 @@ func (a *App) Addons(game, file string) (AddonsView, error) {
 	v.OK = groupAddons(ok, installedVer)
 	v.Extra = groupAddons(extra, installedVer)
 	return v, nil
+}
+
+// AddonAlerts says whether any game needs a look on the Addons pages:
+// differences with its newest backup (missing or extra addons, grouped like
+// the Differences list) or installs waiting in the queue. The window shows
+// it as a red dot on the Addons tab.
+type AddonAlerts struct {
+	Alert bool                  `json:"alert"`
+	Games map[string]GameAlerts `json:"games"`
+}
+
+// GameAlerts are one game's counts behind AddonAlerts.
+type GameAlerts struct {
+	Missing int `json:"missing"`
+	Extra   int `json:"extra"`
+	Queue   int `json:"queue"`
+}
+
+// AddonAlerts checks every registered game. A game that can't be compared
+// (no backups, unreadable AddOns) only counts its queue: the dot is a hint,
+// the pages show the details and errors.
+func (a *App) AddonAlerts() (AddonAlerts, error) {
+	out := AddonAlerts{Games: map[string]GameAlerts{}}
+	cfg, err := a.b.LoadConfig()
+	if err != nil {
+		return out, err
+	}
+	for _, in := range cfg.Installs {
+		var g GameAlerts
+		if v, err := a.Addons(in.Name, ""); err == nil && v.Chosen != "" {
+			g.Missing, g.Extra = len(v.Missing), len(v.Extra)
+		}
+		if q, err := a.Queue(in.Name); err == nil {
+			g.Queue = len(q)
+		}
+		out.Games[in.Name] = g
+		if g.Missing+g.Extra+g.Queue > 0 {
+			out.Alert = true
+		}
+	}
+	return out, nil
 }

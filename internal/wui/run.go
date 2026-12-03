@@ -6,6 +6,8 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"os"
+	"runtime"
 	"strconv"
 	"sync"
 	"sync/atomic"
@@ -49,18 +51,33 @@ func Run(b Backend) error {
 			win.Focus()
 		}
 	}
+	services := []application.Service{application.NewService(a)}
+	if tray {
+		// Without a session bus the notifications service fails to start,
+		// and Wails treats a failed service as fatal (exit 1).
+		services = append(services, application.NewService(notes))
+	}
 	opts := application.Options{
 		Name:         "archivum",
 		Description:  "World of Warcraft addon and settings manager",
-		Icon:         TrayIcon(256),
-		Services:     []application.Service{application.NewService(a), application.NewService(notes)},
+		Icon:         AppIcon(),
+		Services:     services,
 		Assets:       application.AssetOptions{Handler: application.BundledAssetFileServer(Assets())},
 		ErrorHandler: func(err error) { warn(err.Error()) },
 	}
 	if tray {
 		opts.SingleInstance = &application.SingleInstanceOptions{
-			UniqueID:               "br.com.occuria.archivum",
-			OnSecondInstanceLaunch: func(application.SecondInstanceData) { show() },
+			UniqueID: "br.com.occuria.archivum",
+			OnSecondInstanceLaunch: func(d application.SecondInstanceData) {
+				// A curseforge:// link opened while archivum runs comes in
+				// as the second launch's --open-uri argument.
+				for i := 0; i+1 < len(d.Args); i++ {
+					if d.Args[i] == "--open-uri" {
+						a.receiveURI(d.Args[i+1])
+					}
+				}
+				show()
+			},
 		}
 	}
 	app := application.New(opts)
@@ -72,7 +89,13 @@ func Run(b Backend) error {
 	// inside Wails' notifier.
 	a.sched = a.newScheduler()
 	ctx, stop := context.WithCancel(context.Background())
-	app.OnShutdown(stop)
+	app.OnShutdown(func() {
+		stop()
+		// Settings go to the Cloudsync account on every app exit.
+		if err := a.pushSettingsOnExit(); err != nil {
+			warn("settings not saved to the Cloudsync account: " + err.Error())
+		}
+	})
 	var startOnce sync.Once
 	app.Event.OnApplicationEvent(events.Common.ApplicationStarted, func(*application.ApplicationEvent) {
 		startOnce.Do(func() {
@@ -102,8 +125,11 @@ func Run(b Backend) error {
 	})
 
 	st := app.SystemTray.New()
-	st.SetIcon(TrayIcon(64))
-	st.SetTooltip("archivum")
+	// Without a label Wails names the Linux tray item "Wails" (its
+	// StatusNotifierItem Title/Id and the tooltip's first line).
+	st.SetLabel("archivum")
+	st.SetIcon(TrayIcon())
+	st.SetTooltip(trayTooltip(a))
 	menu := app.NewMenu()
 	showItem := menu.Add(a.t("tray_show")).OnClick(func(*application.Context) { show() })
 	checkItem := menu.Add(a.t("tray_check")).OnClick(func(*application.Context) { a.CheckNow() })
@@ -116,6 +142,7 @@ func Run(b Backend) error {
 	// The tray menu follows the language switch (SetLang -> LangChanged)
 	// and the pause state set from Settings (SetSyncPaused -> LangChanged).
 	host.relabel = func() {
+		st.SetTooltip(trayTooltip(a))
 		showItem.SetLabel(a.t("tray_show"))
 		checkItem.SetLabel(a.t("tray_check"))
 		pauseItem.SetLabel(a.t("tray_pause"))
@@ -128,6 +155,21 @@ func Run(b Backend) error {
 
 // autostartID names the login entry (archivum.desktop / Run value "archivum").
 const autostartID = "archivum"
+
+// pushSettingsOnExit saves the settings to the Cloudsync account when the
+// app quits (Marcus: settings sync on sign-in and on every app exit). Only
+// with the cloud remote; errors are returned for the log, never shown.
+func (a *App) pushSettingsOnExit() error {
+	cfg, err := a.b.LoadConfig()
+	if err != nil || cfg.Remote == nil || cfg.Remote.Type != "cloud" {
+		return err
+	}
+	if len(cfg.Installs) == 0 {
+		return nil // fresh install: may still become one of the account's PCs
+	}
+	_, err = a.b.Run("settings", "push")
+	return err
+}
 
 // v3Host is the Host on top of a Wails v3 application.
 type v3Host struct {
@@ -179,4 +221,21 @@ func (h *v3Host) OpenFile(title, pattern string) (string, error) {
 func (h *v3Host) OpenDir(title string) (string, error) {
 	return h.app.Dialog.OpenFile().SetTitle(title).CanChooseFiles(false).
 		CanChooseDirectories(true).CanCreateDirectories(true).PromptForSingleSelection()
+}
+
+func (h *v3Host) SaveFile(title, name string) (string, error) {
+	dir, _ := os.UserHomeDir() // not the cwd (run.sh = the source tree)
+	return h.app.Dialog.SaveFileWithOptions(&application.SaveFileDialogOptions{
+		Title: title, Filename: name, Directory: dir, CanCreateDirectories: true,
+	}).PromptForSingleSelection()
+}
+
+// trayTooltip is the tray icon's hover text. On Linux the host shows the
+// label ("archivum") as the title and this as the line below it; on
+// Windows the tooltip is the only text, so it carries the name.
+func trayTooltip(a *App) string {
+	if runtime.GOOS == "linux" {
+		return a.t("tray_tooltip")
+	}
+	return "archivum - " + a.t("tray_tooltip")
 }

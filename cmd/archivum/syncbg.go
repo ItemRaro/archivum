@@ -13,6 +13,7 @@ import (
 
 	"shiva.ddns.net/aerona-bot/archivum/internal/autosync"
 	"shiva.ddns.net/aerona-bot/archivum/internal/backup"
+	"shiva.ddns.net/aerona-bot/archivum/internal/config"
 	"shiva.ddns.net/aerona-bot/archivum/internal/remote"
 	"shiva.ddns.net/aerona-bot/archivum/internal/wtf"
 )
@@ -42,6 +43,10 @@ func (a *app) syncBackground(ctx context.Context, b remote.Backend, s *backup.Se
 	if err != nil {
 		return err
 	}
+	from, err := a.origin()
+	if err != nil {
+		return err
+	}
 	local := make(map[string]backup.Entry, len(entries))
 	var pushed, downloaded, conflicts int
 	var errs []error
@@ -56,7 +61,7 @@ func (a *app) syncBackground(ctx context.Context, b remote.Backend, s *backup.Se
 		if _, ok := onRemote[key]; ok {
 			continue
 		}
-		o, err := b.Put(ctx, key, e.Path, machineName())
+		o, err := b.Put(ctx, key, e.Path, from)
 		if err != nil {
 			errs = append(errs, err)
 			continue
@@ -122,6 +127,22 @@ func onOff(b bool) string {
 		return "on"
 	}
 	return "off"
+}
+
+// themeText is the window theme for `archivum config`.
+func themeText(t string) string {
+	if t == "" {
+		return config.Themes[0] + " (default)"
+	}
+	return t
+}
+
+// sideMenuText is the window's side menu mode for `archivum config`.
+func sideMenuText(compact bool) string {
+	if compact {
+		return "compact"
+	}
+	return "full"
 }
 
 // sameFile reports whether the local file has o's size and SHA-256.

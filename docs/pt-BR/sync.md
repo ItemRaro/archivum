@@ -106,8 +106,9 @@ antes do envio; o servidor só vê dados cifrados.
 ## Backend archivum-cloudsync
 
 Entre uma vez com `archivum cloud login` (ou `cloud signup`; veja o
-[uso](usage.md#archivum-cloud-prévia)) e depois `archivum remote set
-cloud`. A partir daí `push`, `pull`, `sync` e `remote show` funcionam
+[uso](usage.md#archivum-cloud-prévia)): entrar na conta já a torna o
+remoto (`archivum remote set cloud` faz o mesmo à mão). A partir daí
+`push`, `pull`, `sync` e `remote show` funcionam
 igual à pasta sincronizada.
 
 - Cada backup é selado neste PC com a chave de dados da conta (derivada

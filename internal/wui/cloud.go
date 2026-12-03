@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"os"
+	"strings"
 	"time"
 
 	"shiva.ddns.net/aerona-bot/archivum/internal/cloudsync"
@@ -137,7 +138,34 @@ func (a *App) CloudSignIn(server, username, password, device string, signup bool
 	if err := cloudsync.SaveSession(path, s); err != nil {
 		return CloudResult{Result: result("", errors.Join(err, c.SignOut(ctx)))}
 	}
-	return CloudResult{Result: Result{Out: a.t("cloud_signed_in", s.Username, s.Server)}, Recovery: rec}
+	out := a.t("cloud_signed_in", s.Username, s.Server)
+	// Signing in makes the account the sync target and syncs the settings
+	// once (`archivum cloud use`); the language may come from the account.
+	if a.b.Run != nil {
+		use, err := a.b.Run("cloud", "use")
+		out = strings.TrimRight(out+"\n"+strings.TrimRight(use, "\n"), "\n")
+		if err != nil {
+			out += "\n" + err.Error()
+		}
+		a.followConfigLang()
+	}
+	return CloudResult{Result: Result{Out: out}, Recovery: rec}
+}
+
+// followConfigLang switches the window to the config's language when a
+// settings sync changed it.
+func (a *App) followConfigLang() {
+	cfg, err := a.b.LoadConfig()
+	if err != nil || cfg.Language == "" {
+		return
+	}
+	a.mu.Lock()
+	changed := a.lang != cfg.Language
+	a.lang = cfg.Language
+	a.mu.Unlock()
+	if changed && a.host != nil {
+		a.host.LangChanged()
+	}
 }
 
 // CloudSignOut ends the session here and tells the server.

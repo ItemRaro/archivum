@@ -25,6 +25,7 @@ import (
 	"os"
 	"path"
 	"path/filepath"
+	"slices"
 	"sort"
 	"strings"
 	"time"
@@ -59,6 +60,54 @@ type Plan struct {
 // ErrExists is returned by Install when folders would be replaced and the
 // caller didn't allow it.
 var ErrExists = errors.New("addon folders already installed")
+
+// Title names the zip for the user. Packs ship one main addon plus modules
+// (EllesmereUI + EllesmereUI_Options, DBM-Core + DBM-GUI, ...): the main
+// folder is the one the others depend on (## Dependencies) or that starts
+// their names; ties go to the shorter name, then A-Z. Its .toc title is
+// used (the folder name when there is none). Folders that don't belong
+// together are all named: "Alpha + Zeta" (at most 3, then "...").
+func (p Plan) Title() string {
+	if len(p.Folders) == 0 {
+		return ""
+	}
+	name := func(i int) string {
+		if i < len(p.Addons) && strings.TrimSpace(p.Addons[i].Title) != "" {
+			return strings.TrimSpace(p.Addons[i].Title)
+		}
+		return p.Folders[i]
+	}
+	best, bestScore := 0, -1
+	for i, f := range p.Folders {
+		score := 0
+		for j, g := range p.Folders {
+			if i == j {
+				continue
+			}
+			if strings.HasPrefix(strings.ToLower(g), strings.ToLower(f)) {
+				score++
+			}
+			if j < len(p.Addons) && slices.ContainsFunc(p.Addons[j].Deps, func(d string) bool { return strings.EqualFold(d, f) }) {
+				score++
+			}
+		}
+		if score > bestScore || (score == bestScore && len(f) < len(p.Folders[best])) {
+			best, bestScore = i, score
+		}
+	}
+	if bestScore > 0 || len(p.Folders) == 1 {
+		return name(best)
+	}
+	var names []string
+	for i := range p.Folders {
+		if i == 3 {
+			names = append(names, "...")
+			break
+		}
+		names = append(names, name(i))
+	}
+	return strings.Join(names, " + ")
+}
 
 // entryName validates one zip entry name and returns it cleaned ("a/b").
 func entryName(raw string) (string, error) {
