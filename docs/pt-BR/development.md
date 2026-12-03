@@ -6,12 +6,12 @@
 
 ```
 cmd/archivum/          CLI: só leitura de argumentos e saída; sem argumentos = a janela
-cmd/archivum/gui_fyne.go  inicia o app Fyne com a CLI no mesmo processo como backend (build padrão)
-cmd/archivum/gui_wails.go inicia a janela Wails no lugar (build tag `wails`, protótipo)
+cmd/archivum/gui_wails.go inicia a janela Wails (build tag `wails`; a janela das releases desde a 0.6.0-beta)
+cmd/archivum/gui_fyne.go  inicia a janela Fyne antiga (build sem a tag `wails`; 0.5.x, fora das releases)
 cmd/archivum/ui.go     `archivum ui` (obsoleto): net/http + html/template
 cmd/archivum/ui/       modelos das páginas e CSS embutidos (sem JavaScript)
-internal/gui/          a janela do programa (Fyne): páginas, diálogos, bandeiras desenhadas
-internal/wui/          a próxima janela (Wails): métodos Go ligados à página
+internal/gui/          a janela antiga do programa (Fyne): páginas, diálogos, bandeiras desenhadas
+internal/wui/          a janela (Wails): métodos Go ligados à página
 internal/wui/frontend/ a página dela: HTML + CSS + JavaScript puros, embutidos, sem npm
 internal/peicon/       o ícone do próprio exe do jogo (recursos PE) para os cartões
 internal/i18n/         catálogo de textos da janela em en + pt-BR
@@ -30,9 +30,9 @@ docs/                  documentação em inglês; docs/pt-BR/ tem a versão em p
 
 Regras que o código segue:
 
-- **Só a biblioteca padrão, mais o [Fyne](https://fyne.io) para a janela (e o [Wails](https://wails.io) para a próxima).**
-  Nenhum outro módulo de terceiros. O Fyne precisa de cgo, então compilar
-  exige um compilador C e os headers de OpenGL/X11/Wayland (veja
+- **Só a biblioteca padrão, mais o [Wails](https://wails.io) para a janela (e o [Fyne](https://fyne.io) para a antiga).**
+  Nenhum outro módulo de terceiros. No Linux a janela precisa de cgo, GTK 3
+  e WebKitGTK 4.1 (veja
   [instalação](installation.md#compilar-a-partir-do-código)).
 - **A janela continua fina.** Cada ação roda o comando da CLI
   correspondente no mesmo processo e mostra a saída; funcionalidades novas
@@ -94,13 +94,14 @@ archivum backup && archivum restore latest --yes
 diff -r /tmp/original "$WTF" && echo idênticas
 ```
 
-## Janela Wails (protótipo)
+## Janela Wails
 
-A janela está passando do Fyne para o [Wails](https://wails.io) v2 (a
-visualização web do sistema: WebKitGTK no Linux, WebView2 no Windows),
-porque uma página web consegue ter visual moderno e se adaptar ao tamanho
-da janela. Até a janela nova ser aprovada, as duas existem e uma build tag
-escolhe qual. A CLI é a mesma.
+A janela passou do Fyne para o [Wails](https://wails.io) (a visualização
+web do sistema: WebKitGTK no Linux, WebView2 no Windows), porque uma página
+web consegue ter visual moderno e se adaptar ao tamanho da janela. Ela é a
+janela das releases desde a 0.6.0-beta; a janela Fyne antiga continua no
+código (build sem a tag `wails`, `./build.sh --fyne`), mas não sai mais nas
+releases. A CLI é a mesma.
 
 - A página é HTML, CSS e JavaScript puros em `internal/wui/frontend/`,
   embutidos com `go:embed`. Sem framework JavaScript, sem npm, sem bundler,
@@ -198,8 +199,8 @@ versão. Um push novo cancela o pipeline anterior que ainda estiver rodando:
 | --- | --- |
 | check | `fmt` (gofmt), `vet`, `lint` (golangci-lint) |
 | test | `go test -race` com cobertura |
-| build | `build:linux` (linux/amd64) e `build:windows` (MinGW, `-H windowsgui`) em paralelo, só na `main`, em MRs para a `main` e em tags; fora de tags também `build:wails-linux` e `build:wails-windows` (janela protótipo, só artefatos do job, fora das releases) |
-| release | só em tags: gera o `SHA256SUMS`, envia os binários para o registro de pacotes e cria a release no GitLab |
+| build | `build:wails-linux` e `build:wails-windows` com o `./build.sh` (sempre; em tags são os binários da release `archivum-linux-amd64` e `archivum-windows-amd64.exe`, com a versão da tag); a janela Fyne antiga `build:linux` e `build:windows` (MinGW) só na `main` e em MRs para a `main`, nunca nas releases |
+| release | tags `vX.Y.Z` e tags de pré-lançamento `vX.Y.Z-beta[.N]` (também `-alpha`, `-rc`): gera o `SHA256SUMS`, envia os binários para o registro de pacotes e cria a release no GitLab |
 
 Todo job que compila instala antes o gcc e os headers de
 OpenGL/X11/Wayland (`apt-get` na imagem do Go, `apk` na do golangci-lint).
@@ -216,6 +217,13 @@ OpenGL/X11/Wayland (`apt-get` na imagem do Go, `apk` na do golangci-lint).
    ```
 4. O job `release` confere se a tag bate com o `VERSION`, envia os binários e
    cria a release. As notas são a seção dessa versão dos dois changelogs.
+
+Um pré-lançamento funciona igual, com o sufixo no `VERSION`, no título do
+changelog e na tag (`0.6.0-beta`, `## [0.6.0-beta] - ...`, `v0.6.0-beta`;
+depois `-beta.2`, ...). Ordem do Versionamento Semântico: `0.6.0-beta` <
+`0.6.0-beta.2` < `0.6.0-rc` < `0.6.0`; o `internal/appupdate` e o
+`install.sh` comparam as versões assim, então quem usa a beta passa para a
+release final. Só `alpha`, `beta` e `rc` são aceitos.
 
 O versionamento segue o [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 O formato dos backups tem seu próprio número (`"format"` no

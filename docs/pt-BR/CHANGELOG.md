@@ -9,7 +9,19 @@ e o projeto usa [Versionamento Semântico](https://semver.org/lang/pt-BR/spec/v2
 
 ## [Unreleased]
 
+## [0.6.0-beta] - 2026-12-03
+
+Primeira release da janela nova (Wails): ícone na bandeja, temas,
+instalação e fila de addons, login no Cloudsync e sincronização
+automática, restaurar backup de um amigo, atualização pelo próprio app.
+É uma beta: avise se algo estiver estranho.
+
 ### Adicionado
+- Versões de pré-lançamento: `X.Y.Z-beta` (também `-beta.N`, `-alpha`,
+  `-rc`). A atualização do app e o `install.sh` ordenam como o
+  Versionamento Semântico (`0.6.0-beta` < `0.6.0-beta.2` < `0.6.0`), então
+  uma beta passa para a release final; o CI publica tags `vX.Y.Z-beta[.N]`
+  como as normais.
 - Alertas vermelhos de addons: um ponto vermelho na aba Addons da janela
   quando algum jogo diverge do backup mais recente (addons faltando ou a
   mais) ou tem instalações esperando na fila; nas páginas de Addons um
@@ -181,6 +193,11 @@ e o projeto usa [Versionamento Semântico](https://semver.org/lang/pt-BR/spec/v2
   responde com uma notificação ("tudo em dia" inclusive).
 
 ### Alterado
+- As releases trazem a janela Wails: o `archivum-linux-amd64` precisa do
+  GTK 3 + WebKitGTK 4.1 (não mais OpenGL), o `archivum-windows-amd64.exe`
+  usa o WebView2. Para compilar do código, `./build.sh`. A janela Fyne
+  (0.5.x) continua no código (`./build.sh --fyne`), mas não sai mais nas
+  releases.
 - Menus laterais: Addons começa por Gerenciar (depois Divergências,
   Instalar, Fila) e Configurações por Geral (depois Backups, Addons, Este
   PC, Cloudsync); cada um abre nessa primeira página.
@@ -450,7 +467,8 @@ Primeira versão: backup e restauração locais da pasta WTF.
 - Documentação em inglês e português, e CI que gera binários estáticos para
   Linux (amd64, arm64) e Windows.
 
-[Unreleased]: https://shiva.ddns.net/aerona-bot/archivum/-/compare/v0.5.2...main
+[Unreleased]: https://shiva.ddns.net/aerona-bot/archivum/-/compare/v0.6.0-beta...main
+[0.6.0-beta]: https://shiva.ddns.net/aerona-bot/archivum/-/releases/v0.6.0-beta
 [0.5.2]: https://shiva.ddns.net/aerona-bot/archivum/-/releases/v0.5.2
 [0.5.1]: https://shiva.ddns.net/aerona-bot/archivum/-/releases/v0.5.1
 [0.5.0]: https://shiva.ddns.net/aerona-bot/archivum/-/tags/v0.5.0

@@ -99,40 +99,85 @@ type Info struct {
 }
 
 var (
-	versionRe = regexp.MustCompile(`^[0-9]{1,6}\.[0-9]{1,6}\.[0-9]{1,6}$`)
+	// X.Y.Z with an optional pre-release: -alpha, -beta, -rc, each with an
+	// optional .N (0.6.0-beta, 0.6.0-beta.2). Source builds carry
+	// "-dev+<commit>" and never match.
+	versionRe = regexp.MustCompile(`^([0-9]{1,6})\.([0-9]{1,6})\.([0-9]{1,6})(?:-(alpha|beta|rc)(?:\.([0-9]{1,6}))?)?$`)
 	shaRe     = regexp.MustCompile(`^[0-9a-f]{64}$`)
 )
 
-// Parse splits "X.Y.Z" (an optional leading v is accepted).
-func Parse(v string) ([3]int, bool) {
-	var p [3]int
-	v = strings.TrimPrefix(strings.TrimSpace(v), "v")
-	if !versionRe.MatchString(v) {
+// Version is a parsed release version.
+type Version struct {
+	Core [3]int // X.Y.Z
+	Pre  int    // 0 = final release; 1 alpha, 2 beta, 3 rc
+	N    int    // the .N after the pre-release (0 when absent)
+}
+
+var preRank = map[string]int{"alpha": 1, "beta": 2, "rc": 3}
+
+// Parse reads "X.Y.Z" or "X.Y.Z-beta[.N]" (also -alpha, -rc); an optional
+// leading v is accepted.
+func Parse(v string) (Version, bool) {
+	var p Version
+	m := versionRe.FindStringSubmatch(strings.TrimPrefix(strings.TrimSpace(v), "v"))
+	if m == nil {
 		return p, false
 	}
-	for i, s := range strings.Split(v, ".") {
-		n, err := strconv.Atoi(s)
+	for i := range p.Core {
+		n, err := strconv.Atoi(m[i+1])
 		if err != nil {
 			return p, false
 		}
-		p[i] = n
+		p.Core[i] = n
+	}
+	if m[4] != "" {
+		p.Pre = preRank[m[4]]
+		if m[5] != "" {
+			n, err := strconv.Atoi(m[5])
+			if err != nil {
+				return p, false
+			}
+			p.N = n
+		}
 	}
 	return p, true
 }
 
-// Newer reports whether version a is newer than b (both X.Y.Z).
+// Compare returns -1, 0 or +1 (semver order: a pre-release comes before
+// its final release; alpha < beta < rc; beta < beta.1 < beta.2).
+func (a Version) Compare(b Version) int {
+	for i := range a.Core {
+		if a.Core[i] != b.Core[i] {
+			return cmpInt(a.Core[i], b.Core[i])
+		}
+	}
+	if a.Pre != b.Pre {
+		switch {
+		case a.Pre == 0:
+			return 1
+		case b.Pre == 0:
+			return -1
+		}
+		return cmpInt(a.Pre, b.Pre)
+	}
+	return cmpInt(a.N, b.N)
+}
+
+func cmpInt(a, b int) int {
+	switch {
+	case a < b:
+		return -1
+	case a > b:
+		return 1
+	}
+	return 0
+}
+
+// Newer reports whether version a is newer than b (both release versions).
 func Newer(a, b string) bool {
 	pa, oka := Parse(a)
 	pb, okb := Parse(b)
-	if !oka || !okb {
-		return false
-	}
-	for i := range pa {
-		if pa[i] != pb[i] {
-			return pa[i] > pb[i]
-		}
-	}
-	return false
+	return oka && okb && pa.Compare(pb) > 0
 }
 
 // Client talks to the update server.

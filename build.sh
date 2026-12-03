@@ -7,7 +7,9 @@
 #   ./build.sh --fyne     old Fyne window (0.5.x)    -> dist/archivum-fyne
 #
 # Needs Go (go.mod's version; GOTOOLCHAIN=auto downloads it if yours is
-# older). Linux also needs gcc, pkg-config, GTK 3 and WebKitGTK 4.1:
+# older). ARCHIVUM_VERSION=<x.y.z> stamps a release version (CI tags);
+# otherwise the binary says VERSION-dev+<commit>. Linux also needs gcc,
+# pkg-config, GTK 3 and WebKitGTK 4.1:
 #   Arch/CachyOS:  sudo pacman -S --needed go gcc pkgconf gtk3 webkit2gtk-4.1
 #   Debian/Ubuntu: sudo apt install golang gcc pkg-config libgtk-3-dev libwebkit2gtk-4.1-dev
 set -euo pipefail
@@ -18,13 +20,13 @@ case "${1:-}" in
   "") ;;
   --windows) target=windows ;;
   --fyne) target=fyne ;;
-  -h|--help) sed -n '2,13p' "$0"; exit 0 ;;
+  -h|--help) sed -n '2,14p' "$0"; exit 0 ;;
   *) echo "unknown option: $1 (try --help)" >&2; exit 2 ;;
 esac
 
 command -v go >/dev/null || { echo "Go not found. Install it first (see ./build.sh --help)." >&2; exit 1; }
 
-version="$(cat VERSION)-dev+$(git rev-parse --short HEAD 2>/dev/null || echo local)"
+version="${ARCHIVUM_VERSION:-$(cat VERSION)-dev+$(git rev-parse --short HEAD 2>/dev/null || echo local)}"
 ldflags="-s -w -X main.version=$version"
 mkdir -p dist
 

@@ -63,6 +63,13 @@ func TestNewer(t *testing.T) {
 		{"0.6.0", "0.5.2", true}, {"0.5.10", "0.5.9", true}, {"1.0.0", "0.99.99", true},
 		{"0.5.2", "0.5.2", false}, {"0.5.1", "0.5.2", false}, {"0.6.0", "dev", false},
 		{"0.6.0-rc1", "0.5.0", false}, {"v0.6.0", "0.5.0", true},
+		// pre-releases
+		{"0.6.0-beta", "0.5.2", true}, {"0.6.0", "0.6.0-beta", true}, {"0.6.0-beta", "0.6.0", false},
+		{"0.6.0-beta.1", "0.6.0-beta", true}, {"0.6.0-beta.10", "0.6.0-beta.9", true},
+		{"0.6.0-rc", "0.6.0-beta.3", true}, {"0.6.0-beta", "0.6.0-alpha.5", true},
+		{"0.6.0-beta", "0.6.0-beta", false}, {"0.6.1-alpha", "0.6.0", true},
+		{"0.6.0-gamma", "0.5.0", false}, {"0.6.0-beta-dev+abc", "0.5.0", false},
+		{"0.6.0", "0.6.0-beta-dev+abc", false}, {"0.6.0-beta.", "0.5.0", false},
 	} {
 		if got := Newer(c.a, c.b); got != c.want {
 			t.Errorf("Newer(%q, %q) = %v", c.a, c.b, got)

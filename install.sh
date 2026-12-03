@@ -126,7 +126,7 @@ latestFromServer() {
 import json, re, sys, urllib.parse
 d = json.load(open(sys.argv[1]))
 version = d.get("version", "")
-if not re.fullmatch(r"\d+\.\d+\.\d+", version):
+if not re.fullmatch(r"\d+\.\d+\.\d+(-(alpha|beta|rc)(\.\d+)?)?", version):
     sys.exit(2)
 assets = {a.get("name"): a for a in d.get("assets", [])}
 out = ["SOURCE=server", "TAG=v" + version]
@@ -180,23 +180,35 @@ fetchChecked() {
     mv -f "$2.tmp" "$2"
 }
 
-installedVersion() { # "0.6.0" or "0.6.0-dev+abc", empty when not installed
+installedVersion() { # "0.6.0", "0.6.0-beta" or "0.6.0-dev+abc", empty when not installed
     [[ -x $BIN ]] || return 0
     "$BIN" version 2>/dev/null | awk '{print $2}' || true
 }
 
-isNewer() { # isNewer CANDIDATE INSTALLED: the release is newer than the base version installed
-    local candidate=${1#v} installed=${2%%-*}
+verKey() { # verKey 0.6.0-beta.2 -> 0.6.0.2.2 (sortable with sort -V; final = rank 4, after rc)
+    local v=$1 rank=4 n=0
+    [[ $v =~ ^([0-9]+\.[0-9]+\.[0-9]+)(-(alpha|beta|rc)(\.([0-9]+))?)?$ ]] || return 1
+    case ${BASH_REMATCH[3]} in alpha) rank=1 ;; beta) rank=2 ;; rc) rank=3 ;; esac
+    [[ -n ${BASH_REMATCH[5]} ]] && n=${BASH_REMATCH[5]}
+    printf '%s.%s.%s\n' "${BASH_REMATCH[1]}" "$rank" "$n"
+}
+
+isNewer() { # isNewer CANDIDATE INSTALLED: the release is newer than the version installed
+    # A source build ("0.6.0-beta-dev+abc") counts as the version it was built from.
+    local candidate=${1#v} installed=${2%%-dev*} ck ik
     [[ -z $installed ]] && return 0
-    [[ $candidate != "$installed" && $(printf '%s\n%s\n' "$candidate" "$installed" | sort -V | tail -1) == "$candidate" ]]
+    ck=$(verKey "$candidate") || return 1
+    ik=$(verKey "$installed") || return 1
+    [[ $ck != "$ik" && $(printf '%s\n%s\n' "$ck" "$ik" | sort -V | tail -1) == "$ck" ]]
 }
 
 # ---------- dependencies ----------
 checkRuntime() {
     [[ $(uname -m) == x86_64 ]] || [[ -n ${ARCHIVUM_ALLOW_ARCH:-} ]] ||
         die "Releases are built for x86_64 only. Build from source: ./install.sh install --build"
-    if ldconfig -p 2>/dev/null | grep -q 'libwebkit2gtk-4.1\.so' &&
-       ldconfig -p 2>/dev/null | grep -q 'libgtk-3\.so'; then
+    local libs
+    libs=$(ldconfig -p 2>/dev/null || true)
+    if grep -q 'libwebkit2gtk-4.1\.so' <<< "$libs" && grep -q 'libgtk-3\.so' <<< "$libs"; then
         return 0
     fi
     [[ -n ${ARCHIVUM_SKIP_DEPS:-} ]] && return 0

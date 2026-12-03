@@ -54,9 +54,15 @@ Each release on the
 | `archivum-logo.svg` | the app menu icon (used by the install script) |
 | `SHA256SUMS` | Checksums of the files above |
 
-The Linux binary links against the system's C library and OpenGL/X11
-libraries (the window is drawn with OpenGL), which every desktop
-distribution has. The Windows binary is self-contained.
+The Linux binary uses the system's GTK 3 and WebKitGTK 4.1 (Debian/Ubuntu
+`libgtk-3-0 libwebkit2gtk-4.1-0`, Arch `gtk3 webkit2gtk-4.1`; the install
+script checks them). The Windows binary needs the WebView2 runtime, which
+Windows 10/11 already has.
+
+Versions ending in `-beta` (also `-beta.2`, `-rc`...) are pre-releases of
+the version before the dash: `0.6.0-beta` comes before `0.6.0`. The install
+script and the in-app update treat them as normal releases and move on to
+the final version when it comes out.
 
 ### Check the download
 
@@ -90,34 +96,38 @@ asks you to make sure the game is closed.
 
 ## Build from source
 
-Requirements: Go 1.22 or newer, git, a C compiler and the OpenGL, X11 and
-Wayland development headers ([Fyne](https://fyne.io), the toolkit of the
-window, uses cgo).
+Requirements: Go (the version in `go.mod`; with `GOTOOLCHAIN=auto` an older
+Go downloads it), git, gcc, pkg-config and the GTK 3 + WebKitGTK 4.1
+development files. The window is [Wails](https://wails.io) v3 on the
+system's web view (cgo on Linux).
 
 | System | Packages |
 | --- | --- |
-| Debian/Ubuntu | `gcc libgl1-mesa-dev xorg-dev libwayland-dev libxkbcommon-dev` |
-| Fedora | `gcc libXcursor-devel libXrandr-devel mesa-libGL-devel libXi-devel libXinerama-devel libXxf86vm-devel wayland-devel libxkbcommon-devel` |
-| Arch | `gcc libxcursor libxrandr libxinerama libxi mesa wayland libxkbcommon` |
+| Debian/Ubuntu | `golang gcc pkg-config libgtk-3-dev libwebkit2gtk-4.1-dev` |
+| Fedora | `golang gcc pkgconf gtk3-devel webkit2gtk4.1-devel` |
+| Arch/CachyOS | `go gcc pkgconf gtk3 webkit2gtk-4.1` |
 
 ```sh
 git clone https://shiva.ddns.net/aerona-bot/archivum.git
 cd archivum
-go build -trimpath -ldflags "-s -w -X main.version=$(cat VERSION)" -o archivum ./cmd/archivum
-./archivum version
+./build.sh            # -> dist/archivum
+dist/archivum version
 ```
 
-`-X main.version=...` only sets what `archivum version` prints. Without it the
-binary reports `dev`.
+`./build.sh` stamps `VERSION-dev+<commit>` as the version (what
+`archivum version` prints; source builds are never replaced by the in-app
+update). `ARCHIVUM_VERSION=<x.y.z> ./build.sh` sets another one, as CI does
+for releases.
 
-The Windows binary is cross-compiled with MinGW (Debian package
-`gcc-mingw-w64-x86-64`); `-H windowsgui` makes it a GUI program without a
-console window:
+The Windows binary is a pure Go cross build (no cgo, no MinGW); WebView2
+comes with Windows 10/11:
 
 ```sh
-CGO_ENABLED=1 GOOS=windows GOARCH=amd64 CC=x86_64-w64-mingw32-gcc \
-  go build -trimpath -ldflags "-s -w -H windowsgui" -o archivum.exe ./cmd/archivum
+./build.sh --windows  # -> dist/archivum.exe
 ```
+
+`./build.sh --fyne` still builds the old 0.5.x Fyne window (needs the
+OpenGL/X11/Wayland headers); it is no longer released.
 
 Don't want to install the headers? `scripts/dev.Dockerfile` is an image
 with all of them (see [development](development.md#tests)).

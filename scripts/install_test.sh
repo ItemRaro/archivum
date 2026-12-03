@@ -75,6 +75,28 @@ publish 0.7.0
 "$INST" update > "$T/out" 2>&1
 check "update: same version says up to date" "grep -q 'up to date' '$T/out'"
 
+publish 0.8.0-beta
+"$INST" update > "$T/out" 2>&1
+check "update: a beta of the next version is installed" "[[ \$(version) == 'archivum 0.8.0-beta' ]]"
+publish 0.8.0-beta.1
+"$INST" update > "$T/out" 2>&1
+check "update: beta -> beta.1" "[[ \$(version) == 'archivum 0.8.0-beta.1' ]]"
+publish 0.8.0-beta
+"$INST" update > "$T/out" 2>&1
+check "update: an older beta is not installed" "grep -q 'up to date' '$T/out' && [[ \$(version) == 'archivum 0.8.0-beta.1' ]]"
+publish 0.8.0
+"$INST" update > "$T/out" 2>&1
+check "update: beta -> final release" "[[ \$(version) == 'archivum 0.8.0' ]]"
+
+fakeBinary "$T/dev-archivum" "0.9.0-beta-dev+abc"
+./install.sh install --local "$T/dev-archivum" > /dev/null 2>&1
+publish 0.9.0-beta
+"$INST" update > "$T/out" 2>&1
+check "dev build of a beta is not replaced by the same beta" "[[ \$(version) == 'archivum 0.9.0-beta-dev+abc' ]]"
+publish 0.9.0
+"$INST" update > "$T/out" 2>&1
+check "dev build of a beta is updated to the final release" "[[ \$(version) == 'archivum 0.9.0' ]]"
+publish 0.7.0
 fakeBinary "$T/dev-archivum" "0.8.0-dev+abc"
 ./install.sh install --local "$T/dev-archivum" > /dev/null 2>&1
 check "install --local" "[[ \$(version) == 'archivum 0.8.0-dev+abc' ]]"
@@ -139,6 +161,10 @@ serve 1.3.0 badscript
 "$INST" update > "$T/out" 2>&1
 check "update server: tampered installer not taken, binary still updated" \
     "[[ \$(version) == 'archivum 1.3.0' ]] && grep -q 'from the update server 1.1.0' '$INST'"
+
+serve 1.4.0-beta.2
+"$INST" update > "$T/out" 2>&1
+check "update server: beta release installed" "[[ \$(version) == 'archivum 1.4.0-beta.2' ]]"
 
 printf '{"version": "1.4.0", "assets": [{"name": "archivum-linux-amd64", "sha256": "%s", "url": "https://evil.example/a"}]}\n' \
     "$(printf 'a%.0s' {1..64})" > "$T/upd/latest"
