@@ -175,7 +175,7 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   titles) and **Forever** (deep violet with teal). Only the colors change;
   the theme goes to the Cloudsync account with the other shared settings.
   The top left corner shows the new archivum logo (a worn, well-used ornate
-  grimoire whose shield bears a weathered stylized "A", in a gold portrait
+  grimoire with a weathered stylized "A" on the cover, in a gold portrait
   ring) with the name "Archivum" below it (only the logo when the side menu
   is collapsed); the version moved under the name. Titles use the Cinzel
   font (SIL Open Font License, embedded).

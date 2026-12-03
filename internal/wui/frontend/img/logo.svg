@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
   <!-- archivum logo: a worn, well-used ornate grimoire (tilted, 3/4 view, leather with
-       silver fittings and a glowing shield plate bearing a stylized "A")
+       silver fittings and a stylized "A" in worn gilding)
        inside the gold portrait ring. Own vector art for archivum. -->
   <defs>
     <linearGradient id="ring" x1="0" y1="0" x2="1" y2="1">
@@ -40,21 +40,11 @@
       <stop offset=".7" stop-color="#857a61"/>
       <stop offset="1" stop-color="#4c4436"/>
     </linearGradient>
-    <radialGradient id="plate" cx=".5" cy=".42" r=".6">
-      <stop offset="0" stop-color="#f6d27a"/>
-      <stop offset=".3" stop-color="#e09236"/>
-      <stop offset=".7" stop-color="#b2461a"/>
-      <stop offset="1" stop-color="#5e140a"/>
-    </radialGradient>
     <linearGradient id="goldA" gradientUnits="userSpaceOnUse" x1="0" y1="36" x2="0" y2="66">
       <stop offset="0" stop-color="#fbeec2"/>
       <stop offset=".45" stop-color="#e2bb64"/>
       <stop offset="1" stop-color="#a8792c"/>
     </linearGradient>
-    <radialGradient id="aura" cx=".5" cy=".5" r=".5">
-      <stop offset="0" stop-color="#ff9a2e" stop-opacity=".75"/>
-      <stop offset="1" stop-color="#ff6a1a" stop-opacity="0"/>
-    </radialGradient>
     <radialGradient id="vignette" cx=".5" cy=".5" r=".5">
       <stop offset=".72" stop-color="#000" stop-opacity="0"/>
       <stop offset="1" stop-color="#000" stop-opacity=".75"/>
@@ -86,7 +76,6 @@
 
   <g clip-path="url(#disk)">
     <circle cx="50" cy="50" r="41" fill="url(#bg)"/>
-    <circle cx="50" cy="47" r="30" fill="url(#aura)" opacity=".3"/>
 
     <g transform="rotate(-11 50 50)">
       <!-- drop shadow -->
@@ -131,21 +120,8 @@
       <path d="M69 46 h5.5 a1.6 1.6 0 0 1 1.6 1.6 v6.8 a1.6 1.6 0 0 1 -1.6 1.6 H69 z" fill="url(#silver)" stroke="#3b342a" stroke-width=".7"/>
       <circle cx="73" cy="51" r="1.2" fill="#e2541a" stroke="#5a1406" stroke-width=".5"/>
 
-      <!-- silver filigree around the plate -->
-      <g fill="none" stroke="url(#silver)" stroke-width="1" stroke-linecap="round">
-        <path d="M52 30 c-3 -2 -7 -1.6 -8.6 1 c-1.2 2 .4 3.8 2.2 3.2"/>
-        <path d="M52 30 c3 -2 7 -1.6 8.6 1 c1.2 2 -.4 3.8 -2.2 3.2"/>
-        <path d="M52 73.6 c-3 1.8 -6.6 1.4 -8 -.8 c-1 -1.8 .4 -3.4 2 -2.8"/>
-        <path d="M52 73.6 c3 1.8 6.6 1.4 8 -.8 c1 -1.8 -.4 -3.4 -2 -2.8"/>
-      </g>
 
-      <!-- glowing shield plate -->
-      <path d="M52 30.5 C61.5 34 64.5 42 64.5 50 C64.5 60 58.5 67.5 52 73 C45.5 67.5 39.5 60 39.5 50 C39.5 42 42.5 34 52 30.5 Z" fill="#e0661a" opacity=".42" filter="url(#soft)"/>
-      <path d="M52 30.5 C61.5 34 64.5 42 64.5 50 C64.5 60 58.5 67.5 52 73 C45.5 67.5 39.5 60 39.5 50 C39.5 42 42.5 34 52 30.5 Z" fill="url(#plate)" stroke="url(#silver)" stroke-width="1.8"/>
-      <path d="M52 33.2 C59.6 36.2 62 42.6 62 50 C62 58.6 57 64.8 52 69.6 C47 64.8 42 58.6 42 50 C42 42.6 44.4 36.2 52 33.2 Z" fill="none" stroke="#7a1606" stroke-width=".6" opacity=".7"/>
-
-      <path d="M52 30.5 C61.5 34 64.5 42 64.5 50 C64.5 60 58.5 67.5 52 73 C45.5 67.5 39.5 60 39.5 50 C39.5 42 42.5 34 52 30.5 Z" fill="#000" filter="url(#grime)" opacity=".85"/>
-      <!-- stylized A on the plate: smaller, gilding worn off in places -->
+      <!-- stylized A tooled into the leather: gilding worn off in places -->
       <g transform="translate(52 51.5) scale(.78) translate(-52 -51.5)" filter="url(#worn)">
         <g stroke-linecap="square" stroke-linejoin="miter">
           <g stroke="#5a0f04">
