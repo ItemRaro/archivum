@@ -155,6 +155,13 @@ e o projeto usa [Versionamento Semântico](https://semver.org/lang/pt-BR/spec/v2
   responde com uma notificação ("tudo em dia" inclusive).
 
 ### Alterado
+- As configurações na conta Cloudsync seguem uma regra: tudo é
+  compartilhado, menos onde ficam os jogos de cada PC. A pasta de cópia
+  (uma por sistema operacional, usada só se funcionar no PC que recebe) e
+  o modo do menu lateral agora também são compartilhados, como idioma,
+  quantidades a manter e intervalo da sincronização; os jogos cadastrados
+  (caminho do exe, comando do launcher) ficam por PC e só são assumidos
+  com `settings pull --as`.
 - A pasta principal de backups agora é FIXA (a pasta de dados do próprio
   archivum, `~/.local/share/archivum/backups` /
   `%LOCALAPPDATA%\archivum\backups`); o Cloudsync trabalha nela. O `config

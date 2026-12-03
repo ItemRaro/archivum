@@ -269,10 +269,21 @@ login e enviadas toda vez que o app da janela fecha (Sair na bandeja, ou
 fechar a janela quando não há bandeja); também há botões para fazer isso à
 mão.
 
+A regra: **tudo é compartilhado, menos onde ficam os jogos de cada PC.**
+
 - Compartilhadas por todos os PCs: idioma, quantidades a manter, intervalo
-  da sincronização.
-- Por PC (pela chave do id de dispositivo): pasta de cópia e jogos
-  cadastrados (caminho do exe, comando do launcher).
+  da sincronização, menu lateral (completo ou compacto) e a pasta de
+  cópia. A pasta de cópia é guardada uma vez por sistema operacional (uma
+  pasta do Windows não significa nada no Linux), e um PC só a usa se ela
+  funcionar nele: caminho absoluto cuja pasta, ou pelo menos a pasta-mãe,
+  existe, e que não é a pasta principal de backups. Senão esse PC mantém a
+  própria pasta de cópia e diz o motivo.
+- Por PC (pela chave do id de dispositivo), nunca aplicados em outro PC:
+  os jogos cadastrados (caminho do exe, comando do launcher). Só o
+  `pull --as` (este PC É aquele PC, depois de reinstalar) os recebe.
+- Não são configurações, então nunca sincronizam: a chave de pausar a
+  sincronização, a de interceptar links curseforge:// e "Iniciar com o
+  sistema" (são entradas do sistema deste PC), o id de dispositivo.
 - Nunca enviados: a sessão, a senha, a chave de recuperação.
 
 Comandos:
@@ -288,7 +299,9 @@ Comandos:
 - `archivum settings pull`: aplica aqui as configurações compartilhadas.
 - `archivum settings pull --as <id>`: depois de reinstalar, "este PC é
   aquele PC": adota o id de dispositivo, nome e comentário dele (os backups
-  novos contam como daquele PC), a pasta de backups e os jogos. Cada
+  novos contam como daquele PC) e os jogos (e a pasta de backups de um
+  cliente mais antigo como pasta de cópia, quando a conta não tem uma para
+  este sistema). Cada
   caminho de jogo é conferido de novo como no `archivum add`; um jogo que
   não está naquele caminho neste PC é avisado e pulado (cadastre de novo ou
   use Detectar).

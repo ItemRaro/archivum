@@ -48,10 +48,29 @@ func TestBackendSettings(t *testing.T) {
 	}
 
 	// Bad values are refused when saving...
-	for _, bad := range []SharedSettings{{Language: "xx"}, {KeepManual: -1}, {SyncInterval: 2}} {
+	for _, bad := range []SharedSettings{{Language: "xx"}, {KeepManual: -1}, {SyncInterval: 2},
+		{CopyDirs: map[string]string{"../x": "/a"}}, {CopyDirs: map[string]string{"linux": "\xff"}}} {
 		if err := a.PutSettings(ctx, fromA, &bad, nil); err == nil {
 			t.Fatalf("bad shared settings saved: %+v", bad)
 		}
+	}
+
+	// Copy folders are per system: a Windows PC saving its folder keeps
+	// the Linux one (and the other way round).
+	if err := a.PutSettings(ctx, fromA, &SharedSettings{KeepManual: 1, CopyDirs: map[string]string{"linux": "/home/m/Drive"}}, nil); err != nil {
+		t.Fatal(err)
+	}
+	if err := b.PutSettings(ctx, remote.Origin{Device: idB, Machine: "laptop"}, &SharedSettings{KeepManual: 2, CopyDirs: map[string]string{"windows": `D:\Drive`}}, nil); err != nil {
+		t.Fatal(err)
+	}
+	if s, _, err := a.Settings(ctx); err != nil || s.KeepManual != 2 || s.CopyDirs["linux"] != "/home/m/Drive" || s.CopyDirs["windows"] != `D:\Drive` {
+		t.Fatalf("copy folders after two systems: %+v %v", s, err)
+	}
+	if err := a.PutSettings(ctx, fromA, &SharedSettings{KeepManual: 3, CopyDirs: map[string]string{"linux": ""}}, nil); err != nil {
+		t.Fatal(err)
+	}
+	if s, _, err := b.Settings(ctx); err != nil || s.CopyDirs["linux"] != "" || s.CopyDirs["windows"] != `D:\Drive` {
+		t.Fatalf("copy folders after turning Linux off: %+v %v", s, err)
 	}
 	if err := a.PutSettings(ctx, fromA, nil, &DeviceSettings{Installs: []InstallPaths{{Name: "x"}}}); err == nil {
 		t.Fatal("game entry without exe saved")

@@ -261,9 +261,20 @@ sign in, and pushed every time the window app quits (Quit in the tray, or
 closing the window when there is no tray); there are buttons for doing it
 by hand too.
 
-- Shared by every PC: language, keep counts, sync interval.
-- Per PC (keyed by the device id): copy folder and registered games
-  (exe path, launcher command).
+The rule: **everything is shared except where each PC's games are.**
+
+- Shared by every PC: language, keep counts, sync interval, side menu
+  (full or compact) and the copy folder. The copy folder is kept once per
+  operating system (a Windows folder means nothing on Linux), and a PC
+  only uses it if it works there: an absolute path whose folder, or at
+  least its parent folder, exists, and that isn't the main backup folder.
+  Otherwise that PC keeps its own copy folder and says why.
+- Per PC (keyed by the device id), never applied on another PC: the
+  registered games (exe path, launcher command). Only `pull --as` (this
+  PC IS that PC, after a reinstall) takes them.
+- Not settings, so never synced: the sync pause switch, the curseforge://
+  link switch and "Start with the system" (they are entries of this PC's
+  system), the device id.
 - Never uploaded: the session, the password, the recovery key.
 
 Commands:
@@ -278,7 +289,8 @@ Commands:
 - `archivum settings pull`: applies the shared settings here.
 - `archivum settings pull --as <id>`: after a reinstall, "this PC is that
   PC": adopts its device id, name and comment (new backups count as that
-  PC's), its backup folder and its games. Every game path is checked again
+  PC's) and its games (and an older client's backup folder as the copy
+  folder when the account has none for this system). Every game path is checked again
   like `archivum add`; a game that isn't at that path on this PC is
   reported and skipped (add it again or use Detect).
 

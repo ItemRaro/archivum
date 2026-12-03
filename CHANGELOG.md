@@ -149,6 +149,12 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   notification ("up to date" included).
 
 ### Changed
+- Settings in the Cloudsync account follow one rule: everything is shared
+  except where each PC's games are. The copy folder (one per operating
+  system, used only if it works on the receiving PC) and the side menu
+  mode are now shared too, like language, keep counts and sync interval;
+  the registered games (exe path, launcher command) stay per PC and are
+  only taken over with `settings pull --as`.
 - The main backup folder is now FIXED (archivum's own data folder,
   `~/.local/share/archivum/backups` / `%LOCALAPPDATA%\archivum\backups`);
   Cloudsync works on it. `config backup-dir` is gone; the new optional

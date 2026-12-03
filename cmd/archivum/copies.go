@@ -5,6 +5,7 @@ import (
 	"flag"
 	"fmt"
 	"io"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"sort"
@@ -281,4 +282,32 @@ func copyDirText(c *config.Config) string {
 		return "- (none)"
 	}
 	return c.CopyDir
+}
+
+// checkCopyDir tells whether dir can be the copy folder on this PC: an
+// absolute path of this system, not the main folder or inside it, and
+// either an existing folder or a missing one whose parent folder exists
+// (the first copy creates it). Used for folders typed here and for the
+// one that comes with the account's settings from another PC.
+func checkCopyDir(dir, main string) error {
+	if !filepath.IsAbs(dir) {
+		return errors.New("not an absolute path on this system")
+	}
+	dir, main = filepath.Clean(dir), filepath.Clean(main)
+	if dir == main || strings.HasPrefix(dir, main+string(filepath.Separator)) {
+		return fmt.Errorf("the copy folder can't be the main backup folder (%s) or inside it", main)
+	}
+	fi, err := os.Stat(dir)
+	switch {
+	case err == nil && !fi.IsDir():
+		return errors.New("not a folder")
+	case err == nil:
+		return nil
+	case !errors.Is(err, fs.ErrNotExist):
+		return err
+	}
+	if fi, err := os.Stat(filepath.Dir(dir)); err != nil || !fi.IsDir() {
+		return errors.New("neither the folder nor its parent folder exists on this PC")
+	}
+	return nil
 }

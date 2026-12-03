@@ -4,6 +4,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 
@@ -54,7 +55,7 @@ func TestSettingsCommand(t *testing.T) {
 	}
 	idA := a.Device.ID
 	if out := cli(t, "settings"); !strings.Contains(out, "language: pt-BR") || !strings.Contains(out, "SHAR (this PC)  "+idA) ||
-		!strings.Contains(out, "copy folder: "+backups) {
+		!strings.Contains(out, "copy folder ("+runtime.GOOS+"): "+backups) {
 		t.Fatalf("show:\n%s", out)
 	}
 
@@ -107,5 +108,88 @@ func TestSettingsCommand(t *testing.T) {
 	}
 	if b, _ := config.Load(cfgB); len(b.Installs) != 0 {
 		t.Fatalf("missing game registered: %+v", b.Installs)
+	}
+}
+
+// Marcus' rule: settings sync carries everything EXCEPT the game paths.
+// Two PCs with their own games: the shared settings (keep counts, sync
+// interval, side menu, copy folder) go both ways, each PC keeps its own
+// game path and launcher command. A copy folder that doesn't work on
+// the receiving PC is not used there.
+func TestSettingsKeepGamePaths(t *testing.T) {
+	f := cloudsynctest.New()
+	defer f.Close()
+	gameA, gameB := testutil.Game(t), testutil.Game(t)
+	copyA := t.TempDir()
+	load := func(p string) *config.Config {
+		t.Helper()
+		c, err := config.Load(p)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return c
+	}
+
+	cfgA := filepath.Join(t.TempDir(), "config.json")
+	t.Setenv("ARCHIVUM_CONFIG", cfgA)
+	cli(t, "add", gameA)
+	cli(t, "launcher", "--set", "lutris lutris:rungame/a-slug")
+	cli(t, "config", "copy-dir", copyA)
+	cli(t, "config", "keep", "11")
+	cli(t, "config", "sync-interval", "45")
+	cli(t, "config", "side-menu", "compact")
+	if err := run([]string{"cloud", "signup", "alice", "--server", f.URL, "--invite", "good-invite"}, io.Discard, strings.NewReader("pw-one-two\n")); err != nil {
+		t.Fatal(err)
+	}
+
+	// B: another PC with its own game, signs in -> the account wins for
+	// the shared settings, its game stays.
+	cfgB := filepath.Join(t.TempDir(), "config.json")
+	t.Setenv("ARCHIVUM_CONFIG", cfgB)
+	cli(t, "add", gameB)
+	cli(t, "config", "keep", "3")
+	var login strings.Builder
+	if err := run([]string{"cloud", "login", "alice", "--server", f.URL}, &login, strings.NewReader("pw-one-two\n")); err != nil {
+		t.Fatal(err)
+	}
+	b := load(cfgB)
+	if b.KeepManual != 11 || b.SyncInterval != 45 || !b.SideCompact || b.CopyDir != copyA {
+		t.Fatalf("B after sign-in:\n%s\n%+v", login.String(), b)
+	}
+	if len(b.Installs) != 1 || b.Installs[0].Exe != gameB || len(b.Installs[0].Launcher) != 0 {
+		t.Fatalf("B's game changed by the sync: %+v", b.Installs)
+	}
+
+	// B changes shared settings and pushes; A pulls: A's game and its
+	// launcher command stay A's.
+	cli(t, "config", "keep", "4")
+	cli(t, "config", "copy-dir", "off")
+	cli(t, "settings", "push")
+	t.Setenv("ARCHIVUM_CONFIG", cfgA)
+	out := cli(t, "settings", "pull")
+	a := load(cfgA)
+	if a.KeepManual != 4 || a.CopyDir != "" {
+		t.Fatalf("A after pull:\n%s\n%+v", out, a)
+	}
+	if len(a.Installs) != 1 || a.Installs[0].Exe != gameA || strings.Join(a.Installs[0].Launcher, " ") != "lutris lutris:rungame/a-slug" {
+		t.Fatalf("A's game changed by the sync: %+v", a.Installs)
+	}
+
+	// A copy folder that can't work on B (parent missing) stays out.
+	gone := filepath.Join(t.TempDir(), "gone", "copies")
+	cli(t, "config", "copy-dir", gone)
+	cli(t, "settings", "push")
+	t.Setenv("ARCHIVUM_CONFIG", cfgB)
+	mine := t.TempDir()
+	cli(t, "config", "copy-dir", mine)
+	if out := cli(t, "settings", "pull"); !strings.Contains(out, "not used on this PC") {
+		t.Fatalf("unusable copy folder not reported:\n%s", out)
+	}
+	if b := load(cfgB); b.CopyDir != mine || b.Installs[0].Exe != gameB {
+		t.Fatalf("B after pull of an unusable folder: %+v", b)
+	}
+	// And the account never holds a game path in the shared part.
+	if out := cli(t, "settings"); strings.Count(out, gameA) != 1 || strings.Count(out, gameB) != 1 {
+		t.Fatalf("game paths in the account:\n%s", out)
 	}
 }

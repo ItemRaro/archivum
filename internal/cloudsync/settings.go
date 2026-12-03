@@ -12,23 +12,33 @@ import (
 
 // Settings in the account (inside the encrypted manifest, like the device
 // registry): prefs shared by every PC, plus one section per device keyed by
-// its install id for what only makes sense on that PC (game paths, backup
-// folder). Session, password and recovery key are never part of it.
+// its install id for the GAME PATHS, which only make sense on that PC
+// (Marcus' rule: everything is shared except where each PC's games are).
+// Session, password and recovery key are never part of it.
 
 // SharedSettings are the account-wide preferences.
 type SharedSettings struct {
-	Language     string    `json:"language,omitempty"` // "", "en", "pt-BR"
-	KeepManual   int       `json:"keep_manual"`
-	KeepAuto     int       `json:"keep_auto"`
-	SyncInterval int       `json:"sync_interval_min,omitempty"` // 0 = default
-	Updated      time.Time `json:"updated"`
-	By           string    `json:"by"` // device id that wrote them
+	Language     string `json:"language,omitempty"` // "", "en", "pt-BR"
+	KeepManual   int    `json:"keep_manual"`
+	KeepAuto     int    `json:"keep_auto"`
+	SyncInterval int    `json:"sync_interval_min,omitempty"` // 0 = default
+	// SideCompact: the window's side menu collapsed (nil = not saved by
+	// an older client).
+	SideCompact *bool `json:"side_compact,omitempty"`
+	// CopyDirs is the optional copy folder per operating system
+	// (runtime.GOOS -> path, "" = none): a Windows path means nothing on
+	// Linux. A missing key = never saved for that system. PutSettings
+	// merges the keys, so one PC only replaces its own system's folder.
+	CopyDirs map[string]string `json:"copy_dirs,omitempty"`
+	Updated  time.Time         `json:"updated"`
+	By       string            `json:"by"` // device id that wrote them
 }
 
 // DeviceSettings are one PC's own settings.
 type DeviceSettings struct {
-	// BackupDir is an older client's user-chosen backup folder; newer
-	// clients have a fixed main folder and save CopyDir instead.
+	// BackupDir is an older client's user-chosen backup folder and
+	// CopyDir an earlier per-PC copy folder; both are only read now (the
+	// copy folder is shared, SharedSettings.CopyDirs).
 	BackupDir string         `json:"backup_dir,omitempty"`
 	CopyDir   string         `json:"copy_dir,omitempty"`
 	Installs  []InstallPaths `json:"installs,omitempty"`
@@ -49,6 +59,7 @@ const (
 	maxSettingsPath     = 4096
 	maxLauncherArgs     = 64
 	maxKeep             = 10000
+	maxCopyDirs         = 8
 )
 
 func okText(s string, max int) bool {
@@ -67,8 +78,28 @@ func (s SharedSettings) Check() error {
 		return errors.New("cloudsync: settings: sync interval out of range")
 	case s.By != "" && !remote.ValidDevice(s.By):
 		return errors.New("cloudsync: settings: bad device id")
+	case len(s.CopyDirs) > maxCopyDirs:
+		return errors.New("cloudsync: settings: too many copy folders")
+	}
+	for goos, dir := range s.CopyDirs {
+		if !validGOOS(goos) || !okText(dir, maxSettingsPath) {
+			return errors.New("cloudsync: settings: bad copy folder")
+		}
 	}
 	return nil
+}
+
+// validGOOS: a short lowercase name like "linux" or "windows".
+func validGOOS(s string) bool {
+	if s == "" || len(s) > 16 {
+		return false
+	}
+	for _, r := range s {
+		if (r < 'a' || r > 'z') && (r < '0' || r > '9') {
+			return false
+		}
+	}
+	return true
 }
 
 // Check validates one device's settings.
@@ -145,7 +176,22 @@ func (b *Backend) PutSettings(ctx context.Context, from remote.Origin, shared *S
 			return err
 		}
 		if shared != nil {
-			m.Shared = shared
+			// Copy folders of the other systems stay as they are.
+			s := *shared
+			if m.Shared != nil && len(m.Shared.CopyDirs) > 0 {
+				merged := map[string]string{}
+				for k, v := range m.Shared.CopyDirs {
+					merged[k] = v
+				}
+				for k, v := range shared.CopyDirs {
+					merged[k] = v
+				}
+				s.CopyDirs = merged
+				if err := s.Check(); err != nil {
+					return err
+				}
+			}
+			m.Shared = &s
 		}
 		if own != nil {
 			for i := range m.Devices {
