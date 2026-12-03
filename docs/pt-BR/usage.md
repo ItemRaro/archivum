@@ -158,6 +158,19 @@ Na janela: Jogos > card do jogo > **Restaurar configurações de um
 amigo...** abre o seletor de arquivos do sistema, mostra o plano e as duas
 opções (ambas desligadas por padrão).
 
+### `archivum export [-g jogo] <ref> <arquivo ou pasta> [--force]`
+
+Salva uma cópia de um backup em outro lugar, por exemplo para enviar a um
+amigo (que a aplica com `restore-friend`). Numa pasta existente o backup
+mantém o próprio nome; um arquivo existente só é substituído com
+`--force`. A cópia é gravada primeiro ao lado do destino e depois
+renomeada, então uma cópia que falha não deixa nada pela metade. A cópia
+só pode ser lida por você (modo 0600), como os próprios backups.
+
+Na janela: cada linha de backup tem **Exportar...** (diálogo de salvar do
+sistema; se o arquivo escolhido já existe, a janela pergunta antes de
+substituir).
+
 ## Sincronização (início)
 
 Os primeiros comandos de sincronização. Eles levam backups entre este PC

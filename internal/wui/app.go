@@ -66,10 +66,11 @@ type App struct {
 	icons map[string]iconCache // exe path -> icon
 	sched *autosync.Scheduler  // the tray timer; nil in tests
 
-	lastAuto    time.Time // last automatic sync that ran (under mu)
-	lastAutoErr string    // its errors, "" = fine
-	uris        []string  // received curseforge:// links not shown yet (under mu)
-	friendFile  string    // friend's backup chosen in the file dialog (under mu)
+	lastAuto    time.Time      // last automatic sync that ran (under mu)
+	lastAutoErr string         // its errors, "" = fine
+	uris        []string       // received curseforge:// links not shown yet (under mu)
+	friendFile  string         // friend's backup chosen in the file dialog (under mu)
+	export      *pendingExport // export waiting for "replace?" (under mu)
 }
 
 // receiveURI queues a link handed over by the desktop (at start or from
@@ -133,6 +134,8 @@ type Host interface {
 	OpenFile(title, pattern string) (string, error)
 	// OpenDir returns the chosen folder ("" = cancelled).
 	OpenDir(title string) (string, error)
+	// SaveFile asks where to save a file named name ("" = cancelled).
+	SaveFile(title, name string) (string, error)
 	// Autostart reports whether archivum is registered to start at login
 	// and where (the .desktop file or the registry key).
 	Autostart() (enabled bool, where string, err error)

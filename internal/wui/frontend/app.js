@@ -278,7 +278,26 @@ function backupRow(g, b, i) {
         el("span.muted", {}, (b.build || "-") + "  " + b.size)),
       b.note ? el("div.note", {}, b.note) : null),
     btn(t("restore"), () => restoreFlow(g, b.file, false)),
+    exportBtn(g, b.file),
     btn(t("delete"), () => deleteFlow(g, b.file), "danger"));
+}
+
+function exportBtn(g, file) {
+  const b = btn(t("export"), () => exportFlow(g, file));
+  b.title = t("export_tip");
+  return b;
+}
+
+// exportFlow saves a copy of a backup: the place comes from the system save
+// dialog (Go keeps the path); an existing file is replaced only after a yes.
+async function exportFlow(g, file) {
+  const r = await call("ExportBackup", g.name, file);
+  if (r.replace) {
+    if (!(await ask(t("export_replace"), [el("p", {}, t("export_ask", r.replace))], t("export_replace"), true))) return;
+    output(await call("ExportReplace"));
+    return;
+  }
+  if (r.out || r.err) output(r);
 }
 
 async function restoreFlow(g, file, keepConf) {

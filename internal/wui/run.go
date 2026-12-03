@@ -216,3 +216,8 @@ func (h *v3Host) OpenDir(title string) (string, error) {
 	return h.app.Dialog.OpenFile().SetTitle(title).CanChooseFiles(false).
 		CanChooseDirectories(true).CanCreateDirectories(true).PromptForSingleSelection()
 }
+
+func (h *v3Host) SaveFile(title, name string) (string, error) {
+	return h.app.Dialog.SaveFile().SetMessage(title).SetFilename(name).
+		CanCreateDirectories(true).PromptForSingleSelection()
+}

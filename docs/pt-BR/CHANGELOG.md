@@ -10,6 +10,10 @@ e o projeto usa [Versionamento Semântico](https://semver.org/lang/pt-BR/spec/v2
 ## [Unreleased]
 
 ### Adicionado
+- Exportar um backup: `archivum export <ref> <arquivo ou pasta> [--force]`
+  e **Exportar...** em cada linha de backup na janela (diálogo de salvar do
+  sistema, pergunta antes de substituir um arquivo) -- por exemplo, para
+  enviar a um amigo usar com `restore-friend`.
 - Restaurar o arquivo de backup de um AMIGO: `archivum restore-friend
   <arquivo>` e o botão "Restaurar configurações de um amigo..." no card do
   jogo na janela (seletor de arquivos do sistema). Por padrão só as

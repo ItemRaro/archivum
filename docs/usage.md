@@ -154,6 +154,18 @@ In the window: Games > a game's card > **Restore a friend's settings...**
 opens the system file dialog, shows the plan and the two options (both
 off by default).
 
+### `archivum export [-g game] <ref> <file or folder> [--force]`
+
+Saves a copy of one backup somewhere else, e.g. to send it to a friend
+(who applies it with `restore-friend`). An existing folder keeps the
+backup's own name; an existing file is replaced only with `--force`. The
+copy is written next to the destination first and then renamed, so a
+failed copy leaves nothing half-written. The copy is readable only by you
+(mode 0600), like the backups themselves.
+
+In the window: each backup row has **Export...** (system save dialog;
+when the chosen file exists, the window asks before replacing it).
+
 ## Sync (early)
 
 The first sync commands. They move backups between this PC and a

@@ -47,6 +47,9 @@ Usage:
                                       a friend's backup file: by default only
                                       the account-wide addon settings, mapped
                                       onto your account folder
+  archivum export  [-g game] <ref> <file or folder> [--force]
+                                      save a copy of a backup elsewhere (e.g.
+                                      to send it to a friend)
   archivum prune   [-g game] [--keep N] [--keep-auto N] [--dry-run]
 
   archivum status  [-g game]          paths, last backup, addon drift
@@ -201,6 +204,8 @@ func (a *app) dispatch(args []string) error {
 			return err
 		}
 		return a.restoreFriend(rest)
+	case "export":
+		return a.exportBackup(rest)
 	case "prune":
 		return a.prune(rest)
 	case "status":

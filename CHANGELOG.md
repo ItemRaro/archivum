@@ -10,6 +10,10 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ## [Unreleased]
 
 ### Added
+- Export a backup: `archivum export <ref> <file or folder> [--force]` and
+  **Export...** on every backup row in the window (system save dialog,
+  asks before replacing a file) -- e.g. to send it to a friend for
+  `restore-friend`.
 - Restore a FRIEND'S backup file: `archivum restore-friend <file>` and the
   window's Games card button "Restore a friend's settings..." (system file
   dialog). By default only their account-wide addon settings
