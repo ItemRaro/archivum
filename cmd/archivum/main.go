@@ -9,6 +9,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"sort"
 	"strconv"
 	"strings"
 	"time"
@@ -616,26 +617,45 @@ func (a *app) printPlan(e backup.Entry, plan *backup.RestoreResult) {
 	}
 	if len(plan.AddonChanges) > 0 {
 		a.println("\nAddons this configuration expects, compared with Interface/AddOns:")
-		a.printAddonChanges(plan.AddonChanges)
+		a.printAddonChanges(plan.AddonChanges, manifestAddons(m))
 	}
+}
+
+// manifestAddons is the backup's addon list, nil-safe.
+func manifestAddons(m *backup.Manifest) []addons.Addon {
+	if m == nil {
+		return nil
+	}
+	return m.Addons
 }
 
 // printAddonChanges lists the result of addons.Check. Addons made of many
 // folders (DBM, ElvUI, EllesmereUI: addons.GroupKeys) usually share one
-// version, so each such group is printed once with its folder count.
-func (a *app) printAddonChanges(changes []addons.Change) {
+// version, so each such group is printed once with its folder count. ctx is
+// the backup's whole addon list (nil = unknown): with it, missing parts of
+// an addon whose main folder is installed print as "EllesmereUI parts: ...".
+func (a *app) printAddonChanges(changes []addons.Change, ctx []addons.Addon) {
 	type key struct {
 		status            addons.Status
 		group             string
 		expected, current string
 	}
 	label := map[addons.Status]string{addons.Missing: "missing", addons.Outdated: "update", addons.Differs: "differs"}
-	exp := make([]addons.Addon, 0, len(changes))
+	all := make([]addons.Addon, 0, len(changes)+len(ctx))
 	for _, c := range changes {
-		exp = append(exp, c.Expected)
+		all = append(all, c.Expected)
 	}
-	groups := addons.GroupKeys(exp)
+	all = append(all, ctx...)
+	groups := addons.GroupKeys(all)
+	roots := map[string]string{} // group key -> main (shortest) folder
+	for _, x := range all {
+		g := groups[strings.ToLower(x.Folder)]
+		if r, ok := roots[g]; !ok || len(x.Folder) < len(r) {
+			roots[g] = x.Folder
+		}
+	}
 	seen := map[key]int{}
+	folders := map[key][]string{}
 	var order []key
 	first := map[key]addons.Change{}
 	for _, c := range changes {
@@ -651,6 +671,7 @@ func (a *app) printAddonChanges(changes []addons.Change) {
 			first[k] = c // name the group after its main (shortest) folder
 		}
 		seen[k]++
+		folders[k] = append(folders[k], c.Expected.Folder)
 	}
 	for _, k := range order {
 		c := first[k]
@@ -658,7 +679,12 @@ func (a *app) printAddonChanges(changes []addons.Change) {
 		if c.Expected.Title != "" && !strings.EqualFold(c.Expected.Title, c.Expected.Folder) {
 			name += " (" + c.Expected.Title + ")"
 		}
-		if n := seen[k]; n > 1 {
+		if r := roots[k.group]; !strings.EqualFold(r, c.Expected.Folder) {
+			// The main folder isn't part of this line (installed, or
+			// another status): name the addon, list the folders.
+			sort.Strings(folders[k])
+			name = r + " parts: " + strings.Join(folders[k], ", ")
+		} else if n := seen[k]; n > 1 {
 			name += fmt.Sprintf(" +%d more folder(s)", n-1)
 		}
 		detail := ""
@@ -794,7 +820,7 @@ func (a *app) status(args []string) error {
 			changes, extra := addons.Check(m.Addons, installed)
 			if len(changes)+len(extra) > 0 {
 				a.printf("  compared with the last backup: %d missing or to update, %d new\n", len(changes), len(extra))
-				a.printAddonChanges(changes)
+				a.printAddonChanges(changes, m.Addons)
 				for _, x := range extra {
 					a.printf("  %-8s %s %s\n", "new", x.Folder, x.Version)
 				}
@@ -872,7 +898,7 @@ func (a *app) compareAddons(s *backup.Service, ref string, installed []addons.Ad
 		missing, len(changes)-missing, len(m.Addons)-len(changes), len(extra))
 	if len(changes) > 0 {
 		a.println()
-		a.printAddonChanges(changes)
+		a.printAddonChanges(changes, m.Addons)
 	}
 	for _, x := range extra {
 		a.printf("  %-8s %s %s\n", "new", x.Folder, dash(x.Version))

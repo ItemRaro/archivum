@@ -34,8 +34,10 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   and Differences instead of 23; a few missing parts of an addon show as
   one "EllesmereUI" entry listing the missing folders. Plugins by other
   authors (e.g. `ElvUI_WindTools`) stay separate. `archivum addons
-  --compare` and the restore plan use the same rule among the folders they
-  list.
+  --compare`, `status`, the restore plan and the friend-restore plan group
+  with the backup's whole addon list too: missing modules of an installed
+  addon print as one line, e.g. `EllesmereUI parts: EllesmereUIActionBars,
+  EllesmereUINameplates`.
 
 ### Documentation
 - `docs/gui.md` rewritten for the new window (it still described the old

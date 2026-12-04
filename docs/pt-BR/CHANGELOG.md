@@ -34,8 +34,11 @@ e o projeto usa [Versionamento Semântico](https://semver.org/lang/pt-BR/spec/v2
   addon só em Gerenciar e Divergências, em vez de 23; algumas partes
   faltando de um addon aparecem como uma entrada "EllesmereUI" com as
   pastas que faltam. Plugins de outros autores (por exemplo
-  `ElvUI_WindTools`) continuam separados. `archivum addons --compare` e o
-  plano de restauração usam a mesma regra entre as pastas que listam.
+  `ElvUI_WindTools`) continuam separados. `archivum addons --compare`,
+  `status`, o plano de restauração e o de restauração de um amigo também
+  agrupam usando a lista inteira de addons do backup: módulos faltando de
+  um addon instalado saem numa linha só, ex. `EllesmereUI parts:
+  EllesmereUIActionBars, EllesmereUINameplates`.
 
 ### Documentação
 - `docs/gui.md` reescrito para a janela nova (ainda descrevia a janela

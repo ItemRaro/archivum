@@ -119,6 +119,6 @@ func (a *app) printFriendPlan(file string, p *backup.FriendResult) {
 	a.printf("Changes: %d file(s) written; nothing of yours is removed\n", len(p.Files))
 	if len(p.AddonChanges) > 0 {
 		a.println("\nAddons their configuration expects, compared with your Interface/AddOns:")
-		a.printAddonChanges(p.AddonChanges)
+		a.printAddonChanges(p.AddonChanges, manifestAddons(p.Manifest))
 	}
 }
