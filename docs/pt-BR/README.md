@@ -66,14 +66,14 @@ Outros sistemas, a compilação para Windows e uma imagem Docker com tudo:
 
 ## Uso
 
-O jeito mais fácil: rode `archivum` e use a janela. Vá em
-**Configurações**, clique em **Procurar** (ou escolha o seu `Wow.exe`) e em
-**Adicionar**; depois abra o jogo e clique em **Fazer backup agora**.
-Restaurar mostra o que vai mudar antes de fazer qualquer coisa. O botão
-com a bandeira no canto troca entre English e Português. Veja
-[gui.md](gui.md).
+O jeito mais fácil: rode `archivum` e use a janela. Em **Jogos >
+Adicionar**, clique em **Procurar** (ou escolha o seu `Wow.exe`) e em
+**Adicionar**; depois abra o cartão do jogo com **Detalhes** e clique em
+**Fazer backup agora**. Restaurar mostra o que vai mudar antes de fazer
+qualquer coisa. O botão com a bandeira no canto troca entre English e
+Português. Veja [gui.md](gui.md).
 
-![janela do archivum](../img/gui-game-pt-BR.png)
+![janela do archivum](../img/gui-games-pt-BR.png)
 
 Tudo também funciona pelo terminal:
 

@@ -2,7 +2,9 @@
 # GUI smoke test inside the archivum-dev image: fake WoW install, real
 # window under Xvfb, screenshots (xwd) after scripted clicks (xdotool).
 #   scripts/dev.sh scripts/gui-smoke.sh .build/smoke [x,y ...]
-# Each x,y is a left click followed by a screenshot NN.xwd in the dir.
+# Each x,y is a left click followed by a screenshot NN.xwd in the dir;
+# type:TEXT, key:KEY and move:x,y (pointer only, e.g. to drop a tooltip)
+# are steps with a screenshot too.
 set -euo pipefail
 S=$(realpath -m "$1"); shift
 OUT=$(realpath -m "${OUT:-$S}")
@@ -40,6 +42,7 @@ for xy in "$@"; do
   case "$xy" in
     type:*) xdotool type --delay 20 "${xy#type:}" ;;
     key:*) xdotool key "${xy#key:}" ;;
+    move:*) m=${xy#move:}; xdotool mousemove "${m%,*}" "${m#*,}" ;;
     *) xdotool mousemove "${xy%,*}" "${xy#*,}" click 1 ;;
   esac
   sleep "${STEP:-2}"

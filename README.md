@@ -64,13 +64,13 @@ Other systems, the Windows cross-build and a Docker image with everything:
 
 ## Use
 
-The easiest way: run `archivum` and use the window. Go to **Settings**,
-click **Find** (or browse to your `Wow.exe`) and **Add**; then open the
-game and click **Back up now**. Restoring shows what will change before
-doing anything. The flag button in the corner switches between English
-and Português. See [docs/gui.md](docs/gui.md).
+The easiest way: run `archivum` and use the window. Under **Games > Add
+game**, click **Find** (or browse to your `Wow.exe`) and **Add**; then open
+the game's card with **Details** and click **Back up now**. Restoring shows
+what will change before doing anything. The flag button in the corner
+switches between English and Português. See [docs/gui.md](docs/gui.md).
 
-![archivum window](docs/img/gui-game.png)
+![archivum window](docs/img/gui-games.png)
 
 Everything also works from a terminal:
 

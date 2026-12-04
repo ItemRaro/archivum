@@ -28,6 +28,13 @@ e o projeto usa [Versionamento Semântico](https://semver.org/lang/pt-BR/spec/v2
   servidores mais antigos mantêm o nome antigo da sessão até o próximo
   login, com um aviso na saída).
 
+### Documentação
+- `docs/gui.md` reescrito para a janela nova (ainda descrevia a janela
+  antiga em Fyne da 0.5): abas de cima e menus laterais, cartões dos
+  jogos, páginas de addons e fila, todas as páginas de Configurações, a
+  bandeja e o que fica bloqueado com o jogo aberto; capturas de tela novas.
+  O início rápido do README aponta para Jogos > Adicionar.
+
 ## [0.6.0-beta] - 2026-12-03
 
 Primeira release da janela nova (Wails): ícone na bandeja, temas,

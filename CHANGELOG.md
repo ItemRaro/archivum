@@ -28,6 +28,13 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   0.3.0; older servers keep the old session name until the next sign-in,
   with a note in the output).
 
+### Documentation
+- `docs/gui.md` rewritten for the new window (it still described the old
+  0.5 Fyne window): top tabs and side menus, game cards, addon pages and
+  queue, every Settings page, the tray, and what is blocked while the game
+  runs; new screenshots. The README's quick start points at Games > Add
+  game.
+
 ## [0.6.0-beta] - 2026-12-03
 
 First release of the new window (Wails): tray icon, themes, addon install
