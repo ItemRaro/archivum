@@ -27,6 +27,15 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   the PC renames the signed-in session too (needs archivum-cloudsync
   0.3.0; older servers keep the old session name until the next sign-in,
   with a note in the output).
+- Addons made of many folders are also recognized without a CurseForge
+  ID: a folder whose name starts with another installed folder's name, by
+  the same author (`## Author`), is part of that addon. EllesmereUI's 23
+  folders (WoW Forever, no CurseForge IDs) now show as one addon in Manage
+  and Differences instead of 23; a few missing parts of an addon show as
+  one "EllesmereUI" entry listing the missing folders. Plugins by other
+  authors (e.g. `ElvUI_WindTools`) stay separate. `archivum addons
+  --compare` and the restore plan use the same rule among the folders they
+  list.
 
 ### Documentation
 - `docs/gui.md` rewritten for the new window (it still described the old

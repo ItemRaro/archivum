@@ -83,7 +83,8 @@ the folders of the games you already have, then lists what it found with an
 With more than one game, pick the game at the top.
 
 - **Manage**: the installed addons, one card per addon (addons made of many
-  folders, like DBM or ElvUI, are grouped by their CurseForge id). A card
+  folders, like DBM or EllesmereUI, are shown once: folders sharing a
+  CurseForge id, or named after a main folder by the same author). A card
   shows title, version, author, folders, the CurseForge id with a button to
   its CurseForge page, and **Uninstall**: the folders are moved to
   `Interface/archivum-trash`

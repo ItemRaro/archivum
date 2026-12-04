@@ -621,15 +621,20 @@ func (a *app) printPlan(e backup.Entry, plan *backup.RestoreResult) {
 }
 
 // printAddonChanges lists the result of addons.Check. Addons made of many
-// folders (DBM, ElvUI) share a CurseForge ID and version, so each such
-// group is printed once with its folder count.
+// folders (DBM, ElvUI, EllesmereUI: addons.GroupKeys) usually share one
+// version, so each such group is printed once with its folder count.
 func (a *app) printAddonChanges(changes []addons.Change) {
 	type key struct {
 		status            addons.Status
-		curse             int
+		group             string
 		expected, current string
 	}
 	label := map[addons.Status]string{addons.Missing: "missing", addons.Outdated: "update", addons.Differs: "differs"}
+	exp := make([]addons.Addon, 0, len(changes))
+	for _, c := range changes {
+		exp = append(exp, c.Expected)
+	}
+	groups := addons.GroupKeys(exp)
 	seen := map[key]int{}
 	var order []key
 	first := map[key]addons.Change{}
@@ -638,13 +643,12 @@ func (a *app) printAddonChanges(changes []addons.Change) {
 		if c.Installed != nil {
 			cur = c.Installed.Version
 		}
-		k := key{c.Status, c.Expected.CurseID, c.Expected.Version, cur}
-		if c.Expected.CurseID == 0 {
-			k.expected += "\x00" + c.Expected.Folder // never group addons without an ID
-		}
+		k := key{c.Status, groups[strings.ToLower(c.Expected.Folder)], c.Expected.Version, cur}
 		if seen[k] == 0 {
 			order = append(order, k)
 			first[k] = c
+		} else if len(c.Expected.Folder) < len(first[k].Expected.Folder) {
+			first[k] = c // name the group after its main (shortest) folder
 		}
 		seen[k]++
 	}

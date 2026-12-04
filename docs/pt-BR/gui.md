@@ -87,7 +87,9 @@ cada um com **Esquecer** (só o cadastro sai; o jogo e os backups ficam).
 Com mais de um jogo, escolha o jogo no topo.
 
 - **Gerenciar**: os addons instalados, um cartão por addon (addons de
-  várias pastas, como DBM ou ElvUI, são agrupados pelo id do CurseForge). O
+  várias pastas, como DBM ou EllesmereUI, aparecem uma vez só: pastas com o
+  mesmo id do CurseForge, ou com o nome de uma pasta principal do mesmo
+  autor). O
   cartão mostra título, versão, autor, pastas, o id do CurseForge com um
   botão para a página dele no CurseForge, e **Desinstalar**: as pastas vão
   para `Interface/archivum-trash` (desfazer

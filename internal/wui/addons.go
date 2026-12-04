@@ -22,26 +22,40 @@ type AddonGroup struct {
 	Link      string   `json:"link"` // CurseForge page, or a search by name
 }
 
-// groupAddons merges folders with the same CurseForge ID (folders without an
-// ID are never merged). The group is named after its shortest folder, which
-// is the main one for the usual "Addon", "Addon_Options" layouts.
-func groupAddons(list []addons.Addon, installed func(addons.Addon) string) []AddonGroup {
+// groupAddons merges the folders of one addon (addons.GroupKeys: same
+// CurseForge ID, or modules named after a main folder by the same author).
+// The group is named after its shortest folder, which is the main one for
+// the usual "Addon", "Addon_Options" layouts. ctx is the whole list the
+// subset comes from (e.g. the backup's addons for its missing ones): with
+// it, three missing EllesmereUI modules show as one "EllesmereUI" entry
+// even though the main folder itself is installed. Only list's folders are
+// in Folders (what is missing, or what Uninstall would move).
+func groupAddons(list []addons.Addon, installed func(addons.Addon) string, ctx []addons.Addon) []AddonGroup {
 	type acc struct {
 		g    AddonGroup
 		main string
 	}
+	all := append(append([]addons.Addon{}, list...), ctx...)
+	keys := addons.GroupKeys(all)
+	roots := map[string]addons.Addon{} // group key -> its main folder in all
+	for _, a := range all {
+		k := keys[strings.ToLower(a.Folder)]
+		if r, ok := roots[k]; !ok || len(a.Folder) < len(r.Folder) {
+			roots[k] = a
+		}
+	}
 	byKey := map[string]*acc{}
 	var order []string
 	for _, a := range list {
-		k := "f:" + strings.ToLower(a.Folder)
-		if a.CurseID != 0 {
-			k = "c:" + strconv.Itoa(a.CurseID)
-		}
+		k := keys[strings.ToLower(a.Folder)]
 		x := byKey[k]
 		if x == nil {
-			x = &acc{g: AddonGroup{CurseID: a.CurseID}}
+			x = &acc{}
 			byKey[k] = x
 			order = append(order, k)
+		}
+		if x.g.CurseID == 0 {
+			x.g.CurseID = a.CurseID
 		}
 		if x.main == "" || len(a.Folder) < len(x.main) {
 			x.main = a.Folder
@@ -55,6 +69,12 @@ func groupAddons(list []addons.Addon, installed func(addons.Addon) string) []Add
 	out := make([]AddonGroup, 0, len(order))
 	for _, k := range order {
 		g := byKey[k].g
+		if r := roots[k]; len(g.Folders) > 1 && !strings.EqualFold(r.Folder, byKey[k].main) {
+			g.Name = displayName(r) // parts of an addon: name the addon
+			if g.CurseID == 0 {
+				g.CurseID = r.CurseID
+			}
+		}
 		sort.Strings(g.Folders)
 		g.Link = curseLink(g)
 		out = append(out, g)
@@ -238,7 +258,7 @@ func (a *App) Addons(game, file string) (AddonsView, error) {
 		have[strings.ToLower(in.Folder)] = in.Version
 	}
 	installedVer := func(x addons.Addon) string { return have[strings.ToLower(x.Folder)] }
-	v.Installed = groupAddons(installed, installedVer)
+	v.Installed = groupAddons(installed, installedVer, nil)
 
 	entries, err := svc.List()
 	if err != nil {
@@ -279,10 +299,10 @@ func (a *App) Addons(game, file string) (AddonsView, error) {
 			ok = append(ok, e)
 		}
 	}
-	v.Missing = groupAddons(missing, nil)
-	v.Update = groupAddons(update, installedVer)
-	v.OK = groupAddons(ok, installedVer)
-	v.Extra = groupAddons(extra, installedVer)
+	v.Missing = groupAddons(missing, nil, m.Addons)
+	v.Update = groupAddons(update, installedVer, m.Addons)
+	v.OK = groupAddons(ok, installedVer, m.Addons)
+	v.Extra = groupAddons(extra, installedVer, installed)
 	return v, nil
 }
 

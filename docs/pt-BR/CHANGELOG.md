@@ -27,6 +27,15 @@ e o projeto usa [Versionamento Semântico](https://semver.org/lang/pt-BR/spec/v2
   renomeia também a sessão logada (precisa do archivum-cloudsync 0.3.0;
   servidores mais antigos mantêm o nome antigo da sessão até o próximo
   login, com um aviso na saída).
+- Addons de várias pastas também são reconhecidos sem id do CurseForge:
+  uma pasta cujo nome começa com o nome de outra pasta instalada, do mesmo
+  autor (`## Author`), faz parte daquele addon. As 23 pastas do
+  EllesmereUI (WoW Forever, sem ids do CurseForge) agora aparecem como um
+  addon só em Gerenciar e Divergências, em vez de 23; algumas partes
+  faltando de um addon aparecem como uma entrada "EllesmereUI" com as
+  pastas que faltam. Plugins de outros autores (por exemplo
+  `ElvUI_WindTools`) continuam separados. `archivum addons --compare` e o
+  plano de restauração usam a mesma regra entre as pastas que listam.
 
 ### Documentação
 - `docs/gui.md` reescrito para a janela nova (ainda descrevia a janela
