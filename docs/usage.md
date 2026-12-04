@@ -274,7 +274,10 @@ doesn't). The name defaults to the host name; the comment is free text
 - `archivum device`: this PC's name, id and comment; with a Cloudsync remote
   also the account's PCs (last seen, number of backups, comment).
 - `archivum device set --name "Gaming PC" --comment "living room"`: changes
-  them (with Cloudsync, the account's list too).
+  them (with Cloudsync, the account's list too). A new name also renames
+  this PC's Cloudsync session when signed in; a server older than
+  archivum-cloudsync 0.3.0 can't do that, so the session keeps its old name
+  until the next sign-in (the command says so).
 - `archivum device forget <id>`: removes another PC from the account's list;
   its backups stay.
 - `archivum device --json`: the same as JSON for scripts (`this`, `cloud`,

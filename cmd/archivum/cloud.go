@@ -105,6 +105,37 @@ func (a *app) cloud(args []string) error {
 	return fmt.Errorf("unknown cloud command %q (signup, login, use, logout, status, devices)", args[0])
 }
 
+// renameCloudSession keeps the Cloudsync session name equal to this PC's
+// name after `device set --name`. Not signed in = nothing to do; a server
+// without the rename endpoint (before archivum-cloudsync 0.3.0) or any
+// other failure is a note, not an error: the PC name is already saved and
+// the next sign-in uses it.
+func (a *app) renameCloudSession(name string) {
+	path, err := sessionPath()
+	if err != nil {
+		return
+	}
+	s, err := cloudsync.LoadSession(path)
+	if err != nil {
+		return
+	}
+	c, err := cloudsync.NewClient(s.Server)
+	if err != nil {
+		return
+	}
+	c.Token = s.Token
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+	switch err := c.RenameDevice(ctx, s.DeviceID, name); {
+	case err == nil:
+		a.println("Cloudsync session renamed too.")
+	case cloudsync.IsCode(err, "not_found"):
+		a.println("Note: this Cloudsync server can't rename sessions yet (needs archivum-cloudsync 0.3.0); the session keeps its old name until the next sign-in.")
+	default:
+		a.printf("Note: the Cloudsync session name was not changed (%v); the next sign-in uses the new name.\n", err)
+	}
+}
+
 func (a *app) cloudSignIn(ctx context.Context, path string, signup bool, args []string) error {
 	name := "login"
 	if signup {

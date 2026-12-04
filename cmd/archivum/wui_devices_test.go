@@ -52,7 +52,25 @@ func TestWailsDevices(t *testing.T) {
 	if out, err := cliRun("remote", "set", "cloud"); err != nil {
 		t.Fatalf("remote set cloud: %q %v", out, err)
 	}
-	if r := a.SetDevice("raid-pc", "only raids"); r.Err != "" || !strings.Contains(r.Out, "Cloudsync") {
+	// Renaming the PC renames the session too (one name per PC).
+	if r := a.SetDevice("shar", "notebook, raids only"); r.Err != "" || !strings.Contains(r.Out, "session renamed") {
+		t.Fatalf("rename with session: %+v", r)
+	}
+	if devs, err := a.CloudDevices(); err != nil || len(devs) != 1 || devs[0].Name != "shar" {
+		t.Fatalf("session after PC rename: %+v %v", devs, err)
+	}
+	// A server without the rename endpoint: the PC name still changes,
+	// the session keeps its name, and the user is told why.
+	f.NoRename = true
+	if r := a.SetDevice("raid-pc", "notebook, raids only"); r.Err != "" || !strings.Contains(r.Out, "can't rename sessions yet") {
+		t.Fatalf("rename on an old server: %+v", r)
+	}
+	if devs, err := a.CloudDevices(); err != nil || len(devs) != 1 || devs[0].Name != "shar" || a.Devices().This.Name != "raid-pc" {
+		t.Fatalf("old server: %+v %v", devs, err)
+	}
+	f.NoRename = false
+	// Only the comment changed: no session call, no note.
+	if r := a.SetDevice("raid-pc", "only raids"); r.Err != "" || !strings.Contains(r.Out, "Cloudsync") || strings.Contains(r.Out, "session") {
 		t.Fatalf("set with cloud: %+v", r)
 	}
 	d = a.Devices()

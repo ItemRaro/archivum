@@ -23,7 +23,10 @@ e o projeto usa [Versionamento Semântico](https://semver.org/lang/pt-BR/spec/v2
   Este PC, `archivum device set --name`; padrão = o nome do host): o campo
   separado "Nome deste PC" no login e a opção `--device` de `cloud
   signup|login` saíram, então o PC tem um nome só em todo lugar. A página
-  de login mostra esse nome com um botão "Mudar nome...".
+  de login mostra esse nome com um botão "Mudar nome...". Renomear o PC
+  renomeia também a sessão logada (precisa do archivum-cloudsync 0.3.0;
+  servidores mais antigos mantêm o nome antigo da sessão até o próximo
+  login, com um aviso na saída).
 
 ## [0.6.0-beta] - 2026-12-03
 

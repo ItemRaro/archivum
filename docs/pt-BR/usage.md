@@ -283,7 +283,10 @@ nome do computador; o comentário é texto livre (por exemplo, "PC da sala").
 - `archivum device`: nome, id e comentário deste PC; com remoto Cloudsync,
   também os PCs da conta (visto por último, número de backups, comentário).
 - `archivum device set --name "PC de jogos" --comment "sala"`: altera
-  esses dados (com Cloudsync, também na lista da conta).
+  esses dados (com Cloudsync, também na lista da conta). Um nome novo
+  também renomeia a sessão Cloudsync deste PC quando há login; um servidor
+  anterior ao archivum-cloudsync 0.3.0 não sabe fazer isso, então a sessão
+  fica com o nome antigo até o próximo login (o comando avisa).
 - `archivum device forget <id>`: tira outro PC da lista da conta; os backups
   dele ficam.
 - `archivum device --json`: o mesmo em JSON para scripts (`this`, `cloud`,

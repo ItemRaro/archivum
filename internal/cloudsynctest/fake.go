@@ -29,6 +29,9 @@ type Server struct {
 	Devices    map[string]string // token -> device id
 	Names      map[string]string // device id -> name
 	LoggedOut  int
+	// NoRename makes the fake answer like a server before
+	// archivum-cloudsync 0.3.0 (no PATCH /devices/{id}).
+	NoRename bool
 	// Sync: sealed manifest + its version, sealed backups by id.
 	Manifest    []byte
 	ManifestVer int
@@ -65,6 +68,7 @@ func (f *Server) serve(w http.ResponseWriter, r *http.Request) {
 		RecAuth    []byte          `json:"recovery_auth_key"`
 		RecWrapped []byte          `json:"recovery_key"`
 		Invite     string          `json:"invite"`
+		Name       string          `json:"name"`
 	}
 	var body []byte
 	if r.Header.Get("Content-Type") == "application/octet-stream" {
@@ -120,6 +124,21 @@ func (f *Server) serve(w http.ResponseWriter, r *http.Request) {
 		for tok, d := range f.Devices {
 			if d == id {
 				delete(f.Devices, tok)
+				w.WriteHeader(http.StatusNoContent)
+				return
+			}
+		}
+		fail(w, 404, "not_found", "no such device")
+	case strings.HasPrefix(p, "/api/v1/devices/") && r.Method == http.MethodPatch && !f.NoRename:
+		id := strings.TrimPrefix(p, "/api/v1/devices/")
+		name := strings.TrimSpace(in.Name)
+		if name == "" || len(name) > 64 {
+			fail(w, 400, "bad_request", "bad name")
+			return
+		}
+		for _, d := range f.Devices {
+			if d == id {
+				f.Names[id] = name
 				w.WriteHeader(http.StatusNoContent)
 				return
 			}

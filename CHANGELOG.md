@@ -23,7 +23,10 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   This PC, `archivum device set --name`; default = the host name): the
   separate "Name of this PC" field at sign-in and the `--device` option of
   `cloud signup|login` are gone, so the PC has one name everywhere. The
-  sign-in page shows that name with a "Change name..." button.
+  sign-in page shows that name with a "Change name..." button. Renaming
+  the PC renames the signed-in session too (needs archivum-cloudsync
+  0.3.0; older servers keep the old session name until the next sign-in,
+  with a note in the output).
 
 ## [0.6.0-beta] - 2026-12-03
 
