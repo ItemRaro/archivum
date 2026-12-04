@@ -38,9 +38,9 @@ e o projeto usa [Versionamento Semântico](https://semver.org/lang/pt-BR/spec/v2
   `status`, o plano de restauração e o de restauração de um amigo também
   agrupam usando a lista inteira de addons do backup: módulos faltando de
   um addon instalado saem numa linha só, ex. `EllesmereUI parts:
-  EllesmereUIActionBars, EllesmereUINameplates`. O resumo de `addons
-  --compare` conta addons do mesmo jeito que a janela, com o número de
-  pastas ao lado quando é diferente (`Missing: 1 (2 folders)`).
+  EllesmereUIActionBars, EllesmereUINameplates`. As contagens de `addons
+  --compare` e `status` são de addons, do mesmo jeito que a janela, com o
+  número de pastas ao lado quando é diferente (`Missing: 1 (2 folders)`).
 
 ### Documentação
 - `docs/gui.md` reescrito para a janela nova (ainda descrevia a janela

@@ -639,6 +639,16 @@ func countText(n, folders int) string {
 	return fmt.Sprintf("%d (%d folders)", n, folders)
 }
 
+// groupsOf counts the addons (group keys from addons.GroupKeys) the
+// folders of sub belong to.
+func groupsOf(keys map[string]string, sub []addons.Addon) int {
+	seen := map[string]bool{}
+	for _, x := range sub {
+		seen[keys[strings.ToLower(x.Folder)]] = true
+	}
+	return len(seen)
+}
+
 // manifestAddons is the backup's addon list, nil-safe.
 func manifestAddons(m *backup.Manifest) []addons.Addon {
 	if m == nil {
@@ -832,12 +842,18 @@ func (a *app) status(args []string) error {
 	if err != nil {
 		return err
 	}
-	a.printf("Addons:   %d installed\n", len(installed))
+	ik := addons.GroupKeys(installed)
+	a.printf("Addons:   %s installed\n", addonCount(groupsOf(ik, installed), len(installed)))
 	if last != nil {
 		if m, err := backup.ReadManifest(last.Path); err == nil {
 			changes, extra := addons.Check(m.Addons, installed)
 			if len(changes)+len(extra) > 0 {
-				a.printf("  compared with the last backup: %d missing or to update, %d new\n", len(changes), len(extra))
+				exp := make([]addons.Addon, len(changes))
+				for i, c := range changes {
+					exp[i] = c.Expected
+				}
+				a.printf("  compared with the last backup: %s missing or to update, %s new\n",
+					countText(groupsOf(addons.GroupKeys(m.Addons), exp), len(changes)), countText(groupsOf(ik, extra), len(extra)))
 				a.printAddonChanges(changes, m.Addons)
 				for _, x := range extra {
 					a.printf("  %-8s %s %s\n", "new", x.Folder, x.Version)
