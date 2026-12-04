@@ -37,7 +37,9 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   --compare`, `status`, the restore plan and the friend-restore plan group
   with the backup's whole addon list too: missing modules of an installed
   addon print as one line, e.g. `EllesmereUI parts: EllesmereUIActionBars,
-  EllesmereUINameplates`.
+  EllesmereUINameplates`. The `addons --compare` summary counts addons the
+  same way as the window, with the folder count next to it when they
+  differ (`Missing: 1 (2 folders)`).
 
 ### Documentation
 - `docs/gui.md` rewritten for the new window (it still described the old

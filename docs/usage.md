@@ -368,7 +368,8 @@ folders are skipped.
 
 `--compare <latest|N|file>` compares a backup's addon list with what is
 installed: how many are missing, need an update or are fine, then the list
-(addons made of many folders are shown once). Handy after reinstalling the
+(addons made of many folders are shown once; the counts are addons too,
+with the folder count in parentheses when it differs). Handy after reinstalling the
 game, before or after restoring:
 
 ```sh

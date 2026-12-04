@@ -381,7 +381,9 @@ são ignoradas.
 
 `--compare <latest|N|arquivo>` compara a lista de addons de um backup com o
 que está instalado: quantos faltam, quantos precisam de atualização e quantos
-estão ok, e depois a lista (addons de várias pastas aparecem uma vez só).
+estão ok, e depois a lista (addons de várias pastas aparecem uma vez só; as
+contagens também são de addons, com o número de pastas entre parênteses
+quando é diferente).
 Útil depois de reinstalar o jogo, antes ou depois de restaurar:
 
 ```sh

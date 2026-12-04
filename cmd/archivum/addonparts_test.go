@@ -46,3 +46,24 @@ func TestPrintAddonChangesParts(t *testing.T) {
 		t.Errorf("main missing:\n%s", got)
 	}
 }
+
+// TestPrintAddonSummary: `addons --compare` counts addons (folders grouped
+// like the window), with the folder count only where it differs.
+func TestPrintAddonSummary(t *testing.T) {
+	ell := func(f string) addons.Addon {
+		return addons.Addon{Folder: f, Version: "10.0", Author: "Ellesmere"}
+	}
+	backupList := []addons.Addon{ell("EllesmereUI"), ell("EllesmereUIActionBars"), ell("EllesmereUINameplates"), ell("EllesmereUIUnitFrames"),
+		{Folder: "Details", Version: "1", Author: "Terciob"}, {Folder: "Grid", Version: "2", Author: "X"}}
+	installed := []addons.Addon{ell("EllesmereUI"), ell("EllesmereUIUnitFrames"), {Folder: "Details", Version: "1", Author: "Terciob"},
+		{Folder: "Grid", Version: "1", Author: "X"}, {Folder: "NewOne", Version: "1"}}
+	changes, extra := addons.Check(backupList, installed)
+	var b bytes.Buffer
+	a := &app{out: &b}
+	a.printAddonSummary("b.tar.gz", backupList, installed, changes, extra, "/AddOns")
+	want := "Backup b.tar.gz lists 3 addon(s) (6 folders); 4 addon(s) (5 folders) installed in /AddOns\n" +
+		"Missing: 1 (2 folders)   To update/differs: 1   OK: 1   Not in the backup: 1\n"
+	if b.String() != want {
+		t.Errorf("got:\n%s\nwant:\n%s", b.String(), want)
+	}
+}

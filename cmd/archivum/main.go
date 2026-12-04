@@ -621,6 +621,24 @@ func (a *app) printPlan(e backup.Entry, plan *backup.RestoreResult) {
 	}
 }
 
+// addonCount is "21 addon(s) (61 folders)", or "3 addon(s)" when every
+// addon is one folder.
+func addonCount(n, folders int) string {
+	s := strconv.Itoa(n) + " addon(s)"
+	if n != folders {
+		s += fmt.Sprintf(" (%d folders)", folders)
+	}
+	return s
+}
+
+// countText is "1 (2 folders)", or just "1" when the counts agree.
+func countText(n, folders int) string {
+	if n == folders {
+		return strconv.Itoa(n)
+	}
+	return fmt.Sprintf("%d (%d folders)", n, folders)
+}
+
 // manifestAddons is the backup's addon list, nil-safe.
 func manifestAddons(m *backup.Manifest) []addons.Addon {
 	if m == nil {
@@ -887,15 +905,7 @@ func (a *app) compareAddons(s *backup.Service, ref string, installed []addons.Ad
 		return err
 	}
 	changes, extra := addons.Check(m.Addons, installed)
-	missing := 0
-	for _, c := range changes {
-		if c.Status == addons.Missing {
-			missing++
-		}
-	}
-	a.printf("Backup %s lists %d addon folder(s); %d installed in %s\n", filepath.Base(e.Path), len(m.Addons), len(installed), s.Inst.AddOnsDir())
-	a.printf("Missing: %d   To update/differs: %d   OK: %d   Not in the backup: %d\n",
-		missing, len(changes)-missing, len(m.Addons)-len(changes), len(extra))
+	a.printAddonSummary(filepath.Base(e.Path), m.Addons, installed, changes, extra, s.Inst.AddOnsDir())
 	if len(changes) > 0 {
 		a.println()
 		a.printAddonChanges(changes, m.Addons)
@@ -904,6 +914,50 @@ func (a *app) compareAddons(s *backup.Service, ref string, installed []addons.Ad
 		a.printf("  %-8s %s %s\n", "new", x.Folder, dash(x.Version))
 	}
 	return nil
+}
+
+// printAddonSummary prints the two head lines of `addons --compare`.
+// Counts are ADDONS (addons.GroupKeys, like the window), with the folder
+// count next to them when it differs: EllesmereUI's 23 folders are one
+// addon. An addon with some folders missing and others outdated counts in
+// both; OK = addons with no change at all.
+func (a *app) printAddonSummary(name string, list, installed []addons.Addon, changes []addons.Change, extra []addons.Addon, dir string) {
+	bk := addons.GroupKeys(list)
+	missF, diffF := 0, 0
+	miss, diff := map[string]bool{}, map[string]bool{}
+	for _, c := range changes {
+		g := bk[strings.ToLower(c.Expected.Folder)]
+		if c.Status == addons.Missing {
+			missF++
+			miss[g] = true
+		} else {
+			diffF++
+			diff[g] = true
+		}
+	}
+	all, ok := map[string]bool{}, map[string]bool{}
+	okF := 0
+	for _, x := range list {
+		g := bk[strings.ToLower(x.Folder)]
+		all[g] = true
+		if !miss[g] && !diff[g] {
+			ok[g] = true
+			okF++
+		}
+	}
+	ik := addons.GroupKeys(installed)
+	inst, ext := map[string]bool{}, map[string]bool{}
+	for _, x := range installed {
+		inst[ik[strings.ToLower(x.Folder)]] = true
+	}
+	for _, x := range extra {
+		ext[ik[strings.ToLower(x.Folder)]] = true
+	}
+	a.printf("Backup %s lists %s; %s installed in %s\n", name,
+		addonCount(len(all), len(list)), addonCount(len(inst), len(installed)), dir)
+	a.printf("Missing: %s   To update/differs: %s   OK: %s   Not in the backup: %s\n",
+		countText(len(miss), missF), countText(len(diff), diffF),
+		countText(len(ok), okF), countText(len(ext), len(extra)))
 }
 
 func (a *app) config(args []string) error {
