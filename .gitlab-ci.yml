@@ -101,12 +101,25 @@ shellcheck:
 
 # install.ps1 (Windows installer): PSScriptAnalyzer + its tests against a
 # fake update server, with PowerShell 7 on Linux (the Windows-only steps
-# are skipped there; Marcus checks those on Windows).
+# are skipped there; Marcus checks those on Windows). The shell runner only
+# allows a few images, so PowerShell comes from Microsoft's release tarball
+# (pinned version + SHA-256) inside debian:bookworm.
 powershell:
   stage: check
-  image: mcr.microsoft.com/powershell:latest
+  image: debian:bookworm
   tags: [docker, linux, amd64, shellscript]
   cache: []
+  variables:
+    PWSH_VERSION: "7.7.0"
+    PWSH_SHA256: c89d9c682d2c403dfe726f3df948e359675235a5bd6fab535776de69729ca0cb
+  before_script:
+    - apt-get update -qq -o Acquire::Retries=5
+    - DEBIAN_FRONTEND=noninteractive apt-get install -y -qq -o Acquire::Retries=5 --no-install-recommends
+        ca-certificates curl libicu72 libssl3 >/dev/null
+    - curl -fsSL --retry 3 -o /tmp/pwsh.tgz
+        "https://github.com/PowerShell/PowerShell/releases/download/v${PWSH_VERSION}/powershell-${PWSH_VERSION}-linux-x64.tar.gz"
+    - echo "${PWSH_SHA256}  /tmp/pwsh.tgz" | sha256sum -c -
+    - mkdir -p /opt/pwsh && tar -xzf /tmp/pwsh.tgz -C /opt/pwsh && ln -s /opt/pwsh/pwsh /usr/local/bin/pwsh
   script:
     - pwsh -NoProfile -File scripts/lint_ps1.ps1
     - pwsh -NoProfile -File scripts/install_ps1_test.ps1
