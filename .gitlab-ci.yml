@@ -133,7 +133,7 @@ test:
     - mv "dist/$BUILT" "dist/$OUT" && ls -l dist
   artifacts:
     paths: [dist/]
-    expire_in: 30 days
+    expire_in: 7 days
 
 build:wails-linux:
   <<: *wails

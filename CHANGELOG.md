@@ -496,11 +496,3 @@ First release: local backup and restore of the WTF folder.
 
 [Unreleased]: https://shiva.ddns.net/aerona-bot/archivum/-/compare/v0.6.0-beta...main
 [0.6.0-beta]: https://shiva.ddns.net/aerona-bot/archivum/-/releases/v0.6.0-beta
-[0.5.2]: https://shiva.ddns.net/aerona-bot/archivum/-/releases/v0.5.2
-[0.5.1]: https://shiva.ddns.net/aerona-bot/archivum/-/releases/v0.5.1
-[0.5.0]: https://shiva.ddns.net/aerona-bot/archivum/-/tags/v0.5.0
-[0.4.0]: https://shiva.ddns.net/aerona-bot/archivum/-/releases/v0.4.0
-[0.3.0]: https://shiva.ddns.net/aerona-bot/archivum/-/releases/v0.3.0
-[0.2.0]: https://shiva.ddns.net/aerona-bot/archivum/-/releases/v0.2.0
-[0.1.1]: https://shiva.ddns.net/aerona-bot/archivum/-/releases/v0.1.1
-[0.1.0]: https://shiva.ddns.net/aerona-bot/archivum/-/releases/v0.1.0
