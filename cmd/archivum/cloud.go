@@ -6,7 +6,6 @@ import (
 	"errors"
 	"flag"
 	"fmt"
-	"os"
 	"path/filepath"
 	"strings"
 	"time"
@@ -23,18 +22,6 @@ func sessionPath() (string, error) {
 		return "", err
 	}
 	return filepath.Join(filepath.Dir(p), "cloudsync.json"), nil
-}
-
-// defaultDevice names this PC's sign-in session: the device name when
-// one was set (archivum device set --name), else the host name.
-func (a *app) defaultDevice() string {
-	if a.cfg.Device != nil && a.cfg.Device.Name != "" {
-		return a.cfg.Device.Name
-	}
-	if h, err := os.Hostname(); err == nil && h != "" {
-		return h
-	}
-	return "archivum"
 }
 
 // readPassword reads one line from stdin. The CLI is for scripts and
@@ -125,7 +112,6 @@ func (a *app) cloudSignIn(ctx context.Context, path string, signup bool, args []
 	}
 	fs := flag.NewFlagSet("cloud "+name, flag.ContinueOnError)
 	server := fs.String("server", cloudsync.DefaultServer, "server address")
-	device := fs.String("device", a.defaultDevice(), "name of this PC on the server")
 	email := fs.String("email", "", "e-mail (signup, optional)")
 	invite := fs.String("invite", "", "invite code (signup, when the server asks)")
 	pos, err := parse(fs, args)
@@ -149,12 +135,23 @@ func (a *app) cloudSignIn(ctx context.Context, path string, signup bool, args []
 	if err != nil {
 		return err
 	}
+	// The session is named after this PC (archivum device), always: one
+	// name per PC, changed in one place.
+	d, changed, err := a.cfg.EnsureDevice()
+	if err != nil {
+		return err
+	}
+	if changed {
+		if err := a.cfg.Save(); err != nil {
+			return err
+		}
+	}
 	var s *cloudsync.Session
 	var recovery string
 	if signup {
-		s, recovery, err = c.SignUp(ctx, pos[0], pw, *email, *invite, *device)
+		s, recovery, err = c.SignUp(ctx, pos[0], pw, *email, *invite, d.Name)
 	} else {
-		s, err = c.SignIn(ctx, pos[0], pw, *device)
+		s, err = c.SignIn(ctx, pos[0], pw, d.Name)
 	}
 	if err != nil {
 		return err
@@ -162,7 +159,7 @@ func (a *app) cloudSignIn(ctx context.Context, path string, signup bool, args []
 	if err := cloudsync.SaveSession(path, s); err != nil {
 		return errors.Join(err, c.SignOut(ctx))
 	}
-	a.printf("Signed in to %s as %s (device %s).\n", s.Server, s.Username, s.DeviceID)
+	a.printf("Signed in to %s as %s (this PC: %s, session %s).\n", s.Server, s.Username, d.Name, s.DeviceID)
 	if recovery != "" {
 		a.printf("\nRECOVERY KEY (shown only now; write it down and keep it safe):\n\n  %s\n\n", recovery)
 		a.println("Without it, a forgotten password means your cloud backups can't be decrypted by anyone.")

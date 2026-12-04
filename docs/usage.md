@@ -237,8 +237,12 @@ Account on an [archivum-cloudsync](https://shiva.ddns.net/aerona-bot/archivum-cl
 server (self-hostable). Signing in makes it the sync remote by itself (see
 [sync](sync.md)) and syncs the settings once (`archivum settings sync`).
 
-- `archivum cloud signup <username> [--server URL] [--invite CODE] [--email E] [--device NAME]`
-- `archivum cloud login <username> [--server URL] [--device NAME]`
+- `archivum cloud signup <username> [--server URL] [--invite CODE] [--email E]`
+- `archivum cloud login <username> [--server URL]`
+
+  The server lists the session under this PC's name (`archivum device set
+  --name`, window: Settings > This PC; default = the host name). There is
+  no separate name at sign-in.
 - `archivum cloud use`: the step that runs after every sign-in, by hand (the
   account becomes the sync remote, settings synced once). A synced-folder
   remote stops being used (nothing in it is deleted); for a Drive/Syncthing
@@ -522,6 +526,13 @@ another host are refused. Restart archivum afterwards. Builds from source
 In the window: **Settings > General > archivum updates** (*Check for a new
 version*, then *Update to X*), and the tray's *Check for updates* also
 notifies when a new version exists.
+
+While it runs (tray), archivum also checks by itself about **once a day**
+(the first time two minutes after start, then a day after the previous
+check, also across restarts) and shows **one notification per new
+version**; it never installs anything by itself. Nothing is checked while
+the game runs or while the game-exit backup is being made. The state is
+kept in `update-check.json` in archivum's data folder.
 
 ### `archivum version`
 

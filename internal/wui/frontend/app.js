@@ -743,7 +743,8 @@ async function settingsCloudsync() {
   const user = el("input.grow", { type: "text", spellcheck: "false", autocomplete: "username" });
   const pw = el("input.grow", { type: "password", autocomplete: signup ? "new-password" : "current-password" });
   const pw2 = el("input.grow", { type: "password", autocomplete: "new-password" });
-  const device = el("input.grow", { type: "text", value: st.device });
+  const pcName = el("div.row", {}, el("b", {}, st.device),
+    btn(t("cloud_device_change"), () => { S.side.settings = "device"; render(); }));
   const email = el("input.grow", { type: "email" });
   const invite = el("input.grow.mono", { type: "text", spellcheck: "false" });
   const mode = el("div.row.seg", {},
@@ -752,12 +753,12 @@ async function settingsCloudsync() {
   const form = el("div.form", {},
     field(t("cloud_server"), server), field(t("cloud_username"), user), field(t("cloud_password"), pw),
     signup ? field(t("cloud_password_again"), pw2) : null,
-    field(t("cloud_device"), device),
+    field(t("cloud_device"), el("div", {}, el("p.muted", {}, t("cloud_device_hint")), pcName)),
     signup ? field(t("cloud_email"), email) : null,
     signup ? field(t("cloud_invite"), invite) : null);
   const go = async () => {
     if (signup && pw.value !== pw2.value) { output({ err: t("cloud_pw_mismatch") }); return; }
-    const r = await call("CloudSignIn", server.value.trim(), user.value.trim(), pw.value, device.value.trim(), signup, email.value.trim(), invite.value.trim());
+    const r = await call("CloudSignIn", server.value.trim(), user.value.trim(), pw.value, signup, email.value.trim(), invite.value.trim());
     pw.value = ""; pw2.value = "";
     output({ out: r.out, err: r.err });
     if (r.err) return;

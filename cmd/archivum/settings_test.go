@@ -40,6 +40,17 @@ func TestSettingsCommand(t *testing.T) {
 	if out := signup.String(); !strings.Contains(out, "Sync target: archivum-cloudsync") || !strings.Contains(out, "the account had none") {
 		t.Fatalf("signup:\n%s", out)
 	}
+	// The session carries this PC's name (Marcus: always the PC name, no
+	// separate sign-in name); --device is gone.
+	if out := signup.String(); !strings.Contains(out, "(this PC: SHAR, session ") {
+		t.Fatalf("signup session name:\n%s", out)
+	}
+	if out := cli(t, "cloud", "devices"); !strings.Contains(out, "SHAR") {
+		t.Fatalf("cloud devices:\n%s", out)
+	}
+	if err := run([]string{"cloud", "login", "alice", "--server", f.URL, "--device", "other"}, io.Discard, strings.NewReader("pw-one-two\n")); err == nil || !strings.Contains(err.Error(), "device") {
+		t.Fatalf("--device accepted: %v", err)
+	}
 	if c, _ := config.Load(cfgA); c.Remote == nil || c.Remote.Type != "cloud" {
 		t.Fatalf("remote after signup: %+v", c.Remote)
 	}

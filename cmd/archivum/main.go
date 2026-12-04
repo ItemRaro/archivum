@@ -89,10 +89,12 @@ Usage:
                                       ones, never restore (tray timer)
 
   archivum cloud   [status]           archivum-cloudsync account (preview)
-  archivum cloud   signup|login <username> [--server URL] [--device NAME]
+  archivum cloud   signup|login <username> [--server URL]
                    [--email E] [--invite CODE]   password: one line on stdin
                                       signing in makes the account the sync
-                                      target and syncs the settings once
+                                      target and syncs the settings once;
+                                      the session is named after this PC
+                                      (archivum device set --name)
   archivum cloud   use | logout | devices [--remove ID]
   archivum device  [show | --json | set [--name N] [--comment C] | forget <id>]
                                       this PC's sync identity (random id made

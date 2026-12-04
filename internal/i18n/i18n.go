@@ -294,6 +294,8 @@ var catalog = map[string]text{
 	"cloud_password":          {"Password", "Senha"},
 	"cloud_password_again":    {"Password again", "Senha de novo"},
 	"cloud_device":            {"Name of this PC", "Nome deste PC"},
+	"cloud_device_hint":       {"Cloudsync shows this PC under the name set in Settings > This PC.", "O Cloudsync mostra este PC com o nome definido em Configurações > Este PC."},
+	"cloud_device_change":     {"Change name...", "Mudar nome..."},
 	"cloud_email":             {"E-mail (optional)", "E-mail (opcional)"},
 	"cloud_invite":            {"Invite code (if the server asks)", "Código de convite (se o servidor pedir)"},
 	"cloud_signin":            {"Sign in", "Entrar"},

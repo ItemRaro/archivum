@@ -39,8 +39,15 @@ func TestWailsDevices(t *testing.T) {
 	}
 
 	// Cloudsync as the remote: this PC shows up in the account's list.
-	if r := a.CloudSignIn(f.URL, "alice", "pw-one-two", "raid-pc", true, "", "good-invite"); r.Err != "" {
+	if r := a.CloudSignIn(f.URL, "alice", "pw-one-two", true, "", "good-invite"); r.Err != "" {
 		t.Fatalf("signup: %+v", r)
+	}
+	// The session is named after this PC, not a separate sign-in name.
+	if devs, err := a.CloudDevices(); err != nil || len(devs) != 1 || devs[0].Name != "raid-pc" {
+		t.Fatalf("session name: %+v %v", devs, err)
+	}
+	if st, err := a.CloudStatus(); err != nil || st.Device != "raid-pc" {
+		t.Fatalf("status device: %+v %v", st, err)
 	}
 	if out, err := cliRun("remote", "set", "cloud"); err != nil {
 		t.Fatalf("remote set cloud: %q %v", out, err)

@@ -95,6 +95,16 @@ func (c *Config) EnsureDevice() (d Device, changed bool, err error) {
 	return d, true, nil
 }
 
+// PCName is this PC's name (Settings > This PC; default = the host name)
+// without creating the device. The Cloudsync sign-in always uses it as
+// the session name (Marcus: no second, diverging name at sign-in).
+func (c *Config) PCName() string {
+	if c.Device != nil && c.Device.Name != "" {
+		return c.Device.Name
+	}
+	return hostName()
+}
+
 // SetDevice changes the name and/or comment (nil = keep).
 func (c *Config) SetDevice(name, comment *string) error {
 	if _, _, err := c.EnsureDevice(); err != nil {

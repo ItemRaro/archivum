@@ -9,6 +9,22 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+- The tray app checks for a new archivum version by itself about once a
+  day (Windows and Linux; first check 2 minutes after start, then a day
+  after the last one, also across restarts) and shows one notification
+  per new version. It never installs by itself and never checks while the
+  game runs or the game-exit backup runs. State in `update-check.json` in
+  the data folder; a version already announced by the tray's *Check for
+  updates* isn't announced again.
+
+### Changed
+- Cloudsync sign-in always names the session after this PC (Settings >
+  This PC, `archivum device set --name`; default = the host name): the
+  separate "Name of this PC" field at sign-in and the `--device` option of
+  `cloud signup|login` are gone, so the PC has one name everywhere. The
+  sign-in page shows that name with a "Change name..." button.
+
 ## [0.6.0-beta] - 2026-12-03
 
 First release of the new window (Wails): tray icon, themes, addon install

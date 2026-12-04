@@ -9,6 +9,22 @@ e o projeto usa [Versionamento Semântico](https://semver.org/lang/pt-BR/spec/v2
 
 ## [Unreleased]
 
+### Adicionado
+- O app da bandeja procura sozinho uma versão nova do archivum mais ou
+  menos uma vez por dia (Windows e Linux; a primeira 2 minutos depois de
+  abrir, depois um dia após a última, mesmo entre reinícios) e mostra um
+  aviso por versão nova. Nunca instala sozinho e nunca confere enquanto o
+  jogo roda ou o backup de saída do jogo está rodando. Estado em
+  `update-check.json` na pasta de dados; uma versão já avisada pelo
+  *Procurar atualizações* da bandeja não é avisada de novo.
+
+### Alterado
+- O login no Cloudsync sempre dá à sessão o nome deste PC (Configurações >
+  Este PC, `archivum device set --name`; padrão = o nome do host): o campo
+  separado "Nome deste PC" no login e a opção `--device` de `cloud
+  signup|login` saíram, então o PC tem um nome só em todo lugar. A página
+  de login mostra esse nome com um botão "Mudar nome...".
+
 ## [0.6.0-beta] - 2026-12-03
 
 Primeira release da janela nova (Wails): ícone na bandeja, temas,

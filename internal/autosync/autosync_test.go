@@ -7,6 +7,70 @@ import (
 	"time"
 )
 
+// TestDailyPolicy: the daily job (app-update check) runs at most once per
+// period, never while the game runs or a game exit is being handled, and
+// not before the time the caller restored from its saved state.
+func TestDailyPolicy(t *testing.T) {
+	t0 := time.Date(2026, 12, 4, 0, 0, 0, 0, time.UTC)
+	at := func(d time.Duration) time.Time { return t0.Add(d) }
+	none := &Scheduler{}
+	if none.DailyDue(at(0), false) {
+		t.Fatal("no Daily func: due")
+	}
+	s := &Scheduler{Daily: func(context.Context) {}, Settle: 10 * time.Second}
+	s.SetDailyNext(at(2 * time.Minute)) // e.g. a short delay after start
+	check := func(now time.Duration, running, want bool, what string) {
+		t.Helper()
+		s.Step(at(now), running)
+		if got := s.DailyDue(at(now), running); got != want {
+			t.Fatalf("%s: due = %v, want %v", what, got, want)
+		}
+	}
+	check(0, false, false, "before the restored time")
+	check(3*time.Minute, true, false, "game running")
+	check(4*time.Minute, false, false, "game exit seen: settle wait")
+	check(4*time.Minute+5*time.Second, false, false, "still settling")
+	check(4*time.Minute+10*time.Second, false, true, "exit handled, then due")
+	check(5*time.Minute, false, false, "just ran")
+	check(24*time.Hour, false, false, "not a full day yet")
+	check(24*time.Hour+4*time.Minute+10*time.Second, true, false, "a day later but the game runs")
+	check(24*time.Hour+5*time.Minute, false, false, "exit seen")
+	check(24*time.Hour+6*time.Minute, false, true, "after the exit: due")
+	s.SetPaused(true)
+	check(48*time.Hour+6*time.Minute, false, true, "paused sync doesn't stop it")
+}
+
+// TestRunDaily: Run calls Daily on its first idle poll and not again
+// within the period; never while the game runs.
+func TestRunDaily(t *testing.T) {
+	var daily, syncs atomic.Int32
+	var running atomic.Bool
+	running.Store(true)
+	s := &Scheduler{Poll: 5 * time.Millisecond, Interval: time.Hour, Settle: 10 * time.Millisecond,
+		Running: running.Load,
+		Exit:    func(context.Context) {},
+		Sync:    func(context.Context) { syncs.Add(1) },
+		Daily:   func(context.Context) { daily.Add(1) }}
+	ctx, cancel := context.WithCancel(context.Background())
+	done := make(chan struct{})
+	go func() { s.Run(ctx); close(done) }()
+	time.Sleep(60 * time.Millisecond)
+	if daily.Load() != 0 {
+		t.Fatal("daily ran while the game runs")
+	}
+	running.Store(false)
+	deadline := time.Now().Add(10 * time.Second)
+	for daily.Load() == 0 && time.Now().Before(deadline) {
+		time.Sleep(5 * time.Millisecond)
+	}
+	time.Sleep(60 * time.Millisecond)
+	cancel()
+	<-done
+	if n := daily.Load(); n != 1 {
+		t.Fatalf("daily ran %d times, want 1", n)
+	}
+}
+
 func TestStepPolicy(t *testing.T) {
 	t0 := time.Date(2026, 12, 1, 12, 0, 0, 0, time.UTC)
 	s := &Scheduler{Interval: 30 * time.Minute, Settle: 10 * time.Second}

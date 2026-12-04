@@ -24,13 +24,13 @@ func TestWailsCloud(t *testing.T) {
 	if err != nil || st.SignedIn || st.DefaultServer != cloudsync.DefaultServer || st.Device == "" {
 		t.Fatalf("status signed out: %+v %v", st, err)
 	}
-	if r := a.CloudSignIn(f.URL, "alice", "pw-one-two", "pc1", true, "", "nope"); !strings.Contains(r.Err, "invite") {
+	if r := a.CloudSignIn(f.URL, "alice", "pw-one-two", true, "", "nope"); !strings.Contains(r.Err, "invite") {
 		t.Fatalf("signup without a good invite: %+v", r)
 	}
-	if r := a.CloudSignIn(f.URL, "alice", "", "pc1", true, "", "good-invite"); r.Err == "" {
+	if r := a.CloudSignIn(f.URL, "alice", "", true, "", "good-invite"); r.Err == "" {
 		t.Fatal("empty password accepted")
 	}
-	r := a.CloudSignIn(f.URL, "alice", "pw-one-two", "pc1", true, "", "good-invite")
+	r := a.CloudSignIn(f.URL, "alice", "pw-one-two", true, "", "good-invite")
 	if r.Err != "" || len(strings.Split(r.Recovery, "-")) != 13 {
 		t.Fatalf("signup: %+v", r)
 	}
@@ -44,7 +44,7 @@ func TestWailsCloud(t *testing.T) {
 	if err != nil || strings.Contains(string(raw), "pw-one-two") {
 		t.Fatalf("session file: %v (password stored?)", err)
 	}
-	if r := a.CloudSignIn(f.URL, "alice", "pw-one-two", "pc1", false, "", ""); r.Err == "" {
+	if r := a.CloudSignIn(f.URL, "alice", "pw-one-two", false, "", ""); r.Err == "" {
 		t.Fatal("second sign-in while signed in accepted")
 	}
 	st, err = a.CloudStatus()
@@ -77,10 +77,10 @@ func TestWailsCloud(t *testing.T) {
 	if _, err := os.Stat(path); !os.IsNotExist(err) {
 		t.Fatal("session file left after sign-out")
 	}
-	if r := a.CloudSignIn(f.URL, "alice", "wrong", "pc1", false, "", ""); !strings.Contains(r.Err, "invalid_credentials") {
+	if r := a.CloudSignIn(f.URL, "alice", "wrong", false, "", ""); !strings.Contains(r.Err, "invalid_credentials") {
 		t.Fatalf("wrong password: %+v", r)
 	}
-	if r := a.CloudSignIn("http://example.com", "alice", "pw-one-two", "pc1", false, "", ""); r.Err == "" {
+	if r := a.CloudSignIn("http://example.com", "alice", "pw-one-two", false, "", ""); r.Err == "" {
 		t.Fatal("plain http to a remote host accepted")
 	}
 }

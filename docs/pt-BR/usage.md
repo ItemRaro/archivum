@@ -244,8 +244,12 @@ Conta num servidor [archivum-cloudsync](https://shiva.ddns.net/aerona-bot/archiv
 sincronização (veja [sincronização](sync.md)) e sincroniza as
 configurações uma vez (`archivum settings sync`).
 
-- `archivum cloud signup <usuário> [--server URL] [--invite CÓDIGO] [--email E] [--device NOME]`
-- `archivum cloud login <usuário> [--server URL] [--device NOME]`
+- `archivum cloud signup <usuário> [--server URL] [--invite CÓDIGO] [--email E]`
+- `archivum cloud login <usuário> [--server URL]`
+
+  O servidor lista a sessão com o nome deste PC (`archivum device set
+  --name`, na janela: Configurações > Este PC; padrão = o nome do host).
+  Não existe um nome separado no login.
 - `archivum cloud use`: o passo que roda depois de todo login, feito à mão
   (a conta vira o remoto de sincronização e as configurações são
   sincronizadas uma vez). Um remoto de pasta sincronizada deixa de ser
@@ -537,6 +541,13 @@ atualize-as pelo git.
 Na janela: **Configurações > Geral > Atualizações do archivum** (*Procurar
 nova versão*, depois *Atualizar para X*), e o *Procurar atualizações* da
 bandeja também avisa quando existe uma versão nova.
+
+Enquanto está aberto (bandeja), o archivum também confere sozinho **uma vez
+por dia** (a primeira dois minutos depois de abrir, depois um dia após a
+conferência anterior, mesmo entre reinícios) e mostra **um aviso por versão
+nova**; ele nunca instala nada sozinho. Nada é conferido enquanto o jogo
+roda ou enquanto o backup de saída do jogo está sendo feito. O estado fica
+em `update-check.json` na pasta de dados do archivum.
 
 ### `archivum version`
 
