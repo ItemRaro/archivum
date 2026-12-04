@@ -10,7 +10,7 @@ import (
 	"shiva.ddns.net/aerona-bot/archivum/internal/wui"
 )
 
-// runGUI opens the Wails v3 window (prototype, built with -tags
+// runGUI opens the Wails v3 window (built with -tags
 // wails,production plus gtk3 on Linux) and blocks until the app quits.
 // hidden (--tray) starts in the system tray without the window; uri is a
 // curseforge:// link to offer for install (--open-uri).

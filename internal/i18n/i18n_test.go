@@ -21,12 +21,12 @@ func TestCatalogComplete(t *testing.T) {
 	}
 }
 
-// TestKeysUsedExist scans the window sources (Fyne gui, Wails wui and its
+// TestKeysUsedExist scans the window sources (Wails wui and its
 // HTML/JS) for t("key") calls and data-t="key" attributes: every key must
 // be in the catalog, and every catalog key must be used somewhere.
 func TestKeysUsedExist(t *testing.T) {
 	var files []string
-	for _, pat := range []string{"../gui/*.go", "../wui/*.go", "../wui/frontend/*.js", "../wui/frontend/*.html"} {
+	for _, pat := range []string{"../wui/*.go", "../wui/frontend/*.js", "../wui/frontend/*.html"} {
 		m, err := filepath.Glob(pat)
 		if err != nil || len(m) == 0 {
 			t.Fatalf("no sources for %s: %v", pat, err)

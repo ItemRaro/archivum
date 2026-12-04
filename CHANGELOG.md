@@ -41,6 +41,15 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   addons the same way as the window, with the folder count next to them
   when they differ (`Missing: 1 (2 folders)`).
 
+### Removed
+- The old Fyne window (0.5.x): its code (`internal/gui`), `./build.sh
+  --fyne` and the CI jobs that still built it. The window is the Wails one
+  only; a plain `go build` without the `wails` tag has no window and says
+  so (the CLI works the same). CI no longer installs the OpenGL/X11/Wayland
+  headers or MinGW, and the dev image (`scripts/dev.Dockerfile`) is smaller.
+- `archivum ui`, the browser page from 0.3.0 (deprecated since 0.5.0): use
+  the window. `docs/ui.md` is gone with it.
+
 ### Documentation
 - `docs/gui.md` rewritten for the new window (it still described the old
   0.5 Fyne window): top tabs and side menus, game cards, addon pages and
@@ -392,7 +401,7 @@ Sync between machines, first backend: a synced folder.
   `--no-conf`, and delete backups. Backup and restore are blocked while the
   game is running. It listens on 127.0.0.1 only, needs the per-run link,
   checks Host, CSRF and same-origin on every form, and has no JavaScript.
-  See [docs/ui.md](docs/ui.md).
+  See `docs/ui.md` (removed after 0.6.0-beta).
 
 ### Fixed
 - A flavor folder whose product is missing from `.build.info` (for example a

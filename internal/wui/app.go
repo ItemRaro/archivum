@@ -1,11 +1,11 @@
-// Package wui is archivum's next desktop window: a Wails v3 shell (system
+// Package wui is archivum's desktop window: a Wails v3 shell (system
 // webview) around plain HTML + CSS + vanilla JS embedded in the binary.
 // No JS framework, no npm package, no local server: Wails serves the
 // embedded files (plus its own runtime at /wails/runtime.js) to the webview
 // and App is a Wails service whose exported methods JS calls by name
 // (window.wails.Call.ByName("<pkg>.App.<Method>")).
 //
-// Like the Fyne window it stays thin: actions run the same in-process CLI
+// It stays thin: actions run the same in-process CLI
 // command a terminal user would type (Backend.Run), so window and CLI never
 // drift. The methods below are plain Go and are tested without a webview.
 package wui

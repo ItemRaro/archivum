@@ -503,13 +503,6 @@ With no arguments, shows the config file path and the current settings.
 With no command, opens the desktop window. Details in
 [Desktop window](gui.md).
 
-### `archivum ui`
-
-Deprecated: the window replaces it, and it will be removed in a later
-release. Starts the local web UI and opens it in the browser. `--port N`
-picks the port (default: a random free one), `--no-browser` only prints the
-link. Details in [Web UI](ui.md).
-
 ### `archivum update [check] [--json] | install`
 
 Asks archivum's public update server

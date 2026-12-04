@@ -6,11 +6,8 @@
 
 ```
 cmd/archivum/          CLI: argument parsing and output only; no args = the window
-cmd/archivum/gui_wails.go starts the Wails window (build tag `wails`; the released window since 0.6.0-beta)
-cmd/archivum/gui_fyne.go  starts the old Fyne window (build without the `wails` tag; 0.5.x, not released)
-cmd/archivum/ui.go     `archivum ui` (deprecated): net/http + html/template
-cmd/archivum/ui/       embedded page templates and CSS (no JavaScript)
-internal/gui/          the old desktop window (Fyne): pages, dialogs, drawn flags
+cmd/archivum/gui_wails.go starts the window (build tag `wails`)
+cmd/archivum/gui_none.go  builds without the `wails` tag (tests, `go build`): no window, the CLI works
 internal/wui/          the window (Wails): Go methods bound to the page
 internal/wui/frontend/ its page: plain HTML + CSS + JavaScript, embedded, no npm
 internal/peicon/       the game exe's own icon (PE resources) for the game cards
@@ -30,7 +27,7 @@ docs/                  English docs; docs/pt-BR/ holds the Portuguese ones
 
 Rules the code follows:
 
-- **Standard library only, plus [Wails](https://wails.io) for the window (and [Fyne](https://fyne.io) for the old one).**
+- **Standard library only, plus [Wails](https://wails.io) for the window.**
   No other third-party modules. On Linux the window needs cgo, GTK 3 and
   WebKitGTK 4.1 (see [installation](installation.md#build-from-source)).
 - **The window stays thin.** Every action runs the matching CLI command
@@ -48,32 +45,24 @@ Rules the code follows:
 
 ```sh
 go test ./...                # all tests
-go test -race ./...          # what CI runs (needs cgo)
+go test -race ./...          # what CI runs (the race detector needs gcc)
 go vet ./...
 golangci-lint run ./...      # errcheck, staticcheck, unused (.golangci.yml)
 ```
 
-Without the C headers installed, run everything in the dev image
-(`scripts/dev.Dockerfile`: Go, gcc, the headers, MinGW, Xvfb, xdotool,
-golangci-lint):
+Without the `wails` tag the code is pure Go, so these need no C headers.
+The window itself needs GTK 3 + WebKitGTK 4.1; the dev image has them
+(`scripts/dev.Dockerfile`: Go, gcc, GTK/WebKit headers, Xvfb, xdotool,
+D-Bus, golangci-lint):
 
 ```sh
 docker build -f scripts/dev.Dockerfile -t archivum-dev scripts
 scripts/dev.sh go test -race ./...
 scripts/dev.sh golangci-lint run ./...
-scripts/dev.sh go build -o .build/archivum ./cmd/archivum
-scripts/dev.sh scripts/gui-smoke.sh .build/smoke 930,145   # real window under Xvfb
 ```
 
-`gui-smoke.sh` builds a fake install, starts the real window on a virtual
-display, clicks the given `x,y` points with xdotool and saves an `xwd`
-screenshot after each (convert with `ffmpeg -i 00.xwd 00.png`).
-
-The window is tested headless with Fyne's test driver
-(`cmd/archivum/gui_fyne_test.go`): it taps the real buttons and checks backup,
-restore (preview, confirm, files back), delete, the running-game block, the
-language switch and the settings page. `internal/i18n` fails if a key is
-missing in a language, unused, or has different `%` verbs.
+`internal/i18n` fails if a key is missing in a language, unused, or has
+different `%` verbs. The window's own tests are in [Wails window](#wails-window).
 
 The tests build a realistic fake install in a temp folder
 (`internal/testutil`), including `.build.info`, WTF with accounts, realms
@@ -93,12 +82,11 @@ diff -r /tmp/pristine "$WTF" && echo identical
 
 ## Wails window
 
-The window moved from Fyne to [Wails](https://wails.io) (the system web
-view: WebKitGTK on Linux, WebView2 on Windows), because a web page can look
-modern and adapt to the window size. It is the released window since
-0.6.0-beta; the old Fyne window is still in the code (build without the
-`wails` tag, `./build.sh --fyne`) but no longer released. The CLI is the
-same.
+The window uses [Wails](https://wails.io) (the system web view: WebKitGTK
+on Linux, WebView2 on Windows), because a web page can look modern and
+adapt to the window size. It replaced the Fyne window of 0.5.x in
+0.6.0-beta, and the Fyne code was removed after it. A build without the
+`wails` tag has no window (it says so and exits); the CLI is the same.
 
 - The page is plain HTML, CSS and JavaScript in `internal/wui/frontend/`,
   embedded with `go:embed`. No JavaScript framework, no npm, no bundler, no
@@ -125,7 +113,10 @@ same.
 - `cmd/archivum/wui_test.go` drives the bound methods without a web view
   (backup, running-game block, restore preview and restore, delete, addon
   comparison, settings, sizes, language, detect, forget, link allowlist).
-- Real window under Xvfb (the dev image has WebKitGTK):
+- Real window under Xvfb (the dev image has WebKitGTK). `gui-smoke.sh`
+  builds a fake install, starts the window on a virtual display, clicks the
+  given `x,y` points with xdotool and saves an `xwd` screenshot after each
+  (convert with `ffmpeg -i 00.xwd 00.png`):
 
   ```sh
   scripts/dev.sh go build -tags wails,gtk3,production -o .build/archivum-wails ./cmd/archivum
@@ -170,8 +161,7 @@ git checkout dev
 ./build.sh --windows  # dist/archivum.exe (pure Go cross build, no cgo)
 ```
 
-`./build.sh` builds the Wails window for this PC into `dist/archivum`
-(`--fyne` = the old 0.5.x window). It needs Go, gcc, pkg-config, GTK 3 and
+`./build.sh` builds the Wails window for this PC into `dist/archivum`. It needs Go, gcc, pkg-config, GTK 3 and
 WebKitGTK 4.1 (Arch/CachyOS: `sudo pacman -S --needed go gcc pkgconf gtk3
 webkit2gtk-4.1`) and says what is missing. CI builds with the same script.
 
@@ -191,11 +181,11 @@ tags. A newer push cancels the older running pipeline:
 | --- | --- |
 | check | `fmt` (gofmt), `vet`, `lint` (golangci-lint) |
 | test | `go test -race` with coverage |
-| build | `build:wails-linux` and `build:wails-windows` with `./build.sh` (everywhere; on tags they are the release binaries `archivum-linux-amd64` and `archivum-windows-amd64.exe`, stamped with the tag's version); the old Fyne window `build:linux` and `build:windows` (MinGW) on `main` and MRs into `main` only, never released |
+| build | `build:wails-linux` and `build:wails-windows` with `./build.sh` (everywhere; on tags they are the release binaries `archivum-linux-amd64` and `archivum-windows-amd64.exe`, stamped with the tag's version) |
 | release | tags `vX.Y.Z` and pre-release tags `vX.Y.Z-beta[.N]` (also `-alpha`, `-rc`): write `SHA256SUMS`, upload the binaries to the package registry, create the GitLab release |
 
-Every job that compiles installs gcc and the OpenGL/X11/Wayland headers
-first (`apt-get` in the Go image, `apk` in the golangci-lint image).
+Only `build:wails-linux` installs C headers (GTK 3, WebKitGTK 4.1); `vet`
+and `lint` check the window code for Windows, where Wails is pure Go.
 
 ## Releasing
 

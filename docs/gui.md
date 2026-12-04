@@ -162,9 +162,3 @@ The game comes first: the timer stops, and nothing writes into WTF or
 AddOns. Backup, restore, addon install/uninstall and settings that write
 into the game are refused with the reason; an addon install offers **Add to
 queue** instead. Manual sync still works.
-
-## The web UI
-
-`archivum ui`, the browser page from 0.3.0, still works but is deprecated:
-the window replaces it, and it will be removed in a later release. See
-[ui.md](ui.md).

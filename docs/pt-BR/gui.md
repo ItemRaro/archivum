@@ -172,9 +172,3 @@ O jogo vem primeiro: o timer para e nada grava no WTF nem em AddOns.
 Backup, restauração, instalar/desinstalar addons e configurações que gravam
 no jogo são recusados, com o motivo; instalar um addon oferece **Pôr na
 fila** no lugar. A sincronização manual continua funcionando.
-
-## A interface web
-
-`archivum ui`, a página no navegador da 0.3.0, ainda funciona mas está
-obsoleta: a janela a substitui, e ela será removida numa versão futura. Veja
-[ui.md](ui.md).

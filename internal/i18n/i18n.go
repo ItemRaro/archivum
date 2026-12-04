@@ -77,20 +77,14 @@ var catalog = map[string]text{
 	"loading":      {"Loading...", "Carregando..."},
 
 	"no_games":         {"No game registered yet.", "Nenhum jogo cadastrado ainda."},
-	"no_games_hint":    {"Open Settings and add your Wow.exe (or let archivum find it).", "Abra Configurações e adicione o seu Wow.exe (ou deixe o archivum encontrar)."},
 	"never":            {"never", "nunca"},
 	"game_running":     {"game running (pid %d)", "jogo aberto (pid %d)"},
 	"game_not_running": {"game not running", "jogo fechado"},
-	"game_summary":     {"Backups: %d   Last manual backup: %s   (%s)", "Backups: %d   Último backup manual: %s   (%s)"},
 	"game_sub":         {"%s, build %s", "%s, build %s"},
-	"open":             {"Open", "Abrir"},
 
 	"note_placeholder": {"Note for this backup (optional)", "Nota para este backup (opcional)"},
 	"backup_now":       {"Back up now", "Fazer backup agora"},
-	"refresh":          {"Refresh", "Atualizar"},
 	"backups":          {"Backups", "Backups"},
-	"tab_backups":      {"Backups", "Backups"},
-	"tab_addons":       {"Addons", "Addons"},
 
 	"addons_compare_with":   {"Compare with backup:", "Comparar com o backup:"},
 	"addons_dir":            {"Installed addons folder: %s", "Pasta de addons instalados: %s"},
@@ -105,10 +99,8 @@ var catalog = map[string]text{
 	"addons_get":            {"CurseForge page", "Página no CurseForge"},
 	"addons_search":         {"Search on CurseForge", "Buscar no CurseForge"},
 	"no_backups":            {"No backups yet.", "Nenhum backup ainda."},
-	"status":                {"Status", "Status"},
 	"kind_manual":           {"manual", "manual"},
 	"kind_auto":             {"auto:%s", "auto:%s"},
-	"blocked_title":         {"Game is running", "O jogo está aberto"},
 	"blocked_backup":        {"The game is running (pid %d). Quit it first so WoW has written your latest settings.", "O jogo está aberto (pid %d). Feche-o antes, para o WoW gravar suas configurações mais recentes."},
 	"blocked_restore":       {"The game is running (pid %d). Quit it first: WoW rewrites WTF on exit and would undo the restore.", "O jogo está aberto (pid %d). Feche-o antes: o WoW regrava a WTF ao sair e desfaria a restauração."},
 

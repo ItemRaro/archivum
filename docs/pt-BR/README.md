@@ -123,11 +123,6 @@ archivum restore undo                        # volta ao estado de antes da últi
 Acrescente `--dry-run` para ver o que uma restauração mudaria, sem mexer em
 nada.
 
-### A interface web (obsoleta)
-
-O `archivum ui` ainda abre a página no navegador da 0.3.0, mas a janela a
-substitui e ela será removida numa versão futura. Veja [ui.md](ui.md).
-
 ### As mesmas configurações em todo PC: `archivum sync`
 
 Aponte todos os PCs para a mesma pasta sincronizada uma vez e rode
@@ -157,7 +152,6 @@ mudaram. Veja [sync.md](sync.md).
 | `archivum status` | Caminhos, se o jogo está aberto, último backup, addons faltando ou desatualizados |
 | `archivum addons` | Addons instalados, com versão e ID da CurseForge |
 | `archivum config` | Mostra ou muda a pasta de backups, a retenção e o idioma da janela |
-| `archivum ui` | Interface web local, obsoleta (`--port`, `--no-browser`) |
 | `archivum remote` | Mostra ou define o remoto de sincronização (`set folder <caminho>`, `off`) |
 | `archivum push` / `pull` | Envia um backup / baixa um (nunca restaura) |
 | `archivum sync` | Envia ou baixa, conforme o lado que mudou (`--keep local\|remote`, `--yes`) |
@@ -172,7 +166,6 @@ escolha qual com `-g <nome>`.
   onde ficam os arquivos, desinstalação
 - [Uso](usage.md): todos os comandos e opções
 - [Janela do programa](gui.md): as páginas, o idioma, o que cada botão roda
-- [Interface web](ui.md) (obsoleta): o `archivum ui`, suas páginas e como é protegida
 - [Jogos e versões](games-and-flavors.md): como o exe é detectado,
   versões suportadas
 - [Backups](backups.md): formato, nome dos arquivos, conteúdo, retenção

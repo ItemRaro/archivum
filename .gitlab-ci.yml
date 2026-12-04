@@ -6,8 +6,7 @@
 #   test    - unit tests with race detector + coverage
 #   build   - the release binaries (Wails window + CLI) made with
 #             ./build.sh: build:wails-linux (GTK 3 + WebKitGTK 4.1) and
-#             build:wails-windows (no cgo); plus the old Fyne window
-#             (build:linux, build:windows; main and MRs only, not released)
+#             build:wails-windows (no cgo)
 #   release - on a vX.Y.Z or vX.Y.Z-beta[.N] tag (also -alpha, -rc):
 #             SHA256SUMS, upload binaries + create the GitLab release
 #
@@ -17,8 +16,9 @@
 # main (vX.Y.Z, or vX.Y.Z-beta[.N] for a pre-release). Newer pushes cancel
 # older running pipelines (interruptible).
 #
-# Fyne needs cgo + OpenGL/X11/Wayland headers in every job that compiles
-# (vet, lint, test, build). Local equivalent: scripts/dev.Dockerfile.
+# Without the `wails` build tag the code is pure Go (no C headers needed);
+# only build:wails-linux needs GTK/WebKit, and `go test -race` uses the
+# image's gcc. Local equivalent with the GUI headers: scripts/dev.Dockerfile.
 image: golang:1.27.1-bookworm
 
 variables:
@@ -26,7 +26,6 @@ variables:
   GOMODCACHE: $CI_PROJECT_DIR/.go/pkg/mod
   GOCACHE: $CI_PROJECT_DIR/.cache/go-build
   GOFLAGS: -mod=readonly
-  CGO_ENABLED: "1"
   PACKAGE_URL: ${CI_API_V4_URL}/projects/${CI_PROJECT_ID}/packages/generic/archivum
 
 stages: [check, test, build, release]
@@ -38,12 +37,6 @@ default:
 cache:
   key: go-$CI_COMMIT_REF_SLUG
   paths: [.go/pkg/mod/, .cache/go-build/]
-
-.gui-deps: &gui-deps
-  - apt-get update -qq -o Acquire::Retries=5
-  - DEBIAN_FRONTEND=noninteractive apt-get install -y -qq -o Acquire::Retries=5 --no-install-recommends
-      gcc libc6-dev libgl1-mesa-dev xorg-dev libwayland-dev libxkbcommon-dev
-      wayland-protocols gcc-mingw-w64-x86-64 >/dev/null
 
 workflow:
   # No duplicate branch + MR pipelines for the same push.
@@ -64,7 +57,6 @@ fmt:
 
 vet:
   stage: check
-  before_script: *gui-deps
   script:
     - go vet ./...
     # the Wails window (-tags wails): checked for Windows, where Wails v3 is
@@ -79,23 +71,11 @@ lint:
     GOLANGCI_LINT_CACHE: $CI_PROJECT_DIR/.cache/golangci-lint
   # Own cache: the alpine (musl) build cache is useless to the glibc jobs
   # and vice versa, and parallel jobs would overwrite each other's upload.
-  # Loading packages compiles the cgo GLFW/GL code; on a cold cache this
-  # takes longer than 5 minutes on the shared runners.
   cache:
     key: lint-$CI_COMMIT_REF_SLUG
     paths: [.go/pkg/mod/, .cache/go-build/, .cache/golangci-lint/]
   timeout: 30m
   before_script:
-    # The runners' DNS flakes now and then ("DNS: transient error" -> "no
-    # such package"); retry the index fetch instead of failing the pipeline.
-    - |
-      for i in 1 2 3 4; do
-        apk add --no-cache gcc musl-dev mesa-dev libx11-dev libxcursor-dev libxrandr-dev \
-          libxinerama-dev libxi-dev libxxf86vm-dev wayland-dev libxkbcommon-dev \
-          wayland-protocols >/dev/null && break
-        [ "$i" = 4 ] && exit 1
-        echo "apk add failed, retry $i in $((i * 15))s"; sleep $((i * 15))
-      done
     # proxy.golang.org TLS handshakes time out now and then on a cold
     # cache; golangci-lint then reports it as a typecheck finding. Fetch
     # the modules first, with retries.
@@ -130,7 +110,6 @@ install-test:
 
 test:
   stage: test
-  before_script: *gui-deps
   script:
     - go test -race -covermode=atomic -coverprofile=coverage.out ./...
     - go tool cover -func=coverage.out | tail -1
@@ -140,48 +119,8 @@ test:
     paths: [coverage.out]
     expire_in: 1 week
 
-.build: &build
-  stage: build
-  # The old Fyne window (0.5.x, not released any more). Its cgo builds (the
-  # Windows cross build takes ~25 min) run on main and MRs into main only.
-  rules:
-    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
-    - if: $CI_MERGE_REQUEST_TARGET_BRANCH_NAME == $CI_DEFAULT_BRANCH
-  before_script: *gui-deps
-  script:
-    - |
-      if [ -n "${CI_COMMIT_TAG:-}" ]; then VERSION="${CI_COMMIT_TAG#v}"
-      else VERSION="$(cat VERSION)-dev+${CI_COMMIT_SHORT_SHA}"; fi
-      echo "version: $VERSION -> $OUT"
-      mkdir -p dist
-      go build -trimpath -ldflags "-s -w -X main.version=$VERSION $EXTRA_LDFLAGS" \
-        -o "dist/$OUT" ./cmd/archivum
-      ls -l dist
-  artifacts:
-    paths: [dist/]
-    expire_in: 30 days
-
-# The two targets build in parallel (the cgo cross build for Windows is
-# the slow one); the release job writes SHA256SUMS over both.
-build:linux:
-  <<: *build
-  variables:
-    GOOS: linux
-    GOARCH: amd64
-    OUT: archivum-fyne-linux-amd64
-    EXTRA_LDFLAGS: ""
-
-build:windows:
-  <<: *build
-  variables:
-    GOOS: windows
-    GOARCH: amd64
-    CC: x86_64-w64-mingw32-gcc
-    OUT: archivum-fyne-windows-amd64.exe
-    EXTRA_LDFLAGS: -H windowsgui
-
 # The Wails window (system webview, plain HTML/CSS/JS) = the released
-# binary since 0.6.0-beta. Windows needs no cgo (WebView2 is driven from
+# binary. Windows needs no cgo (WebView2 is driven from
 # pure Go); Linux needs GTK 3 + WebKitGTK 4.1. On a tag the version is the
 # tag's; elsewhere build.sh stamps VERSION-dev+<commit>.
 .wails: &wails

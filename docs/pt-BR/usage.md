@@ -518,13 +518,6 @@ atuais.
 Sem comando, abre a janela do programa. Detalhes em
 [Janela do programa](gui.md).
 
-### `archivum ui`
-
-Obsoleto: a janela o substitui, e ele será removido numa versão futura.
-Inicia a interface web local e a abre no navegador. `--port N` escolhe a
-porta (padrão: uma livre aleatória), `--no-browser` só mostra o link.
-Detalhes em [Interface web](ui.md).
-
 ### `archivum update [check] [--json] | install`
 
 Pergunta ao servidor público de atualizações do archivum

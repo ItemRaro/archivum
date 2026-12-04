@@ -72,7 +72,6 @@ Usage:
   archivum copies  [-g game] [push | import]
                                       compare / fill the copy folder, or import
                                       backups found only there (never restores)
-  archivum ui      [--port N] [--no-browser]   local web UI (deprecated: use the window)
   archivum launcher [-g game] [--set "command" | --auto] [--start]
                                       the command that opens Battle.net (Lutris
                                       on Linux, Battle.net.exe on Windows)
@@ -224,8 +223,6 @@ func (a *app) dispatch(args []string) error {
 		return a.addons(rest)
 	case "config":
 		return a.config(rest)
-	case "ui":
-		return a.ui(rest)
 	case "remote":
 		return a.remote(rest)
 	case "push":

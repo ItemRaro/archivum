@@ -129,9 +129,6 @@ já vem no Windows 10/11:
 ./build.sh --windows  # -> dist/archivum.exe
 ```
 
-O `./build.sh --fyne` ainda compila a janela Fyne antiga da 0.5.x (precisa
-dos headers de OpenGL/X11/Wayland); ela não sai mais nas releases.
-
 Não quer instalar os headers? `scripts/dev.Dockerfile` é uma imagem com
 todos eles (veja [desenvolvimento](development.md#testes)).
 

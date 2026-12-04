@@ -42,6 +42,16 @@ e o projeto usa [Versionamento Semântico](https://semver.org/lang/pt-BR/spec/v2
   --compare` e `status` são de addons, do mesmo jeito que a janela, com o
   número de pastas ao lado quando é diferente (`Missing: 1 (2 folders)`).
 
+### Removido
+- A janela Fyne antiga (0.5.x): o código dela (`internal/gui`), o
+  `./build.sh --fyne` e os jobs da CI que ainda a compilavam. A janela é só
+  a do Wails; um `go build` simples, sem a tag `wails`, não tem janela e
+  avisa isso (a CLI funciona igual). A CI não instala mais os headers de
+  OpenGL/X11/Wayland nem o MinGW, e a imagem de desenvolvimento
+  (`scripts/dev.Dockerfile`) ficou menor.
+- `archivum ui`, a página no navegador da 0.3.0 (obsoleta desde a 0.5.0):
+  use a janela. O `docs/ui.md` saiu junto.
+
 ### Documentação
 - `docs/gui.md` reescrito para a janela nova (ainda descrevia a janela
   antiga em Fyne da 0.5): abas de cima e menus laterais, cartões dos
@@ -411,7 +421,7 @@ Sincronização entre máquinas, primeiro backend: uma pasta sincronizada.
   texto do `--dry-run`) e execute, com ou sem `--no-conf`, e apague backups.
   Backup e restauração ficam bloqueados com o jogo aberto. Ela só escuta em
   127.0.0.1, exige o link da execução, confere Host, CSRF e mesma origem em
-  todo formulário, e não tem JavaScript. Veja [ui.md](ui.md).
+  todo formulário, e não tem JavaScript. Veja `docs/ui.md` (removido depois da 0.6.0-beta).
 
 ### Corrigido
 - Uma pasta de versão cujo produto não está no `.build.info` (por exemplo

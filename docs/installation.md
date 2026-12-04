@@ -126,9 +126,6 @@ comes with Windows 10/11:
 ./build.sh --windows  # -> dist/archivum.exe
 ```
 
-`./build.sh --fyne` still builds the old 0.5.x Fyne window (needs the
-OpenGL/X11/Wayland headers); it is no longer released.
-
 Don't want to install the headers? `scripts/dev.Dockerfile` is an image
 with all of them (see [development](development.md#tests)).
 

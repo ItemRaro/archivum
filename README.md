@@ -119,12 +119,6 @@ archivum restore undo                        # back to the state before the last
 
 Add `--dry-run` to see what a restore would change without touching anything.
 
-### The web UI (deprecated)
-
-`archivum ui` still opens the browser page from 0.3.0, but the window
-replaces it and it will be removed in a later release. See
-[docs/ui.md](docs/ui.md).
-
 ### Same settings on every PC: `archivum sync`
 
 Point every PC at the same synced folder once, then run `archivum sync`
@@ -154,7 +148,6 @@ when only the other side changed, and stops and asks when both did. See
 | `archivum status` | Paths, whether the game is running, last backup, missing or outdated addons |
 | `archivum addons` | Installed addons with version and CurseForge ID |
 | `archivum config` | Show or change the backup folder, retention and window language |
-| `archivum ui` | Deprecated local web UI (`--port`, `--no-browser`) |
 | `archivum remote` | Show or set the sync remote (`set folder <path>`, `off`) |
 | `archivum push` / `pull` | Upload a backup / download one (never restores) |
 | `archivum sync` | Push or pull, whichever side changed (`--keep local\|remote`, `--yes`) |
@@ -169,7 +162,6 @@ or a file name or path. With more than one game registered, choose one with
   config locations, uninstalling
 - [Usage](docs/usage.md): every command and flag
 - [Desktop window](docs/gui.md): the pages, language, what each button runs
-- [Web UI](docs/ui.md) (deprecated): `archivum ui`, its pages and how it is secured
 - [Games and flavors](docs/games-and-flavors.md): how the exe is detected,
   supported flavors
 - [Backups](docs/backups.md): file format, naming, what's inside, retention
