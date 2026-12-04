@@ -2,178 +2,145 @@
 
 > 🇺🇸 [English version](../../README.md)
 
-**O gerenciador de addons e configurações do WoW.** Como o arquivo dos Titãs
-sob Ulduar, o archivum guarda o conhecimento do seu jogo. Esse conhecimento é
-a pasta `WTF`: configurações, atalhos, macros e os dados salvos de cada addon.
-O archivum faz backup dela com um comando e devolve tudo quando algo quebra ou
-quando você troca de PC.
+<img src="../../internal/wui/frontend/img/icon-256.png" alt="emblema do archivum" width="96" align="right">
 
-- Um programa só: uma janela para o dia a dia, mais a linha de comando
-  completa para scripts. O alvo principal é Linux (WoW rodando via
-  Wine/Proton); também há versão para Windows. Em inglês e português.
-- Funciona com todas as versões do WoW (Retail, Classic, Classic Era, WoW
-  Forever, PTR/Beta). Você aponta o `.exe` do jogo e ele descobre o resto.
-- Os backups são arquivos `.tar.gz` comuns, que abrem em qualquer
-  descompactador.
-- Toda restauração faz um backup de segurança antes, e
-  `archivum restore undo` desfaz.
+**O gerenciador de addons e configurações do WoW.** Como o arquivo dos
+Titãs sob Ulduar, o archivum guarda o conhecimento do seu jogo. Esse
+conhecimento é a pasta `WTF`: configurações, atalhos, macros e os dados
+salvos de cada addon. O archivum faz backup dela, devolve tudo quando algo
+quebra, leva para os seus outros PCs e ajuda a manter os addons que
+combinam com ela.
 
-Status: **0.5.2**, backup e restauração locais por uma janela ou pela linha
-de comando, e sincronização entre máquinas por uma pasta
-sincronizada (Syncthing, app de nuvem, compartilhamento de NAS). O nosso
-servidor de sincronização e a instalação/atualização de addons via
-CurseForge vêm a seguir (veja o [roadmap](roadmap.md)).
+- **Backups confiáveis.** Um clique (ou um comando) faz um snapshot
+  `.tar.gz` comum da WTF; com o app da bandeja, fechar o jogo também faz
+  um. Restaure tudo, um personagem ou um addon, sempre com uma prévia
+  antes e um backup de segurança que dá para desfazer.
+- **A mesma configuração em todo PC.** Sincronize pelo archivum-cloudsync
+  (nosso servidor com criptografia de ponta a ponta, que você mesmo pode
+  hospedar) ou por qualquer pasta sincronizada (Syncthing, o app de um
+  drive na nuvem, uma pasta de rede). O app da bandeja sincroniza em
+  segundo plano e nunca restaura nada sozinho.
+- **Addons.** Veja o que um backup espera e o que está faltando ou
+  desatualizado aqui, instale de um zip ou de um link da CurseForge
+  (também pelo botão **Install** do site), deixe instalações na fila
+  enquanto joga, desinstale para uma lixeira.
+- **O jogo em primeiro lugar.** Com o jogo aberto, o archivum não mexe na
+  WTF nem em AddOns e não faz trabalho em segundo plano; o que ficou na
+  fila roda depois que você sai.
+- Todas as versões do WoW (Retail, Classic, Classic Era, WoW Forever,
+  PTR/Beta). Linux (WoW via Wine/Proton) e Windows. Inglês e português do
+  Brasil, cinco temas de cores.
+
+Status: **0.6.0-beta**. Veja o [changelog](CHANGELOG.md) e o
+[roadmap](roadmap.md).
+
+![janela do archivum](../img/gui-games-pt-BR.png)
 
 ## Instalação
 
-### Baixar uma versão pronta
-
-Baixe o binário do seu sistema na
-[página de releases](https://shiva.ddns.net/aerona-bot/archivum/-/releases):
-
-| Sistema | Arquivo |
-| --- | --- |
-| Linux x86-64 | `archivum-linux-amd64` |
-| Windows x86-64 | `archivum-windows-amd64.exe` |
+**Linux** (x86-64):
 
 ```sh
-install -Dm755 archivum-linux-amd64 ~/.local/bin/archivum
-archivum          # abre a janela
+curl -fsSL https://sync.archivum.occuria.com.br/updates/v1/archivum/latest/archivum-install.sh | bash
 ```
 
-`~/.local/bin` precisa estar no seu `PATH`. No Linux a janela precisa do
-GTK 3 e do WebKitGTK 4.1 (o `./install.sh` confere e oferece instalar); no
-Windows ela usa o WebView2, que o Windows 10/11 já tem. Toda release traz também
-um arquivo `SHA256SUMS`. Veja em [instalação](installation.md) como conferir
-o download com ele.
+**Windows** 10/11 (PowerShell):
 
-### Compilar a partir do código
+```powershell
+irm https://sync.archivum.occuria.com.br/updates/v1/archivum/latest/archivum-install.ps1 | iex
+```
+
+Os dois instalam só para o seu usuário, sem permissão de administrador, a
+partir do servidor público de atualizações do archivum: sem conta, sem
+token, cada arquivo conferido pelo SHA-256. O app da bandeja avisa quando
+sai uma versão nova, e **Configurações > Geral** instala. Detalhes,
+atualizações, desinstalação e download à mão:
+[instalação](installation.md).
+
+## Compilar a partir do código
 
 Precisa do Go, gcc, pkg-config e dos arquivos de desenvolvimento do GTK 3
-e do WebKitGTK 4.1 (a janela usa o [Wails](https://wails.io) e a
-visualização web do sistema). No Debian/Ubuntu:
+e do WebKitGTK 4.1. No Debian/Ubuntu:
 
 ```sh
 sudo apt install golang gcc pkg-config libgtk-3-dev libwebkit2gtk-4.1-dev
 git clone https://shiva.ddns.net/aerona-bot/archivum.git
 cd archivum
-./build.sh                       # -> dist/archivum (./build.sh --windows -> dist/archivum.exe)
-./install.sh install --local dist/archivum
+./run.sh                # compila dist/archivum se o código mudou e abre
+./build.sh --windows    # dist/archivum.exe (compilação cruzada só com Go)
+./install.sh install --local dist/archivum   # opcional: instala a sua compilação
 ```
 
-Outros sistemas, a compilação para Windows e uma imagem Docker com tudo:
+Outros sistemas e uma imagem Docker com tudo:
 [instalação](installation.md#compilar-a-partir-do-código).
 
-## Uso
+## Como usar
 
-O jeito mais fácil: rode `archivum` e use a janela. Em **Jogos >
-Adicionar**, clique em **Procurar** (ou escolha o seu `Wow.exe`) e em
-**Adicionar**; depois abra o cartão do jogo com **Detalhes** e clique em
-**Fazer backup agora**. Restaurar mostra o que vai mudar antes de fazer
-qualquer coisa. O botão com a bandeira no canto troca entre English e
-Português. Veja [gui.md](gui.md).
+### A janela (GUI)
 
-![janela do archivum](../img/gui-games-pt-BR.png)
+Rode `archivum` (ou abra pelo menu de aplicativos / menu Iniciar). Em
+**Jogos > Adicionar**, clique em **Procurar** (ou escolha o seu
+`Wow.exe`) e em **Adicionar**; depois use **Fazer backup agora** no
+cartão do jogo. **Addons** compara os seus addons com o último backup e
+instala novos; **Configurações** tem as opções de backup, o login no
+Cloudsync, o nome deste PC e o tema. A bandeira no canto troca entre
+English e Português. Fechar a janela deixa o archivum na bandeja.
 
-Tudo também funciona pelo terminal:
+Todas as páginas e botões: [gui.md](gui.md).
 
-**1. Registre o jogo uma vez**, apontando o exe do jogo dentro do seu
-prefixo do Wine:
+### A linha de comando (CLI)
 
-```sh
-archivum add "/srv/games/battlenet/drive_c/Program Files (x86)/World of Warcraft/_forever_/Wow.exe"
-```
-
-```
-Registered "forever"
-  flavor:  forever (product wowf, build 1.60.1.71139)
-  WTF:     .../_forever_/WTF
-  AddOns:  .../_forever_/Interface/AddOns
-  backups: ~/.local/share/archivum/backups/forever
-```
-
-**2. Faça backup**, quando quiser: antes do dia de patch, antes de testar uma
-UI nova, ou só regularmente:
+O mesmo programa, com um subcomando, funciona no terminal e em scripts:
 
 ```sh
-archivum backup --note "antes de atualizar o EllesmereUI"
+archivum add ".../World of Warcraft/_retail_/Wow.exe"   # cadastra um jogo, uma vez
+archivum backup --note "antes de atualizar a UI"
+archivum list                                           # numerados, o mais novo primeiro
+archivum restore latest --dry-run                       # o que mudaria
+archivum restore 2 --char Lylleen-Cappin                # um personagem, do backup nº 2
+archivum restore undo                                   # volta para antes da última restauração
+archivum addons --compare latest                        # o que os addons do backup pedem aqui
+archivum sync                                           # envia ou baixa, conforme o lado que mudou
 ```
 
-**3. Veja seus backups:**
+Todos os comandos e opções: [cli.md](cli.md) (ou `archivum help`).
 
-```sh
-archivum list
-```
+## Feito com
 
-```
-#  DATE (local)         KIND             BUILD         SIZE    NOTE
-1  2026-11-26 14:30:12  manual           1.60.1.71139  1.2 MB  antes de atualizar o EllesmereUI
-2  2026-11-20 21:02:40  manual           1.60.1.70980  1.2 MB
-```
-
-**4. Restaure.** Feche o jogo antes.
-
-```sh
-archivum restore latest                      # tudo
-archivum restore 2 --char Lylleen-Cappin     # um personagem, do backup nº 2
-archivum restore latest --addon Auctionator  # os dados de um addon
-archivum restore undo                        # volta ao estado de antes da última restauração
-```
-
-Acrescente `--dry-run` para ver o que uma restauração mudaria, sem mexer em
-nada.
-
-### As mesmas configurações em todo PC: `archivum sync`
-
-Aponte todos os PCs para a mesma pasta sincronizada uma vez e rode
-`archivum sync` depois de jogar e antes de jogar em outro PC:
-
-```sh
-archivum remote set folder ~/Sync/archivum
-archivum sync
-```
-
-Ele envia quando só este PC mudou, baixa e restaura (com o plano, uma
-confirmação e um backup de segurança, mantendo as configurações gráficas
-deste PC) quando só o outro lado mudou, e para e pergunta quando os dois
-mudaram. Veja [sync.md](sync.md).
-
-## Comandos
-
-| Comando | O que faz |
-| --- | --- |
-| `archivum` / `archivum gui` | Abre a janela do programa |
-| `archivum add <exe>` | Registra um jogo (`--battletag`, `--name`, `--flavor`) |
-| `archivum games` / `forget <nome>` | Lista os jogos registrados / remove um registro |
-| `archivum backup` | Faz backup da WTF (`--note`, `--force`) |
-| `archivum list` / `show <ref>` | Lista os backups / mostra um em detalhes |
-| `archivum restore <ref>` | Restaura (`--char`, `--addon`, `--no-conf`, `--dry-run`, `--yes`) |
-| `archivum prune` | Apaga backups antigos (`--keep`, `--keep-auto`, `--dry-run`) |
-| `archivum status` | Caminhos, se o jogo está aberto, último backup, addons faltando ou desatualizados |
-| `archivum addons` | Addons instalados, com versão e ID da CurseForge |
-| `archivum config` | Mostra ou muda a pasta de backups, a retenção e o idioma da janela |
-| `archivum remote` | Mostra ou define o remoto de sincronização (`set folder <caminho>`, `off`) |
-| `archivum push` / `pull` | Envia um backup / baixa um (nunca restaura) |
-| `archivum sync` | Envia ou baixa, conforme o lado que mudou (`--keep local\|remote`, `--yes`) |
-
-`<ref>` pode ser `latest`, `undo`, um número de `archivum list` (1 = o mais
-novo), ou um nome ou caminho de arquivo. Com mais de um jogo registrado,
-escolha qual com `-g <nome>`.
+- **[Go](https://go.dev)**, biblioteca padrão em primeiro lugar. As únicas
+  outras dependências diretas são o [Wails v3](https://wails.io) e o
+  `golang.org/x/crypto` (Argon2 para as chaves de ponta a ponta do
+  Cloudsync).
+- **A janela**: Wails v3 sobre a visualização web do sistema (WebKitGTK
+  4.1 + GTK 3 no Linux, WebView2 no Windows), com a bandeja, a instância
+  única e o iniciar com o sistema do próprio Wails. A página é HTML, CSS e
+  JavaScript puros embutidos no binário: sem framework JavaScript, sem npm.
+- **Sincronização**: [archivum-cloudsync](https://shiva.ddns.net/aerona-bot/archivum-cloudsync),
+  nosso servidor em Go (criptografia de ponta a ponta; ele só guarda dados
+  cifrados).
+- **Atualizações**: [selfupdate](https://shiva.ddns.net/aerona-bot/selfupdate),
+  que espelha releases conferidas no servidor público de atualizações.
+- **Instaladores**: Bash (`install.sh`, com um timer de usuário do systemd
+  para a atualização automática) e PowerShell (`install.ps1`, para o
+  Windows PowerShell 5.1 e o PowerShell 7).
+- **Verificações**: `go test -race`, `go vet`, golangci-lint, ShellCheck,
+  PSScriptAnalyzer, testes dos instaladores contra um servidor de
+  atualizações falso e a janela de verdade rodando no Xvfb, no GitLab CI.
+  Detalhes: [desenvolvimento](development.md).
 
 ## Documentação
 
-- [Instalação](installation.md): downloads, checksums, compilação,
-  onde ficam os arquivos, desinstalação
-- [Uso](usage.md): todos os comandos e opções
-- [Janela do programa](gui.md): as páginas, o idioma, o que cada botão roda
-- [Jogos e versões](games-and-flavors.md): como o exe é detectado,
-  versões suportadas
+- [Instalação](installation.md): instalar, atualizar, desinstalar,
+  compilar, onde ficam os arquivos
+- [A janela](gui.md): todas as páginas e botões
+- [Linha de comando](cli.md): todos os comandos e opções
+- [Jogos e versões](games-and-flavors.md): como o exe é detectado
 - [Backups](backups.md): formato, nome dos arquivos, conteúdo, retenção
-- [Restauração](restore.md): escopos, regras de segurança, levar para outro PC
-- [Sincronização](sync.md): sincronização entre máquinas, como ela decide, o que viaja
-- [Roadmap](roadmap.md): planos de sincronização e CurseForge
-- [Desenvolvimento](development.md): estrutura do código, testes, CI, releases
-- [Changelog](CHANGELOG.md)
+- [Restauração](restore.md): escopos, regras de segurança, configurações
+  de um amigo
+- [Sincronização](sync.md): entre PCs, como ela decide, o que viaja
+- [Roadmap](roadmap.md), [Desenvolvimento](development.md),
+  [Changelog](CHANGELOG.md)
 
 ## Licença
 

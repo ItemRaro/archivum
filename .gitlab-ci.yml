@@ -99,7 +99,19 @@ shellcheck:
   script:
     - shellcheck install.sh build.sh run.sh scripts/*.sh
 
-# install.sh end to end against a fake release (file:// API) in a
+# install.ps1 (Windows installer): PSScriptAnalyzer + its tests against a
+# fake update server, with PowerShell 7 on Linux (the Windows-only steps
+# are skipped there; Marcus checks those on Windows).
+powershell:
+  stage: check
+  image: mcr.microsoft.com/powershell:latest
+  tags: [docker, linux, amd64, shellscript]
+  cache: []
+  script:
+    - pwsh -NoProfile -File scripts/lint_ps1.ps1
+    - pwsh -NoProfile -File scripts/install_ps1_test.ps1
+
+# install.sh end to end against a fake update server (file://) in a
 # temporary HOME.
 install-test:
   stage: test
@@ -179,9 +191,10 @@ release:
 
       🇧🇷 Português:
       $(section docs/pt-BR/CHANGELOG.md)"
-      # The installer and the menu icon ship with the release too, so the
+      # The installers and the menu icon ship with the release too, so the
       # update server (selfupdate) can serve them without a GitLab token.
       cp install.sh dist/archivum-install.sh
+      cp install.ps1 dist/archivum-install.ps1
       cp internal/wui/frontend/img/logo.svg dist/archivum-logo.svg
       (cd dist && sha256sum archivum-* > SHA256SUMS && cat SHA256SUMS)
       set --

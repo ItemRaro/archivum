@@ -88,7 +88,7 @@ Usage:
                                       push new backups, download new remote
                                       ones, never restore (tray timer)
 
-  archivum cloud   [status]           archivum-cloudsync account (preview)
+  archivum cloud   [status]           archivum-cloudsync account
   archivum cloud   signup|login <username> [--server URL]
                    [--email E] [--invite CODE]   password: one line on stdin
                                       signing in makes the account the sync

@@ -14,61 +14,66 @@ check, the addon list inside WTF, retention.
 ## Phase 2: sync between machines
 
 Goal: play on the desktop, pick up the laptop, and find the same addon
-settings there, without copying files by hand. Setup should be as easy as
-signing in to Google Drive, because archivum will be public.
+settings there, without copying files by hand. Details in
+[sync.md](sync.md).
 
-Planned design (details in [sync.md](sync.md)). **Shipped in 0.4.0:** the
-synced-folder backend with `remote`, `push`, `pull` and `sync`.
+**Done:**
 
-- **Storage backends behind one interface** (list, upload, download,
-  delete), plus a remote manifest with checksums so a half-synced file is
-  never offered. You pick the backend; archivum doesn't care which. Order:
-  1. **Synced folder.** Any folder kept in sync by something else
-     (Syncthing, the Google Drive/Dropbox/OneDrive desktop apps, a NAS
-     share, an rclone mount).
-  2. **archivum-cloudsync**, our own sync server, in a separate project
-     that anyone can host. Account and password, one revocable token per
-     device, end-to-end encryption (the server only ever stores ciphertext).
-     Reachable over the internet or only through a private tunnel
-     (WireGuard, Tailscale, Twingate, Pangolin).
-  3. Later: WebDAV, S3-compatible storage, an optional rclone passthrough,
-     then Dropbox, OneDrive and Google Drive sign-in.
-- **New backups are noticed, never applied on their own.** Every command
-  reports a newer backup from another machine. `archivum launch` (start the
-  game through it) offers to apply one before the game starts and backs up
-  and pushes after it exits. An optional `archivum watch` sends a desktop
-  notification.
-- **`archivum sync`** = push the newest local snapshot if it's newer, or pull
-  the newest remote one if that's newer. Each machine remembers the snapshot
-  it last synced from (its base). Two machines diverge when both changed
-  since the base. archivum then stops, shows both sides (when, which
-  machine) and asks which one wins. It never overwrites silently.
-- **What travels:** SavedVariables, keybinds, macros, layouts, `AddOns.txt`,
-  and the addon list. **What doesn't:** `Config.wtf` unless you opt in (it
-  holds per-machine graphics settings), and WoW's own `*.old` and
-  `cache.md5` files.
-- Identity across machines is the flavor plus the WTF account folder. These
-  are already the keys used in backup names, so no migration is needed.
+- **Synced folder** (0.4.0): any folder kept in sync by something else
+  (Syncthing, the Google Drive/Dropbox/OneDrive desktop apps, a NAS share,
+  an rclone mount). `remote`, `push`, `pull`, `sync`.
+- **archivum-cloudsync** (0.6.0-beta), our own sync server in a separate
+  project that anyone can host: account and password, one revocable
+  session per PC, end-to-end encryption (the server only stores
+  ciphertext). Signing in from the window or the CLI makes it the sync
+  target.
+- **Automatic sync in the tray app**: every interval it sends new backups
+  and downloads the other PCs' ones. It never restores by itself and does
+  nothing while the game runs; when the game closes it backs up, installs
+  the queued addons, then syncs.
+- **The same settings on every PC**: archivum's own settings go to the
+  Cloudsync account too (shared ones, plus each PC's game folders).
+- **PC identity**: every backup records the PC that made it; Settings >
+  This PC lists the account's PCs.
+- `archivum sync` only restores after showing the plan and asking, keeps
+  this PC's `Config.wtf` (graphics), and stops when both sides changed.
+
+**Still planned:**
+
+- `archivum launch` (start the game through archivum: offer a newer backup
+  before, back up and sync after) and `archivum watch`.
+- `Config.wtf` sync as an opt-in.
+- More backends: WebDAV, S3-compatible storage, an rclone passthrough, then
+  Dropbox, OneDrive and Google Drive sign-in.
 
 ## Phase 3: addons through CurseForge
 
-- `archivum search`, `install`, `uninstall`, `update`, `list`, using the
-  CurseForge API (needs an API key from console.curseforge.com).
-- A lock file records which folders each CurseForge project installed, so
-  uninstalling is clean even for addons that ship many folders (DBM,
-  EllesmereUI).
-- Every update or uninstall takes an automatic backup first.
-- `archivum adopt` recognizes addons you already have, first through
-  `## X-Curse-Project-ID` in the `.toc`, then through CurseForge's
-  fingerprint matching.
-- After a restore or sync, `archivum install --missing` installs the addons
-  the configuration expects.
+**Done:**
+
+- Install an addon from a `.zip` or a CurseForge download link, also with
+  the **Install** button on the CurseForge site (`curseforge://` links open
+  in archivum). Every zip is checked before anything is written; replaced
+  folders go to an archivum trash, never deleted.
+- An install queue while the game runs, installed when it closes (after
+  the automatic backup).
+- Uninstall (to the trash), and the comparison with a backup: missing,
+  outdated and extra addons, grouped by addon (also multi-folder addons
+  without CurseForge IDs).
+
+**Still planned** (needs a CurseForge API key from console.curseforge.com):
+
+- `archivum search` and `update`, using the CurseForge API.
+- `archivum adopt`: recognize the addons you already have, through
+  `## X-Curse-Project-ID` in the `.toc`, then CurseForge's fingerprint
+  matching.
+- After a restore or sync, install the addons the configuration expects
+  (`install --missing`).
+- A lock file recording which folders each CurseForge project installed.
 - Limitation: some authors block third-party downloads. archivum will say so
   and skip that addon instead of working around it.
 
 ## Later
 
-- Process detection on Windows.
 - A small TUI.
 - Optional `--full` backups that include `Interface/AddOns`, for addons that
   aren't on CurseForge.

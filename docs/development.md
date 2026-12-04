@@ -23,6 +23,9 @@ internal/syncstate/    per-machine sync base (state.json)
 internal/proc/         "is the game running" (Linux /proc, Wine-aware)
 internal/testutil/     fake WoW installs for tests
 docs/                  English docs; docs/pt-BR/ holds the Portuguese ones
+install.sh, install.ps1  the Linux and Windows installers (public update server, no token)
+build.sh, run.sh       build / build-and-run from a clone
+scripts/               dev image, Xvfb window runs, installer tests, icons
 ```
 
 Rules the code follows:
@@ -179,10 +182,10 @@ tags. A newer push cancels the older running pipeline:
 
 | Stage | Jobs |
 | --- | --- |
-| check | `fmt` (gofmt), `vet`, `lint` (golangci-lint) |
-| test | `go test -race` with coverage |
+| check | `fmt` (gofmt), `vet`, `lint` (golangci-lint), `shellcheck` (every shell script), `powershell` (PSScriptAnalyzer + `scripts/install_ps1_test.ps1`: `install.ps1` against a fake update server, PowerShell 7 on Linux) |
+| test | `go test -race` with coverage; `install-test` (`scripts/install_test.sh`: `install.sh` against a fake update server in a temporary HOME) |
 | build | `build:wails-linux` and `build:wails-windows` with `./build.sh` (everywhere; on tags they are the release binaries `archivum-linux-amd64` and `archivum-windows-amd64.exe`, stamped with the tag's version) |
-| release | tags `vX.Y.Z` and pre-release tags `vX.Y.Z-beta[.N]` (also `-alpha`, `-rc`): write `SHA256SUMS`, upload the binaries to the package registry, create the GitLab release |
+| release | tags `vX.Y.Z` and pre-release tags `vX.Y.Z-beta[.N]` (also `-alpha`, `-rc`): write `SHA256SUMS`, upload the binaries, both installers and the menu icon to the package registry, create the GitLab release (the update server mirrors it from there) |
 
 Only `build:wails-linux` installs C headers (GTK 3, WebKitGTK 4.1); `vet`
 and `lint` check the window code for Windows, where Wails is pure Go.

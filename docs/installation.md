@@ -2,97 +2,124 @@
 
 > 🇧🇷 [Versão em português](pt-BR/installation.md)
 
-## Linux: install script
+archivum installs per user, without admin rights, from its public update
+server. No account and no token are needed, and every download is checked
+against the server's SHA-256 before it is used.
 
-`install.sh` installs archivum for your user (no root): the program in
-`~/.local/bin`, an app menu entry with the icon, and a daily check for new
-releases that sends a desktop notification. With automatic updates on, the
-check installs the new release by itself (checksum verified against
-`SHA256SUMS`); otherwise you are notified once per new release.
+## Linux
 
 ```sh
-git clone -b dev https://shiva.ddns.net/aerona-bot/archivum.git && cd archivum
-./install.sh install                 # latest release
-./install.sh install --auto-update   # ... and install new releases by themselves
-./install.sh install --build         # build this clone (./build.sh) and install it
+curl -fsSL https://sync.archivum.occuria.com.br/updates/v1/archivum/latest/archivum-install.sh | bash
 ```
 
-Releases come from archivum's public update server
-(`https://sync.archivum.occuria.com.br/updates/v1/archivum`, no token; each
-file's SHA-256 is checked, and files from any other host are refused). Set
-`ARCHIVUM_UPDATES_URL` to use another server, or to an empty value to skip
-it. When the update server can't be reached the script falls back to GitLab,
-which needs a token with `read_api` while the repository is private:
-`--token <token>` once (saved with mode 600 for the update checks) or
-`ARCHIVUM_TOKEN`. The token is only ever sent to GitLab. The script also
-checks GTK 3 / WebKitGTK 4.1 and offers to install them.
+Needs an x86-64 PC, `curl` and `python3`. The window uses the system's
+GTK 3 and WebKitGTK 4.1: the script checks them and offers to install them
+(`pacman`, `apt`, `dnf` or `zypper`).
 
-After installing, the script lives in `~/.local/share/archivum-installer/`:
+It installs, all under your home:
+
+| What | Where |
+| --- | --- |
+| the program | `~/.local/bin/archivum` |
+| app menu entry and icon | `~/.local/share/applications/archivum.desktop`, `~/.local/share/icons/hicolor/scalable/apps/archivum.svg` |
+| the install script, for later | `~/.local/share/archivum-installer/install.sh` |
+| daily update timer (only with automatic updates) | `~/.config/systemd/user/archivum-update.{service,timer}` |
+
+Later, with the saved script:
 
 ```sh
 ~/.local/share/archivum-installer/install.sh status
-~/.local/share/archivum-installer/install.sh update            # now
+~/.local/share/archivum-installer/install.sh update            # install the latest release now
 ~/.local/share/archivum-installer/install.sh auto-update on    # or off
 ~/.local/share/archivum-installer/install.sh uninstall         # keeps settings and backups
 ~/.local/share/archivum-installer/install.sh uninstall --purge # asks, then deletes them too
 ```
 
-Uninstall also removes the menu entry, the icon, the "Start with the system"
-entry and the release check (`archivum-update.timer`). A running archivum
-keeps the old version until you quit it from the tray and open it again.
+Uninstall also removes the menu entry, the icon, the "Start with the
+system" entry and the update timer, and gives `curseforge://` links back to
+the program that had them before.
 
-## Download a release
+From a clone of the repository, the same script installs your own build:
+`./install.sh install --build` (runs `./build.sh` first) or
+`./install.sh install --local dist/archivum`.
 
-Each release on the
-[releases page](https://shiva.ddns.net/aerona-bot/archivum/-/releases) has:
+## Windows
+
+In PowerShell:
+
+```powershell
+irm https://sync.archivum.occuria.com.br/updates/v1/archivum/latest/archivum-install.ps1 | iex
+```
+
+Needs Windows 10 or 11 (x86-64). The window uses WebView2, which Windows
+already has. It installs, all under your user:
+
+- the program in `%LOCALAPPDATA%\Programs\archivum\archivum.exe`;
+- a Start menu entry **archivum**;
+- that folder in your user `PATH`, so `archivum status` and the other
+  commands work in a new terminal;
+- an entry in **Settings > Apps** (its Uninstall button removes archivum).
+
+Running the same line again updates archivum. Options go through a script
+block:
+
+```powershell
+$url = "https://sync.archivum.occuria.com.br/updates/v1/archivum/latest/archivum-install.ps1"
+& ([scriptblock]::Create((irm $url))) -Uninstall          # keeps settings and backups
+& ([scriptblock]::Create((irm $url))) -Uninstall -Purge   # asks, then deletes them too
+& ([scriptblock]::Create((irm $url))) -Status
+```
+
+Uninstall also removes the Start menu entry, the `PATH` entry, the Apps
+entry, the "Start with Windows" entry and the `curseforge://` link handler.
+
+archivum checks whether the game is running on Windows too (from the
+process list, no extra permissions): backup, restore and addon changes are
+refused while it runs. If the check itself fails, archivum warns you and
+asks you to make sure the game is closed.
+
+## Updates
+
+- The tray app checks for a new version about once a day and shows one
+  notification per new version. It never checks while the game runs.
+- **Settings > General > archivum updates > Update to …** (or
+  `archivum update install`) downloads it, checks size and SHA-256 and
+  replaces the program. Quit archivum from the tray and open it again to
+  use the new version.
+- Or run the installer again: `install.sh update` on Linux, the one-line
+  install on Windows.
+- Linux only: with `install.sh auto-update on`, a daily timer installs new
+  versions by itself.
+
+Versions ending in `-beta` (also `-beta.2`, `-rc`...) are pre-releases of
+the version before the dash: `0.6.0-beta` comes before `0.6.0`. Updates
+treat them as normal releases and move on to the final version when it
+comes out. Builds from source (`-dev+<commit>`) are never replaced by an
+update.
+
+Your settings and backups are kept across updates. Every backup records its
+format version, and newer archivum versions keep reading older formats.
+
+## Download by hand
+
+The update server lists the newest release, with every file's size and
+SHA-256:
+
+```sh
+curl -fsSL https://sync.archivum.occuria.com.br/updates/v1/archivum/latest
+```
 
 | File | For |
 | --- | --- |
-| `archivum-linux-amd64` | Linux on x86-64 (most desktops and laptops) |
+| `archivum-linux-amd64` | Linux on x86-64 |
 | `archivum-windows-amd64.exe` | Windows 10/11 on x86-64 |
-| `archivum-install.sh` | the Linux install script of that version (used by the update server) |
-| `archivum-logo.svg` | the app menu icon (used by the install script) |
-| `SHA256SUMS` | Checksums of the files above |
+| `archivum-install.sh` / `archivum-install.ps1` | the install scripts of that version |
+| `archivum-logo.svg` | the app menu icon (used by `install.sh`) |
 
-The Linux binary uses the system's GTK 3 and WebKitGTK 4.1 (Debian/Ubuntu
-`libgtk-3-0 libwebkit2gtk-4.1-0`, Arch `gtk3 webkit2gtk-4.1`; the install
-script checks them). The Windows binary needs the WebView2 runtime, which
-Windows 10/11 already has.
-
-Versions ending in `-beta` (also `-beta.2`, `-rc`...) are pre-releases of
-the version before the dash: `0.6.0-beta` comes before `0.6.0`. The install
-script and the in-app update treat them as normal releases and move on to
-the final version when it comes out.
-
-### Check the download
-
-Put the binary and `SHA256SUMS` in the same folder, then:
-
-```sh
-sha256sum --check --ignore-missing SHA256SUMS
-```
-
-It should print `archivum-linux-amd64: OK`.
-
-### Put it on your PATH
-
-```sh
-install -Dm755 archivum-linux-amd64 ~/.local/bin/archivum
-archivum version
-```
-
-Most distributions already include `~/.local/bin` in `PATH`. If yours doesn't:
-
-- bash/zsh: add `export PATH="$HOME/.local/bin:$PATH"` to `~/.bashrc` or
-  `~/.zshrc`.
-- fish: run `fish_add_path ~/.local/bin` once.
-
-On Windows, put `archivum-windows-amd64.exe` in any folder (rename it to
-`archivum.exe` if you like) and add that folder to `PATH`, or run it from
-there. archivum checks whether the game is running on Windows too (from
-the process list, no extra permissions): backup, restore and addon changes
-are refused while it runs. If the check itself fails, archivum warns you and
-asks you to make sure the game is closed.
+Each file is at `.../updates/v1/archivum/latest/<file>` (always the newest)
+or `.../updates/v1/archivum/<version>/<file>`. Compare
+`sha256sum <file>` (Windows: `Get-FileHash <file>`) with the `sha256` in
+the list before running it.
 
 ## Build from source
 
@@ -111,16 +138,14 @@ system's web view (cgo on Linux).
 git clone https://shiva.ddns.net/aerona-bot/archivum.git
 cd archivum
 ./build.sh            # -> dist/archivum
-dist/archivum version
+./run.sh              # builds when the code changed, then opens the window
 ```
 
 `./build.sh` stamps `VERSION-dev+<commit>` as the version (what
-`archivum version` prints; source builds are never replaced by the in-app
-update). `ARCHIVUM_VERSION=<x.y.z> ./build.sh` sets another one, as CI does
-for releases.
+`archivum version` prints). `ARCHIVUM_VERSION=<x.y.z> ./build.sh` sets
+another one, as CI does for releases.
 
-The Windows binary is a pure Go cross build (no cgo, no MinGW); WebView2
-comes with Windows 10/11:
+The Windows binary is a pure Go cross build (no cgo, no MinGW):
 
 ```sh
 ./build.sh --windows  # -> dist/archivum.exe
@@ -134,12 +159,14 @@ with all of them (see [development](development.md#tests)).
 | What | Linux | Windows |
 | --- | --- | --- |
 | Config file | `~/.config/archivum/config.json` | `%AppData%\archivum\config.json` |
-| Backups | `~/.local/share/archivum/backups/<flavor>/` | `%LocalAppData%\archivum\backups\<flavor>\` |
+| Backups and other data | `~/.local/share/archivum/` | `%LocalAppData%\archivum\` |
 | Addon list | `<game>/_<flavor>_/WTF/archivum/addons.json` | same |
 
 - `XDG_CONFIG_HOME` and `XDG_DATA_HOME` are honored on Linux.
 - `ARCHIVUM_CONFIG=/path/to/config.json` points archivum at a different
   config file. This is handy for testing.
+- `ARCHIVUM_UPDATES_URL` points the installers and the in-app update at
+  another update server.
 - The main backup folder is fixed. To also keep a copy somewhere else (a
   Google Drive/Syncthing folder or a bigger disk):
   `archivum config copy-dir /mnt/data/wow-backups`.
@@ -147,16 +174,9 @@ with all of them (see [development](development.md#tests)).
 The config file is plain JSON that archivum writes itself. You normally
 don't need to edit it.
 
-## Updating
+## Removing by hand
 
-With the install script: `install.sh update` (or automatic updates, above).
-By hand: download the new binary and replace the old one. The config and backups are
-kept. Every backup records its format version, and newer archivum versions
-keep reading older formats.
-
-## Uninstalling
-
-With the install script: `install.sh uninstall [--purge]` (above). By hand:
+Without the install scripts:
 
 ```sh
 rm ~/.local/bin/archivum

@@ -7,7 +7,7 @@ archivum restore <ref> [--char Nome] [--addon Nome] [--no-conf] [--dry-run] [--y
 ```
 
 `<ref>` é `latest`, `undo`, um número de `archivum list`, ou um nome ou
-caminho de arquivo. Veja em [uso](usage.md#escolhendo-um-backup-ref).
+caminho de arquivo. Veja em [linha de comando](cli.md#escolhendo-um-backup-ref).
 
 ## O que acontece
 
@@ -161,6 +161,21 @@ archivum restore ~/Downloads/forever_2026-11-26_173012Z.tar.gz --no-conf
   outro caminho.
 - Se faltar algum addon no PC B, ou se houver versões mais antigas, o
   archivum lista quais antes de você confirmar.
+
+## Configurações de um amigo
+
+Um amigo pode mandar um backup dele (`archivum export`, ou o botão
+**Exportar...** de um backup na janela). O `archivum restore-friend
+<arquivo>` (na janela: cartão do jogo > **Restaurar configurações de um
+amigo...**) aplica por padrão só as **configurações de addons da conta**
+dele, gravadas na sua própria pasta de conta: seus personagens, atalhos e
+gráficos continuam seus. Opcional: o `Config.wtf` dele (`--config`) e as
+pastas dos personagens que também existem do seu lado (`--characters`). O
+plano também lista os addons que a configuração dele usa e que você não
+tem ou tem numa versão mais antiga. A mesma segurança de qualquer
+restauração: o arquivo é conferido antes, um backup de segurança vem
+primeiro (`undo` volta) e nada é removido. Detalhes:
+[linha de comando](cli.md#archivum-restore-friend-arquivo).
 
 ## Restaurando outra versão do jogo
 

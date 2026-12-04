@@ -1,6 +1,6 @@
-# Usage
+# Command line (CLI)
 
-> 🇧🇷 [Versão em português](pt-BR/usage.md)
+> 🇧🇷 [Versão em português](pt-BR/cli.md)
 
 ```
 archivum <command> [flags] [arguments]
@@ -166,11 +166,12 @@ failed copy leaves nothing half-written. The copy is readable only by you
 In the window: each backup row has **Export...** (system save dialog;
 when the chosen file exists, the window asks before replacing it).
 
-## Sync (early)
+## Sync
 
-The first sync commands. They move backups between this PC and a
-**remote**; they never change WTF. See [sync.md](sync.md) for the design
-and what's still to come (`archivum sync`, `launch`).
+These commands move backups between this PC and a **remote**: a synced
+folder (Syncthing, a cloud drive app, a NAS share) or a Cloudsync account.
+`remote`, `push` and `pull` never change WTF; `sync` restores only after
+showing the plan and asking. How it decides: [sync.md](sync.md).
 
 ### `archivum remote [show | set folder <path> | set cloud | off]`
 
@@ -231,7 +232,7 @@ the name of a local one but different content stays on the remote and is
 reported as `Conflict:`. The last line is always
 `Background sync: pushed N, downloaded M, conflicts K.`
 
-### `archivum cloud` (preview)
+### `archivum cloud`
 
 Account on an [archivum-cloudsync](https://shiva.ddns.net/aerona-bot/archivum-cloudsync)
 server (self-hostable). Signing in makes it the sync remote by itself (see

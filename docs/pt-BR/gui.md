@@ -6,7 +6,7 @@ Rode `archivum` sem argumentos (ou dê dois cliques nele, ou use a entrada
 de menu que o instalador cria) e uma janela abre. Ela faz tudo o que você
 precisa no dia a dia: cadastrar o jogo, fazer backup, restaurar, comparar e
 instalar addons, sincronizar com o Cloudsync. Cada botão roda o mesmo
-código do [comando](usage.md) correspondente e mostra as mesmas mensagens
+código do [comando](cli.md) correspondente e mostra as mesmas mensagens
 no painel **Saída**, embaixo, então os dois nunca discordam.
 
 ```sh
@@ -60,7 +60,7 @@ vez se parecer travado. No Linux a janela precisa de GTK 3 e WebKitGTK 4.1
   que um amigo mandou; por padrão só as configurações de addons da conta
   dele são aplicadas, o Config.wtf e as configurações de personagens só se
   você marcar
-  ([restore-friend](usage.md#archivum-restore-friend-arquivo)).
+  ([restore-friend](cli.md#archivum-restore-friend-arquivo)).
 - **Backups**, do mais novo para o mais antigo: data, tipo (manual ou
   `auto:...`), build, tamanho, nota e o PC de onde veio, com o filtro
   **Mostrar backups de**. Cada linha tem **Restaurar**, **Exportar...**
@@ -133,13 +133,13 @@ Com mais de um jogo, escolha o jogo no topo.
 - **Addons**: **Abrir os links do CurseForge no archivum**: o botão
   Instalar do site do CurseForge passa a abrir o archivum em vez do app do
   CurseForge; o addon é baixado e mostrado para confirmar
-  ([curseforge-links](usage.md#archivum-curseforge-links-status--on--off)).
+  ([curseforge-links](cli.md#archivum-curseforge-links-status--on--off)).
 - **Este PC**: o nome, o comentário e o id com que esta instalação aparece
   na sincronização. Com o Cloudsync: os PCs da conta (visto por último,
   backups, **Esquecer**), **Salvar configurações na conta**, **Aplicar
   configurações da conta** e, depois de reinstalar, **Este PC é este** para
   assumir a identidade de um PC antigo
-  ([device](usage.md#archivum-device-show----json--set---name-n---comment-c--forget-id)).
+  ([device](cli.md#archivum-device-show----json--set---name-n---comment-c--forget-id)).
 - **Cloudsync**: endereço do servidor, **Já tenho conta** / **Criar conta**
   (usuário, senha, código de convite quando o servidor pedir). Ao criar a
   conta, a chave de recuperação aparece uma única vez: anote. Depois:

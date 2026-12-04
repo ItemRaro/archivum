@@ -10,6 +10,15 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ## [Unreleased]
 
 ### Added
+- Windows installer `install.ps1` (per user, no admin):
+  `irm https://sync.archivum.occuria.com.br/updates/v1/archivum/latest/archivum-install.ps1 | iex`
+  installs `archivum.exe` into `%LOCALAPPDATA%\Programs\archivum` (size +
+  SHA-256 checked), a Start menu entry, the folder in the user `PATH` and
+  an entry in Settings > Apps; running it again updates. `-Uninstall`
+  (also from Settings > Apps) removes all of it plus the start-with-Windows
+  entry and the `curseforge://` handler, `-Purge` also the settings and
+  backups after asking, `-Local <file>` installs your own build. Releases
+  ship it as `archivum-install.ps1`.
 - The tray app checks for a new archivum version by itself about once a
   day (Windows and Linux; first check 2 minutes after start, then a day
   after the last one, also across restarts) and shows one notification
@@ -19,6 +28,15 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   updates* isn't announced again.
 
 ### Changed
+- `install.sh` needs no GitLab token any more: releases come only from the
+  public update server, and the one-line install works without a clone
+  (`curl -fsSL .../latest/archivum-install.sh | bash`). `--token` is
+  ignored with a note, and the token saved by older installers is
+  deleted. The daily systemd timer is only installed with automatic
+  updates on (it installs new releases); otherwise the tray app's daily
+  check tells you about new versions, so you no longer get two
+  notifications. An old notify-only timer is removed. Uninstall gives
+  `curseforge://` links back to the previous handler.
 - Cloudsync sign-in always names the session after this PC (Settings >
   This PC, `archivum device set --name`; default = the host name): the
   separate "Name of this PC" field at sign-in and the `--device` option of
@@ -51,6 +69,13 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   the window. `docs/ui.md` is gone with it.
 
 ### Documentation
+- README rewritten: what archivum does now, install (Linux and Windows
+  one-liners), build from source, short GUI and CLI sections and what it
+  is built with; the details live in `docs/`. `docs/usage.md` is now
+  `docs/cli.md` (command line). `docs/installation.md` rewritten for the
+  installers, updates and manual downloads; roadmap updated (Cloudsync,
+  automatic sync and addon installs are done); `docs/restore.md` explains
+  restoring a friend's settings.
 - `docs/gui.md` rewritten for the new window (it still described the old
   0.5 Fyne window): top tabs and side menus, game cards, addon pages and
   queue, every Settings page, the tray, and what is blocked while the game

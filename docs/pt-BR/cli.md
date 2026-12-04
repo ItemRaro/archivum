@@ -1,6 +1,6 @@
-# Uso
+# Linha de comando (CLI)
 
-> 🇺🇸 [English version](../usage.md)
+> 🇺🇸 [English version](../cli.md)
 
 ```
 archivum <comando> [opções] [argumentos]
@@ -171,11 +171,13 @@ Na janela: cada linha de backup tem **Exportar...** (diálogo de salvar do
 sistema; se o arquivo escolhido já existe, a janela pergunta antes de
 substituir).
 
-## Sincronização (início)
+## Sincronização
 
-Os primeiros comandos de sincronização. Eles levam backups entre este PC
-e um **remoto**; nunca mexem na WTF. Veja [sync.md](sync.md) para o
-design e o que ainda vem (`archivum sync`, `launch`).
+Estes comandos levam backups entre este PC e um **remoto**: uma pasta
+sincronizada (Syncthing, o app de um drive na nuvem, uma pasta de rede)
+ou uma conta do Cloudsync. `remote`, `push` e `pull` nunca mexem na WTF; o
+`sync` só restaura depois de mostrar o plano e perguntar. Como ele decide:
+[sync.md](sync.md).
 
 ### `archivum remote [show | set folder <caminho> | set cloud | off]`
 
@@ -237,7 +239,7 @@ um local mas conteúdo diferente fica no remoto e aparece como `Conflict:`.
 A última linha é sempre
 `Background sync: pushed N, downloaded M, conflicts K.`
 
-### `archivum cloud` (prévia)
+### `archivum cloud`
 
 Conta num servidor [archivum-cloudsync](https://shiva.ddns.net/aerona-bot/archivum-cloudsync)
 (dá para hospedar o seu). Entrar na conta já a torna o remoto de

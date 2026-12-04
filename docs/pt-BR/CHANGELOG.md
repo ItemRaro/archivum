@@ -10,6 +10,16 @@ e o projeto usa [Versionamento Semântico](https://semver.org/lang/pt-BR/spec/v2
 ## [Unreleased]
 
 ### Adicionado
+- Instalador para Windows `install.ps1` (por usuário, sem administrador):
+  `irm https://sync.archivum.occuria.com.br/updates/v1/archivum/latest/archivum-install.ps1 | iex`
+  instala o `archivum.exe` em `%LOCALAPPDATA%\Programs\archivum` (tamanho
+  e SHA-256 conferidos), uma entrada no menu Iniciar, a pasta no `PATH` do
+  usuário e uma entrada em Configurações > Aplicativos; rodar de novo
+  atualiza. `-Uninstall` (também por Configurações > Aplicativos) remove
+  tudo isso, mais a entrada de iniciar com o Windows e o tratador de
+  `curseforge://`; `-Purge` também as configurações e os backups, depois
+  de perguntar; `-Local <arquivo>` instala a sua própria compilação. As
+  releases trazem ele como `archivum-install.ps1`.
 - O app da bandeja procura sozinho uma versão nova do archivum mais ou
   menos uma vez por dia (Windows e Linux; a primeira 2 minutos depois de
   abrir, depois um dia após a última, mesmo entre reinícios) e mostra um
@@ -19,6 +29,16 @@ e o projeto usa [Versionamento Semântico](https://semver.org/lang/pt-BR/spec/v2
   *Procurar atualizações* da bandeja não é avisada de novo.
 
 ### Alterado
+- O `install.sh` não precisa mais de token do GitLab: as versões vêm só
+  do servidor público de atualizações, e a instalação em uma linha
+  funciona sem clone (`curl -fsSL .../latest/archivum-install.sh | bash`).
+  O `--token` é ignorado com um aviso, e o token salvo por instaladores
+  antigos é apagado. O timer diário do systemd só é instalado com a
+  atualização automática ligada (ele instala as versões novas); senão, a
+  verificação diária do app da bandeja avisa das versões novas, então
+  você não recebe mais dois avisos. Um timer antigo que só avisava é
+  removido. A desinstalação devolve os links `curseforge://` ao tratador
+  anterior.
 - O login no Cloudsync sempre dá à sessão o nome deste PC (Configurações >
   Este PC, `archivum device set --name`; padrão = o nome do host): o campo
   separado "Nome deste PC" no login e a opção `--device` de `cloud
@@ -53,6 +73,14 @@ e o projeto usa [Versionamento Semântico](https://semver.org/lang/pt-BR/spec/v2
   use a janela. O `docs/ui.md` saiu junto.
 
 ### Documentação
+- README reescrito: o que o archivum faz hoje, instalação (uma linha no
+  Linux e no Windows), compilação a partir do código, seções curtas de
+  GUI e CLI e com o que ele é feito; os detalhes ficam em `docs/`. O
+  `docs/usage.md` agora é `docs/cli.md` (linha de comando). O
+  `docs/installation.md` foi reescrito para os instaladores, as
+  atualizações e o download à mão; roadmap atualizado (Cloudsync,
+  sincronização automática e instalação de addons estão prontos); o
+  `docs/restore.md` explica como restaurar as configurações de um amigo.
 - `docs/gui.md` reescrito para a janela nova (ainda descrevia a janela
   antiga em Fyne da 0.5): abas de cima e menus laterais, cartões dos
   jogos, páginas de addons e fila, todas as páginas de Configurações, a

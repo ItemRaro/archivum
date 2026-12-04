@@ -1,13 +1,13 @@
-# Sync between machines (design, in progress)
+# Sync between machines
 
 > 🇧🇷 [Versão em português](pt-BR/sync.md)
 
 > **Status:** the synced-folder and the archivum-cloudsync backends work
 > end to end: `remote`, `push`, `pull` and `sync`
-> ([usage](usage.md#sync-early)), new-backup notices and the base in
-> `state.json`. Still planned: `archivum launch`, `archivum watch`,
-> `sync_config_wtf`, a sync page in the window.
-> This page is updated as they ship.
+> ([command line](cli.md#sync)), new-backup notices and the base in
+> `state.json`; in the window, Settings > Cloudsync and the tray app's
+> automatic sync ([window](gui.md)). Still planned: `archivum launch`,
+> `archivum watch`, `sync_config_wtf`.
 
 The goal from the [roadmap](roadmap.md#phase-2-sync-between-machines):
 play on one PC, sit down at another, and get the same addon settings
@@ -102,7 +102,7 @@ before upload; the server only ever sees ciphertext.
 ## archivum-cloudsync backend
 
 Sign in once with `archivum cloud login` (or `cloud signup`; see
-[usage](usage.md#archivum-cloud-preview)): signing in makes the account the
+[command line](cli.md#archivum-cloud)): signing in makes the account the
 remote by itself (`archivum remote set cloud` does the same by hand). From
 then on `push`, `pull`, `sync` and `remote show` work exactly
 as with a synced folder.

@@ -23,6 +23,9 @@ internal/syncstate/    base de sincronização da máquina (state.json)
 internal/proc/         "o jogo está aberto?" (/proc do Linux, entende Wine)
 internal/testutil/     instalações falsas do WoW para os testes
 docs/                  documentação em inglês; docs/pt-BR/ tem a versão em português
+install.sh, install.ps1  os instaladores de Linux e Windows (servidor público de atualizações, sem token)
+build.sh, run.sh       compilar / compilar e rodar a partir de um clone
+scripts/               imagem de dev, janela no Xvfb, testes dos instaladores, ícones
 ```
 
 Regras que o código segue:
@@ -188,10 +191,10 @@ versão. Um push novo cancela o pipeline anterior que ainda estiver rodando:
 
 | Etapa | Jobs |
 | --- | --- |
-| check | `fmt` (gofmt), `vet`, `lint` (golangci-lint) |
-| test | `go test -race` com cobertura |
+| check | `fmt` (gofmt), `vet`, `lint` (golangci-lint), `shellcheck` (todos os scripts shell), `powershell` (PSScriptAnalyzer + `scripts/install_ps1_test.ps1`: o `install.ps1` contra um servidor de atualizações falso, PowerShell 7 no Linux) |
+| test | `go test -race` com cobertura; `install-test` (`scripts/install_test.sh`: o `install.sh` contra um servidor de atualizações falso num HOME temporário) |
 | build | `build:wails-linux` e `build:wails-windows` com o `./build.sh` (sempre; em tags são os binários da release `archivum-linux-amd64` e `archivum-windows-amd64.exe`, com a versão da tag) |
-| release | tags `vX.Y.Z` e tags de pré-lançamento `vX.Y.Z-beta[.N]` (também `-alpha`, `-rc`): gera o `SHA256SUMS`, envia os binários para o registro de pacotes e cria a release no GitLab |
+| release | tags `vX.Y.Z` e tags de pré-lançamento `vX.Y.Z-beta[.N]` (também `-alpha`, `-rc`): gera o `SHA256SUMS`, envia os binários, os dois instaladores e o ícone do menu para o registro de pacotes e cria a release no GitLab (o servidor de atualizações espelha de lá) |
 
 Só o `build:wails-linux` instala headers C (GTK 3, WebKitGTK 4.1); o `vet`
 e o `lint` verificam o código da janela para Windows, onde o Wails é Go

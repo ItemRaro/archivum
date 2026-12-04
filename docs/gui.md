@@ -6,7 +6,7 @@ Run `archivum` with no arguments (or double-click it, or use the menu entry
 the installer adds) and a window opens. It does everything you need day to
 day: register the game, back up, restore, compare and install addons,
 sync with Cloudsync. Every button runs the same code as the matching
-[command](usage.md) and shows the same messages in the **Output** panel at
+[command](cli.md) and shows the same messages in the **Output** panel at
 the bottom, so the two never disagree.
 
 ```sh
@@ -58,7 +58,7 @@ backup and whether the game is running. **Details** opens the card:
 - **Restore a friend's settings...**: pick a backup file a friend sent you;
   by default only their account-wide addon settings are applied, Config.wtf
   and character settings only when you tick them
-  ([restore-friend](usage.md#archivum-restore-friend-file)).
+  ([restore-friend](cli.md#archivum-restore-friend-file)).
 - **Backups**, newest first: date, kind (manual or `auto:...`), build,
   size, note and the PC it came from, with a **Show backups from** filter.
   Each row has **Restore**, **Export...** (save a copy elsewhere, e.g. for
@@ -126,12 +126,12 @@ With more than one game, pick the game at the top.
 - **Addons**: **Open CurseForge links in archivum**: the Install button on
   the CurseForge site then opens archivum instead of the CurseForge app; the
   addon is downloaded and shown for confirmation
-  ([curseforge-links](usage.md#archivum-curseforge-links-status--on--off)).
+  ([curseforge-links](cli.md#archivum-curseforge-links-status--on--off)).
 - **This PC**: the name, comment and id this install is known by in sync.
   With Cloudsync: the account's PCs (last seen, backups, **Forget**),
   **Save settings to the account**, **Apply the account's settings** and,
   after a reinstall, **This PC is this one** to take over an old PC's
-  identity ([device](usage.md#archivum-device-show----json--set---name-n---comment-c--forget-id)).
+  identity ([device](cli.md#archivum-device-show----json--set---name-n---comment-c--forget-id)).
 - **Cloudsync**: server address, **I have an account** / **Create an
   account** (username, password, invite code when the server asks). After
   creating the account the recovery key is shown once: write it down. Then:
