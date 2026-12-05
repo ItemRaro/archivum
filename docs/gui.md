@@ -65,8 +65,8 @@ backup and whether the game is running. **Details** opens the card:
   a friend) and **Delete**.
 
 **Restore** first shows the plan, the same text as `archivum restore
---dry-run`. Tick **Keep this PC's Config.wtf** to keep this machine's
-graphics, sound and keybind mode (`--no-conf`); the plan is recomputed.
+--dry-run`. Tick **Keep this PC's graphics and sound settings** to keep
+this machine's Config.wtf (graphics, sound, keybind mode; `--no-conf`); the plan is recomputed.
 **Restore now** runs it; as always, archivum takes a safety backup first, so
 `archivum restore undo` (or restoring the `auto:undo` backup) goes back.
 Backups are picked by file name from the game's own list, never by a path.

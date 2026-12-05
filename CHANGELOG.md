@@ -43,6 +43,11 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   updates* isn't announced again.
 
 ### Changed
+- Simpler window texts: what archivum saves and restores (your game and
+  addon settings) instead of folder names; the Install page and
+  Settings > Addons explain the easiest way first (turn on CurseForge
+  links, then click Install on the CurseForge site); uninstall, queue and
+  trash messages say "archivum's trash" instead of folder paths.
 - The update server moved to its own address,
   `https://releases.archivum.occuria.com.br/updates/v1/archivum`
   (installers, in-app update check and docs). Cloudsync stays on

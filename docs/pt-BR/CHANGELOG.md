@@ -46,6 +46,12 @@ e o projeto usa [Versionamento Semântico](https://semver.org/lang/pt-BR/spec/v2
   *Procurar atualizações* da bandeja não é avisada de novo.
 
 ### Alterado
+- Textos da janela mais simples: o que o archivum salva e restaura (as
+  configurações do jogo e dos addons) em vez de nomes de pastas; a página
+  Instalar e Configurações > Addons explicam primeiro o jeito mais fácil
+  (ligar os links do CurseForge e clicar em Instalar no site do
+  CurseForge); as mensagens de desinstalar, fila e lixeira falam em
+  "lixeira do archivum" em vez de caminhos de pastas.
 - O servidor de atualizações ganhou endereço próprio,
   `https://releases.archivum.occuria.com.br/updates/v1/archivum`
   (instaladores, verificação de atualização no app e docs). O Cloudsync

@@ -68,8 +68,8 @@ vez se parecer travado. No Linux a janela precisa de GTK 3 e WebKitGTK 4.1
   **Apagar**.
 
 **Restaurar** mostra primeiro o plano, o mesmo texto de `archivum restore
---dry-run`. Marque **Manter o Config.wtf deste PC** para manter os
-gráficos, o som e o modo de teclas desta máquina (`--no-conf`); o plano é
+--dry-run`. Marque **Manter os gráficos e o som deste PC** para manter o
+Config.wtf desta máquina (gráficos, som, modo de teclas; `--no-conf`); o plano é
 recalculado. **Restaurar agora** executa; como sempre, o archivum faz antes
 um backup de segurança, então `archivum restore undo` (ou restaurar o
 backup `auto:undo`) volta atrás. Os backups são escolhidos pelo nome do
