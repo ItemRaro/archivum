@@ -126,6 +126,15 @@ function fillDownloads() {
     list.append(li);
   }
   $("ver").textContent = latest ? latest.version : "";
+  // A release without an installer script (0.6.0-beta has no .ps1): offer
+  // only the direct download for that system.
+  const has = (n) => !latest || latest.assets.some((x) => x.name === n);
+  for (const [id, asset] of [["cmd-win", "archivum-install.ps1"], ["cmd-lin", "archivum-install.sh"]]) {
+    const box = $(id).parentElement;
+    box.hidden = !has(asset);
+    box.previousElementSibling.hidden = box.hidden; // "paste in ..." line
+    box.nextElementSibling.hidden = box.hidden; // what the installer does
+  }
   showStatus();
 }
 
