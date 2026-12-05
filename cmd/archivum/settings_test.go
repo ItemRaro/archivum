@@ -150,6 +150,8 @@ func TestSettingsKeepGamePaths(t *testing.T) {
 	cli(t, "config", "sync-interval", "45")
 	cli(t, "config", "side-menu", "compact")
 	cli(t, "config", "theme", "retail")
+	cli(t, "config", "retention-days", "60")
+	cli(t, "config", "trash-days", "14")
 	if err := run([]string{"cloud", "signup", "alice", "--server", f.URL, "--invite", "good-invite"}, io.Discard, strings.NewReader("pw-one-two\n")); err != nil {
 		t.Fatal(err)
 	}
@@ -165,7 +167,8 @@ func TestSettingsKeepGamePaths(t *testing.T) {
 		t.Fatal(err)
 	}
 	b := load(cfgB)
-	if b.KeepManual != 11 || b.SyncInterval != 45 || !b.SideCompact || b.Theme != "retail" || b.CopyDir != copyA {
+	if b.KeepManual != 11 || b.SyncInterval != 45 || !b.SideCompact || b.Theme != "retail" || b.CopyDir != copyA ||
+		b.RetentionDays != 60 || b.TrashDays != 14 {
 		t.Fatalf("B after sign-in:\n%s\n%+v", login.String(), b)
 	}
 	if len(b.Installs) != 1 || b.Installs[0].Exe != gameB || len(b.Installs[0].Launcher) != 0 {
@@ -176,11 +179,12 @@ func TestSettingsKeepGamePaths(t *testing.T) {
 	// launcher command stay A's.
 	cli(t, "config", "keep", "4")
 	cli(t, "config", "copy-dir", "off")
+	cli(t, "config", "retention-days", "off")
 	cli(t, "settings", "push")
 	t.Setenv("ARCHIVUM_CONFIG", cfgA)
 	out := cli(t, "settings", "pull")
 	a := load(cfgA)
-	if a.KeepManual != 4 || a.CopyDir != "" {
+	if a.KeepManual != 4 || a.CopyDir != "" || a.RetentionDays != 0 || a.TrashDays != 14 {
 		t.Fatalf("A after pull:\n%s\n%+v", out, a)
 	}
 	if len(a.Installs) != 1 || a.Installs[0].Exe != gameA || strings.Join(a.Installs[0].Launcher, " ") != "lutris lutris:rungame/a-slug" {

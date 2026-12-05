@@ -337,7 +337,7 @@ func TestResolveAndPrune(t *testing.T) {
 		t.Fatalf("by name: %v", err)
 	}
 
-	drop, err := s.Prune(2, 1, false)
+	drop, err := s.Prune(Retention{KeepManual: 2, KeepAuto: 1}, false)
 	if err != nil || len(drop) != 5 {
 		t.Fatalf("dropped %d %v", len(drop), err)
 	}

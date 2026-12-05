@@ -112,6 +112,7 @@ func (a *app) addonsInstall(args []string) (err error) {
 	if res.Trash != "" {
 		a.printf("Old folders moved to: %s\n", res.Trash)
 	}
+	a.pruneTrash(dir)
 	return nil
 }
 
@@ -189,6 +190,9 @@ func (a *app) addonsUninstall(args []string) error {
 	if len(res.Moved) > 0 {
 		a.printf("Moved to %s: %s\n", res.Trash, strings.Join(res.Moved, ", "))
 	}
+	if err == nil {
+		a.pruneTrash(s.Inst.AddOnsDir())
+	}
 	return err
 }
 
@@ -244,6 +248,9 @@ func (a *app) addonsQueue(args []string) error {
 			}
 		}
 		a.printf("Install queue: installed %d, failed %d.\n", len(outs)-failed, failed)
+		if len(outs) > failed && !stop() {
+			a.pruneTrash(s.Inst.AddOnsDir())
+		}
 		if err == nil && failed > 0 {
 			err = fmt.Errorf("%d queued install(s) failed; they stay in the queue", failed)
 		}

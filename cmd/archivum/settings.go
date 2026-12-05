@@ -26,8 +26,9 @@ import (
 //	                                  adopts that PC's id, name, comment,
 //	                                  backup folder and games (reinstall)
 //
-// Shared = everything except the game paths: language, keep counts, sync
-// interval, side menu and the copy folder (one per operating system, used
+// Shared = everything except the game paths: language, keep counts,
+// retention days (backups + addon trash), sync interval, side menu and the
+// copy folder (one per operating system, used
 // only if it works on the receiving PC). This PC's section = registered
 // games (paths, launcher command): they never go to another PC unless
 // `pull --as` says this PC IS that PC. Sync pause, curseforge:// links and
@@ -87,9 +88,10 @@ func (a *app) settings(args []string) error {
 // folder is kept per operating system (see cloudsync.SharedSettings).
 func (a *app) sharedSettings() cloudsync.SharedSettings {
 	compact := a.cfg.SideCompact
+	days, trash := a.cfg.RetentionDays, a.cfg.TrashDays
 	return cloudsync.SharedSettings{Language: a.cfg.Language, KeepManual: a.cfg.KeepManual,
 		KeepAuto: a.cfg.KeepAuto, SyncInterval: a.cfg.SyncInterval, SideCompact: &compact, Theme: a.cfg.Theme,
-		CopyDirs: map[string]string{runtime.GOOS: a.cfg.CopyDir}}
+		RetentionDays: &days, TrashDays: &trash, CopyDirs: map[string]string{runtime.GOOS: a.cfg.CopyDir}}
 }
 
 // ownSettings is this PC's section: the registered games (paths and
@@ -111,6 +113,12 @@ func (a *app) applyShared(s *cloudsync.SharedSettings) {
 	if s.SideCompact != nil {
 		a.cfg.SideCompact = *s.SideCompact
 	}
+	if s.RetentionDays != nil { // nil: an older client didn't save it
+		a.cfg.RetentionDays = *s.RetentionDays
+	}
+	if s.TrashDays != nil {
+		a.cfg.TrashDays = *s.TrashDays
+	}
 	if s.Theme != "" { // an older client doesn't save it: keep this PC's
 		a.cfg.Theme = s.Theme
 	}
@@ -130,7 +138,7 @@ func (a *app) applyShared(s *cloudsync.SharedSettings) {
 	}
 }
 
-const sharedText = "language, keep counts, sync interval, side menu, copy folder"
+const sharedText = "language, keep counts, retention days, sync interval, side menu, copy folder"
 
 // settingsSync is the automatic sync right after signing in: when the
 // account already has shared settings they are applied here (the account
@@ -193,6 +201,12 @@ func (a *app) settingsShow(ctx context.Context, cb *cloudsync.Backend) error {
 			s.KeepManual, s.KeepAuto, intervalText(s.SyncInterval))
 		if s.SideCompact != nil {
 			a.printf("  side menu: %s\n", sideMenuText(*s.SideCompact))
+		}
+		if s.RetentionDays != nil {
+			a.printf("  retention: %s\n", daysText(*s.RetentionDays))
+		}
+		if s.TrashDays != nil {
+			a.printf("  addon trash: %s\n", daysText(*s.TrashDays))
 		}
 		if s.Theme != "" {
 			a.printf("  theme: %s\n", s.Theme)

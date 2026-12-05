@@ -155,6 +155,13 @@ var catalog = map[string]text{
 	"size_copy_dir":   {"Copy folder", "Pasta de cópia"},
 	"keep":            {"Keep manual", "Manter manuais"},
 	"keep_auto":       {"Keep automatic", "Manter automáticos"},
+	"retention_days":  {"Keep for (days)", "Guardar por (dias)"},
+	"retention_days_hint": {"Backups older than this are deleted. The keep counts above become the minimum: the newest ones of each kind always stay, so a long break from the game never removes every backup.",
+		"Backups mais antigos que isso são apagados. As quantidades acima viram o mínimo: os mais novos de cada tipo sempre ficam, então uma pausa longa no jogo nunca apaga todos os backups."},
+	"days_off_hint": {"0 = off", "0 = desligado"},
+	"trash_days":    {"Addon trash", "Lixeira de addons"},
+	"trash_days_hint": {"Uninstalled and replaced addons go to Interface/archivum-trash so you can undo. Folders older than this many days are deleted after the next addon install or uninstall (never while the game runs).",
+		"Addons desinstalados e substituídos vão para Interface/archivum-trash para você poder desfazer. Pastas com mais dias que isso são apagadas depois da próxima instalação ou desinstalação de addon (nunca com o jogo aberto)."},
 	"save":            {"Save", "Salvar"},
 	"nothing_changed": {"Nothing changed.", "Nada mudou."},
 

@@ -593,12 +593,15 @@ func (a *App) Detect(path string) (Detection, error) {
 }
 
 // Settings are the backup settings: BackupDir is the fixed main folder
-// (shown only); CopyDir, Keep and KeepAuto are editable.
+// (shown only); CopyDir, Keep, KeepAuto and RetentionDays (0 = off) are
+// editable. TrashDays is shown on Settings > Addons (SetTrashDays).
 type Settings struct {
-	BackupDir string `json:"backupDir"`
-	CopyDir   string `json:"copyDir"`
-	Keep      int    `json:"keep"`
-	KeepAuto  int    `json:"keepAuto"`
+	BackupDir     string `json:"backupDir"`
+	CopyDir       string `json:"copyDir"`
+	Keep          int    `json:"keep"`
+	KeepAuto      int    `json:"keepAuto"`
+	RetentionDays int    `json:"retentionDays"`
+	TrashDays     int    `json:"trashDays"`
 }
 
 // GetSettings reads the current settings from the config.
@@ -607,7 +610,28 @@ func (a *App) GetSettings() (Settings, error) {
 	if err != nil {
 		return Settings{}, err
 	}
-	return Settings{BackupDir: cfg.BackupDir, CopyDir: cfg.CopyDir, Keep: cfg.KeepManual, KeepAuto: cfg.KeepAuto}, nil
+	return Settings{BackupDir: cfg.BackupDir, CopyDir: cfg.CopyDir, Keep: cfg.KeepManual, KeepAuto: cfg.KeepAuto,
+		RetentionDays: cfg.RetentionDays, TrashDays: cfg.TrashDays}, nil
+}
+
+// daysArg is the `config retention-days|trash-days` value (0 = off).
+func daysArg(n int) string {
+	if n == 0 {
+		return "off"
+	}
+	return strconv.Itoa(n)
+}
+
+// SetTrashDays runs `archivum config trash-days <n|off>`.
+func (a *App) SetTrashDays(n int) Result {
+	cur, err := a.GetSettings()
+	if err != nil {
+		return result("", err)
+	}
+	if n == cur.TrashDays {
+		return Result{Out: a.t("nothing_changed")}
+	}
+	return result(a.b.Run("config", "trash-days", daysArg(n)))
 }
 
 // SaveSettings runs `archivum config <key> <value>` for every changed field.
@@ -626,6 +650,7 @@ func (a *App) SaveSettings(s Settings) Result {
 		{"copy-dir", copyDir, cur.CopyDir},
 		{"keep", strconv.Itoa(s.Keep), strconv.Itoa(cur.Keep)},
 		{"keep-auto", strconv.Itoa(s.KeepAuto), strconv.Itoa(cur.KeepAuto)},
+		{"retention-days", daysArg(s.RetentionDays), daysArg(cur.RetentionDays)},
 	} {
 		if k.val == "" || k.val == k.cur {
 			continue

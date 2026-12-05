@@ -597,6 +597,7 @@ async function settingsBackups() {
   const dir = el("input.grow", { type: "text", value: s.copyDir || "", placeholder: t("copy_dir_none") });
   const keep = el("input.num", { type: "number", min: "0", value: String(s.keep) });
   const keepAuto = el("input.num", { type: "number", min: "0", value: String(s.keepAuto) });
+  const days = el("input.num", { type: "number", min: "0", max: "3650", id: "retention-days", value: String(s.retentionDays || 0) });
   const sizes = el("div.list", {});
   const measure = async () => {
     sizes.replaceChildren(el("p.muted", {}, t("loading")));
@@ -616,9 +617,12 @@ async function settingsBackups() {
       el("label", {}, t("copy_dir")),
       el("div", {}, el("p.muted", { id: "copy-hint" }, t("copy_dir_hint")), copyRow),
       el("label", {}, t("keep")), keep,
-      el("label", {}, t("keep_auto")), keepAuto),
+      el("label", {}, t("keep_auto")), keepAuto,
+      el("label", {}, t("retention_days")),
+      el("div", {}, el("p.muted", {}, t("retention_days_hint")), el("div.row", {}, days, el("span.muted", {}, t("days_off_hint"))))),
     el("div.row", {}, btn(t("save"), async () => {
-      output(await call("SaveSettings", { copyDir: dir.value, keep: Number(keep.value), keepAuto: Number(keepAuto.value) }));
+      output(await call("SaveSettings", { copyDir: dir.value, keep: Number(keep.value), keepAuto: Number(keepAuto.value),
+        retentionDays: Number(days.value) }));
       render();
     }, "primary")),
     el("h2", {}, t("sizes")), el("div.row", {}, btn(t("measure"), measure)), sizes];
@@ -852,8 +856,13 @@ async function pullSettings(as) {
 // settingsAddons: opt-in handler for the CurseForge site's Install button.
 async function settingsAddons() {
   const st = await call("CurseForgeLinks");
+  const s = await call("GetSettings");
+  const trash = el("input.num", { type: "number", min: "0", max: "3650", id: "trash-days", value: String(s.trashDays || 0) });
+  const trashPart = [el("h2", {}, t("trash_days")), el("p.muted", {}, t("trash_days_hint")),
+    el("div.row", {}, trash, el("span.muted", {}, t("days_off_hint")),
+      btn(t("save"), async () => { output(await call("SetTrashDays", Number(trash.value))); render(); }, "primary"))];
   const out = [el("h1", {}, t("side_addons_settings")), el("h2", {}, t("cf_links")), el("p.muted", {}, t("cf_links_hint"))];
-  if (st.err) return out.concat(el("p.warn-text", {}, t("error_prefix") + st.err));
+  if (st.err) return out.concat(el("p.warn-text", {}, t("error_prefix") + st.err), ...trashPart);
   const box = el("input", { type: "checkbox", id: "cf-links", checked: st.on });
   box.addEventListener("change", async () => {
     output(await call("SetCurseForgeLinks", box.checked));
@@ -862,7 +871,7 @@ async function settingsAddons() {
   out.push(el("label.check", {}, box, t("cf_links_label")),
     el("p.muted.mono", {}, t("cf_links_current", st.current || t("cf_links_none"))),
     el("p.muted.mono", {}, st.where),
-    el("p.muted", {}, t("cf_links_report")));
+    el("p.muted", {}, t("cf_links_report")), ...trashPart);
   return out;
 }
 

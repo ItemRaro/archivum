@@ -51,7 +51,9 @@ Usage:
   archivum export  [-g game] <ref> <file or folder> [--force]
                                       save a copy of a backup elsewhere (e.g.
                                       to send it to a friend)
-  archivum prune   [-g game] [--keep N] [--keep-auto N] [--dry-run]
+  archivum prune   [-g game] [--keep N] [--keep-auto N] [--days D] [--dry-run]
+                                      --days D: keep backups D days; the keep
+                                      counts become the minimum kept
 
   archivum status  [-g game]          paths, last backup, addon drift
   archivum addons  [-g game] [--compare latest|N|file]
@@ -65,8 +67,10 @@ Usage:
   archivum addons uninstall [-g game] <folder>... [--yes]
   archivum addons queue     [-g game] [--remove <id>...] [--run]
                                       replaced/uninstalled folders are moved to
-                                      Interface/archivum-trash, never deleted
-  archivum config  [copy-dir <path>|off | keep <N> | keep-auto <N> | language en|pt-BR|auto]
+                                      Interface/archivum-trash (emptied only
+                                      with config trash-days)
+  archivum config  [copy-dir <path>|off | keep <N> | keep-auto <N> | language en|pt-BR|auto |
+                    retention-days <N>|off | trash-days <N>|off | ...]
                                       backups live in a fixed folder; the copy
                                       folder gets a copy of each new backup
   archivum copies  [-g game] [push | import]
@@ -419,8 +423,8 @@ func (a *app) backup(args []string) error {
 		a.printf("  left out %d file(s) that aren't WoW config files:\n", len(m.Ignored))
 		a.printList(m.Ignored, 10)
 	}
-	if dropped, err := s.Prune(a.cfg.KeepManual, a.cfg.KeepAuto, false); err == nil && len(dropped) > 0 {
-		a.printf("  pruned %d old backup(s) (keeping %d manual, %d automatic)\n", len(dropped), a.cfg.KeepManual, a.cfg.KeepAuto)
+	if dropped, err := s.Prune(a.retention(), false); err == nil && len(dropped) > 0 {
+		a.printf("  pruned %d old backup(s) (%s)\n", len(dropped), retentionText(a.cfg.KeepManual, a.cfg.KeepAuto, a.cfg.RetentionDays))
 	}
 	a.copyOutNotice(s)
 	a.remoteNotice(s)
@@ -744,15 +748,19 @@ func (a *app) prune(args []string) error {
 	game := fs.String("g", "", "game name")
 	keep := fs.Int("keep", a.cfg.KeepManual, "manual backups to keep")
 	keepAuto := fs.Int("keep-auto", a.cfg.KeepAuto, "automatic backups to keep")
+	days := fs.Int("days", a.cfg.RetentionDays, "keep backups this many days (0 = keep counts only); the keep counts become the minimum")
 	dry := fs.Bool("dry-run", false, "only show what would be deleted")
 	if _, err := parse(fs, args); err != nil {
 		return err
+	}
+	if *days < 0 || *days > config.MaxDays {
+		return fmt.Errorf("--days must be 0 to %d", config.MaxDays)
 	}
 	s, err := a.service(*game)
 	if err != nil {
 		return err
 	}
-	drop, err := s.Prune(*keep, *keepAuto, *dry)
+	drop, err := s.Prune(backup.Retention{KeepManual: *keep, KeepAuto: *keepAuto, Days: *days}, *dry)
 	if err != nil {
 		return err
 	}
@@ -761,7 +769,7 @@ func (a *app) prune(args []string) error {
 		verb = "Would delete"
 	}
 	if len(drop) == 0 {
-		a.printf("Nothing to prune (keeping %d manual, %d automatic).\n", *keep, *keepAuto)
+		a.printf("Nothing to prune (%s).\n", retentionText(*keep, *keepAuto, *days))
 	}
 	for _, e := range drop {
 		a.printf("%s %s\n", verb, filepath.Base(e.Path))
@@ -975,15 +983,16 @@ func (a *app) printAddonSummary(name string, list, installed []addons.Addon, cha
 
 func (a *app) config(args []string) error {
 	if len(args) == 0 {
-		a.printf("config file: %s\nbackup-dir:  %s (fixed)\ncopy-dir:    %s\nkeep:        %d manual backups per game\nkeep-auto:   %d automatic backups per game\nlanguage:    %s\nsync-interval: %s\nsync-pause:  %s\nside-menu:   %s\ntheme:       %s\n",
-			a.cfg.Path(), a.cfg.BackupDir, copyDirText(a.cfg), a.cfg.KeepManual, a.cfg.KeepAuto, dashAuto(a.cfg.Language),
+		a.printf("config file: %s\nbackup-dir:  %s (fixed)\ncopy-dir:    %s\nkeep:        %d manual backups per game\nkeep-auto:   %d automatic backups per game\nretention-days: %s\ntrash-days:  %s\nlanguage:    %s\nsync-interval: %s\nsync-pause:  %s\nside-menu:   %s\ntheme:       %s\n",
+			a.cfg.Path(), a.cfg.BackupDir, copyDirText(a.cfg), a.cfg.KeepManual, a.cfg.KeepAuto, daysText(a.cfg.RetentionDays),
+			daysText(a.cfg.TrashDays), dashAuto(a.cfg.Language),
 			syncIntervalText(a.cfg.SyncInterval), onOff(a.cfg.SyncPaused), sideMenuText(a.cfg.SideCompact), themeText(a.cfg.Theme))
 		return nil
 	}
 	if len(args) != 2 {
-		return errors.New("usage: archivum config [copy-dir <path>|off | keep <N> | keep-auto <N> | language en|pt-BR|auto |\n" +
-			"                       sync-interval <minutes>|default | sync-pause on|off | side-menu full|compact |\n" +
-			"                       theme " + strings.Join(config.Themes, "|") + "]")
+		return errors.New("usage: archivum config [copy-dir <path>|off | keep <N> | keep-auto <N> | retention-days <N>|off |\n" +
+			"                       trash-days <N>|off | language en|pt-BR|auto | sync-interval <minutes>|default |\n" +
+			"                       sync-pause on|off | side-menu full|compact | theme " + strings.Join(config.Themes, "|") + "]")
 	}
 	switch args[0] {
 	case "theme":
@@ -1045,6 +1054,20 @@ func (a *app) config(args []string) error {
 			a.cfg.KeepManual = n
 		} else {
 			a.cfg.KeepAuto = n
+		}
+	case "retention-days", "trash-days":
+		n := 0
+		if args[1] != "off" {
+			v, err := strconv.Atoi(args[1])
+			if err != nil || v < 0 || v > config.MaxDays {
+				return fmt.Errorf("%s must be 1 to %d days, or off", args[0], config.MaxDays)
+			}
+			n = v
+		}
+		if args[0] == "retention-days" {
+			a.cfg.RetentionDays = n
+		} else {
+			a.cfg.TrashDays = n
 		}
 	default:
 		return fmt.Errorf("unknown setting %q", args[0])

@@ -88,6 +88,24 @@ func TestWailsBackend(t *testing.T) {
 	if r := a.SaveSettings(wui.Settings{Keep: 7, KeepAuto: 3}); r.Out != "Nada mudou." {
 		t.Fatalf("unchanged settings: %+v", r)
 	}
+	if r := a.SaveSettings(wui.Settings{Keep: 7, KeepAuto: 3, RetentionDays: 30}); r.Err != "" {
+		t.Fatalf("retention: %+v", r)
+	}
+	if r := a.SetTrashDays(14); r.Err != "" {
+		t.Fatalf("trash days: %+v", r)
+	}
+	if s, _ := a.GetSettings(); s.RetentionDays != 30 || s.TrashDays != 14 {
+		t.Fatalf("settings = %+v", s)
+	}
+	if r := a.SetTrashDays(-1); r.Err == "" {
+		t.Fatal("negative trash days accepted")
+	}
+	if r := a.SaveSettings(wui.Settings{Keep: 7, KeepAuto: 3}); r.Err != "" {
+		t.Fatalf("retention off: %+v", r)
+	}
+	if s, _ := a.GetSettings(); s.RetentionDays != 0 || s.TrashDays != 14 {
+		t.Fatalf("settings after off = %+v", s)
+	}
 	sizes, err := a.Sizes()
 	if err != nil || len(sizes) != 4 || sizes[0].Size == "0 B" {
 		t.Fatalf("Sizes = %+v, %v", sizes, err)
