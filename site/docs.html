@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="pt-BR" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>archivum: documentação</title>
+  <meta name="theme-color" content="#121317">
+  <link rel="icon" type="image/png" href="/assets/icon-64.png">
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body class="docs-page">
+  <header class="top">
+    <a class="brand" href="/" aria-label="archivum">
+      <img src="/assets/icon-64.png" alt="" width="36" height="36">
+      <span class="brand-name">Archivum</span>
+    </a>
+    <nav class="nav" aria-label="menu">
+      <a href="/#download" data-t="nav.download">Download</a>
+      <a href="/docs.html" class="active" data-t="nav.docs">Docs</a>
+      <a href="#" class="repo-link" hidden data-t="nav.repo">Código</a>
+    </nav>
+    <button class="flag" id="lang" type="button" title="English" aria-label="English">
+      <img src="/assets/flag-us.svg" alt="" width="30" height="20">
+    </button>
+  </header>
+
+  <div class="docs">
+    <aside class="docs-nav">
+      <button type="button" class="btn docs-toggle" id="docs-toggle" data-t="docs.menu">Páginas</button>
+      <ul id="doc-list"></ul>
+    </aside>
+    <article class="doc" id="doc"><p class="muted" data-t="docs.loading">Carregando…</p></article>
+  </div>
+
+  <script src="/i18n.js"></script>
+  <script src="/docs.js"></script>
+</body>
+</html>

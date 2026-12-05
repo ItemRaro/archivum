@@ -10,10 +10,12 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ## [Unreleased]
 
 ### Added
-- Website `site/` for https://archivum.occuria.com.br: what archivum does,
-  screenshots and the downloads (one-liners + files with SHA-256 read live
-  from the update server, your OS first), English and Portuguese, same
-  look as the app. Plain HTML/CSS/JS; `site/build.sh` puts it together.
+- Website `site/` for https://archivum.occuria.com.br: downloads (one-liners
+  + files with SHA-256 read live from the update server, your OS first),
+  getting started, the full documentation (these `docs/*.md`, rendered in
+  the browser) and the source link; English and Portuguese, same look as
+  the app. Plain HTML/CSS/JS; `site/build.sh` puts it together,
+  `site/caddy.conf` is the server block.
 - Retention in days (opt-in): `archivum config retention-days N` /
   Settings > Backups > *Keep for (days)* deletes backups older than N
   days, but the keep counts become the minimum, so the newest backups of

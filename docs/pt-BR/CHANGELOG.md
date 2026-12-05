@@ -10,11 +10,13 @@ e o projeto usa [Versionamento Semântico](https://semver.org/lang/pt-BR/spec/v2
 ## [Unreleased]
 
 ### Adicionado
-- Site `site/` para https://archivum.occuria.com.br: o que o archivum faz,
-  telas e os downloads (comandos de uma linha + arquivos com SHA-256 lidos
-  na hora do servidor de atualizações, seu sistema primeiro), em inglês e
-  português, com a mesma cara do app. HTML/CSS/JS puros; o
-  `site/build.sh` monta tudo.
+- Site `site/` para https://archivum.occuria.com.br: downloads (comandos
+  de uma linha + arquivos com SHA-256 lidos na hora do servidor de
+  atualizações, seu sistema primeiro), primeiros passos, a documentação
+  completa (estes `docs/*.md`, renderizados no navegador) e o link do
+  código; em inglês e português, com a mesma cara do app. HTML/CSS/JS
+  puros; o `site/build.sh` monta tudo e o `site/caddy.conf` é o bloco do
+  servidor.
 - Retenção em dias (opcional): `archivum config retention-days N` /
   Configurações > Backups > *Guardar por (dias)* apaga backups com mais
   de N dias, mas as quantidades viram o mínimo, então os backups mais
