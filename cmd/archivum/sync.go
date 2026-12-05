@@ -8,10 +8,10 @@ import (
 	"os"
 	"path/filepath"
 
-	"shiva.ddns.net/aerona-bot/archivum/internal/backup"
-	"shiva.ddns.net/aerona-bot/archivum/internal/remote"
-	"shiva.ddns.net/aerona-bot/archivum/internal/syncstate"
-	"shiva.ddns.net/aerona-bot/archivum/internal/wtf"
+	"github.com/ItemRaro/archivum/internal/backup"
+	"github.com/ItemRaro/archivum/internal/remote"
+	"github.com/ItemRaro/archivum/internal/syncstate"
+	"github.com/ItemRaro/archivum/internal/wtf"
 )
 
 // syncCmd implements `archivum sync` (decision table in docs/sync.md).

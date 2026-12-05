@@ -7,8 +7,8 @@ import (
 	"strings"
 	"testing"
 
-	"shiva.ddns.net/aerona-bot/archivum/internal/config"
-	"shiva.ddns.net/aerona-bot/archivum/internal/testutil"
+	"github.com/ItemRaro/archivum/internal/config"
+	"github.com/ItemRaro/archivum/internal/testutil"
 )
 
 func archives(t *testing.T, dir string) []string {

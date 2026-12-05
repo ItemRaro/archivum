@@ -9,7 +9,14 @@ e o projeto usa [Versionamento Semântico](https://semver.org/lang/pt-BR/spec/v2
 
 ## [Unreleased]
 
+## [0.7.0-beta] - 2026-12-05
+
 ### Adicionado
+- Código-fonte público no GitHub (https://github.com/ItemRaro/archivum)
+  sob a PolyForm Noncommercial License 1.0.0
+  ([LICENSE.md](../../LICENSE.md)): livre para qualquer uso sem fins
+  lucrativos. O caminho do módulo Go agora é
+  `github.com/ItemRaro/archivum`.
 - Site `site/` para https://archivum.occuria.com.br: downloads (comandos
   de uma linha + arquivos com SHA-256 lidos na hora do servidor de
   atualizações, seu sistema primeiro), primeiros passos, a documentação
@@ -573,5 +580,5 @@ Primeira versão: backup e restauração locais da pasta WTF.
 - Documentação em inglês e português, e CI que gera binários estáticos para
   Linux (amd64, arm64) e Windows.
 
-[Unreleased]: https://shiva.ddns.net/aerona-bot/archivum/-/compare/v0.6.0-beta...main
-[0.6.0-beta]: https://shiva.ddns.net/aerona-bot/archivum/-/releases/v0.6.0-beta
+[Unreleased]: https://github.com/ItemRaro/archivum/compare/v0.7.0-beta...main
+[0.7.0-beta]: https://github.com/ItemRaro/archivum/releases/tag/v0.7.0-beta

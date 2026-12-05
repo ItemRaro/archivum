@@ -141,7 +141,7 @@ Linux).
 | Arch/CachyOS | `go gcc pkgconf gtk3 webkit2gtk-4.1` |
 
 ```sh
-git clone https://shiva.ddns.net/aerona-bot/archivum.git
+git clone https://github.com/ItemRaro/archivum.git
 cd archivum
 ./build.sh            # -> dist/archivum
 ./run.sh              # compila se o código mudou e abre a janela

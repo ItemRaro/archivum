@@ -6,9 +6,9 @@ import (
 	"strings"
 	"testing"
 
-	"shiva.ddns.net/aerona-bot/archivum/internal/cloudsync"
-	"shiva.ddns.net/aerona-bot/archivum/internal/cloudsynctest"
-	"shiva.ddns.net/aerona-bot/archivum/internal/wui"
+	"github.com/ItemRaro/archivum/internal/cloudsync"
+	"github.com/ItemRaro/archivum/internal/cloudsynctest"
+	"github.com/ItemRaro/archivum/internal/wui"
 )
 
 // TestWailsCloud drives Settings > Cloudsync against the fake server, and

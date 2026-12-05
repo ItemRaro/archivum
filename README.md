@@ -27,7 +27,7 @@ your other PCs and helps you keep the addons that go with it.
   Linux (WoW under Wine/Proton) and Windows. English and Brazilian
   Portuguese, five color themes.
 
-Status: **0.6.0-beta**. See the [changelog](CHANGELOG.md) and the
+Status: **0.7.0-beta**. See the [changelog](CHANGELOG.md) and the
 [roadmap](docs/roadmap.md).
 
 ![archivum window](docs/img/gui-games.png)
@@ -59,7 +59,7 @@ files. On Debian/Ubuntu:
 
 ```sh
 sudo apt install golang gcc pkg-config libgtk-3-dev libwebkit2gtk-4.1-dev
-git clone https://shiva.ddns.net/aerona-bot/archivum.git
+git clone https://github.com/ItemRaro/archivum.git
 cd archivum
 ./run.sh                # builds dist/archivum when the code changed, then opens it
 ./build.sh --windows    # dist/archivum.exe (pure Go cross build)
@@ -109,10 +109,10 @@ Every command and flag: [docs/cli.md](docs/cli.md) (or `archivum help`).
   on Linux, WebView2 on Windows), with the system tray, single instance
   and start-with-the-system from Wails. The page is plain HTML, CSS and
   JavaScript embedded in the binary: no JavaScript framework, no npm.
-- **Sync**: [archivum-cloudsync](https://shiva.ddns.net/aerona-bot/archivum-cloudsync),
+- **Sync**: [archivum-cloudsync](https://github.com/ItemRaro/archivum-cloudsync),
   our own Go server (end-to-end encrypted; it only stores ciphertext).
-- **Updates**: [selfupdate](https://shiva.ddns.net/aerona-bot/selfupdate),
-  which mirrors checked releases to the public update server.
+- **Updates**: our own update server (selfupdate), which mirrors checked
+  releases to https://releases.archivum.occuria.com.br.
 - **Installers**: Bash (`install.sh`, with a systemd user timer for
   automatic updates) and PowerShell (`install.ps1`, for Windows PowerShell
   5.1 and PowerShell 7).
@@ -136,7 +136,11 @@ Every command and flag: [docs/cli.md](docs/cli.md) (or `archivum help`).
 
 ## License
 
-Not decided yet. Until then, all rights reserved.
+archivum is free for any **noncommercial** use: play with it, share it,
+change it, study it, use it in your guild, school or nonprofit. Selling it
+or using it to make money is not allowed. The terms are the
+[PolyForm Noncommercial License 1.0.0](LICENSE.md); keep the
+`Required Notice` line when you share copies.
 
 The window embeds the Cinzel font (Copyright 2020 The Cinzel Project
 Authors), licensed under the SIL Open Font License 1.1:

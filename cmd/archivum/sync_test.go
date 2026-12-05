@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"shiva.ddns.net/aerona-bot/archivum/internal/testutil"
+	"github.com/ItemRaro/archivum/internal/testutil"
 )
 
 // The sync decision table from docs/sync.md, across two machines that
@@ -26,7 +26,7 @@ func TestSyncTwoMachines(t *testing.T) {
 	wtfFile := func(m machine, rel string) string {
 		return filepath.Join(filepath.Dir(m.exe), "WTF", filepath.FromSlash(rel))
 	}
-	const sv = "Account/300954433#1/SavedVariables/Auctionator.lua"
+	const sv = "Account/123456789#1/SavedVariables/Auctionator.lua"
 	write := func(m machine, rel, s string) {
 		t.Helper()
 		if err := os.WriteFile(wtfFile(m, rel), []byte(s), 0o644); err != nil {

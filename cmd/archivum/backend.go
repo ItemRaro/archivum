@@ -4,7 +4,7 @@ import (
 	"bytes"
 	"strings"
 
-	"shiva.ddns.net/aerona-bot/archivum/internal/config"
+	"github.com/ItemRaro/archivum/internal/config"
 )
 
 // cliRun runs an archivum command in-process and returns its output, so

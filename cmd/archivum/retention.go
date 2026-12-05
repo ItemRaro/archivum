@@ -4,8 +4,8 @@ import (
 	"fmt"
 	"time"
 
-	"shiva.ddns.net/aerona-bot/archivum/internal/addoninst"
-	"shiva.ddns.net/aerona-bot/archivum/internal/backup"
+	"github.com/ItemRaro/archivum/internal/addoninst"
+	"github.com/ItemRaro/archivum/internal/backup"
 )
 
 // retention is the configured backup retention (see backup.Retention).

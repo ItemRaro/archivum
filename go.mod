@@ -1,4 +1,4 @@
-module shiva.ddns.net/aerona-bot/archivum
+module github.com/ItemRaro/archivum
 
 go 1.26.0
 

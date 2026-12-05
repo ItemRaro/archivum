@@ -13,7 +13,7 @@ import (
 	"strings"
 	"testing"
 
-	"shiva.ddns.net/aerona-bot/archivum/internal/appupdate"
+	"github.com/ItemRaro/archivum/internal/appupdate"
 )
 
 // fakeUpdates serves /updates/v1/archivum like the selfupdate service and

@@ -7,7 +7,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"shiva.ddns.net/aerona-bot/archivum/internal/testutil"
+	"github.com/ItemRaro/archivum/internal/testutil"
 )
 
 func TestRoundTrip(t *testing.T) {

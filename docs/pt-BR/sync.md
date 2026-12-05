@@ -34,7 +34,7 @@ listar, enviar, baixar, apagar. Há dois:
   OneDrive, um compartilhamento de NAS, um mount do rclone). O archivum só
   lê e grava arquivos ali.
 - **archivum-cloudsync**: uma conta num servidor
-  [archivum-cloudsync](https://shiva.ddns.net/aerona-bot/archivum-cloudsync)
+  [archivum-cloudsync](https://github.com/ItemRaro/archivum-cloudsync)
   (pode ser hospedado por você), com criptografia de ponta a ponta. Veja
   [abaixo](#backend-archivum-cloudsync).
 

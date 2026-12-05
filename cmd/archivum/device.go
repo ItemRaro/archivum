@@ -9,8 +9,8 @@ import (
 	"strings"
 	"time"
 
-	"shiva.ddns.net/aerona-bot/archivum/internal/cloudsync"
-	"shiva.ddns.net/aerona-bot/archivum/internal/remote"
+	"github.com/ItemRaro/archivum/internal/cloudsync"
+	"github.com/ItemRaro/archivum/internal/remote"
 )
 
 // device shows or changes this install's sync identity (config Device):

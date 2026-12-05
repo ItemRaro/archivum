@@ -11,8 +11,8 @@ import (
 	"sort"
 	"strings"
 
-	"shiva.ddns.net/aerona-bot/archivum/internal/backup"
-	"shiva.ddns.net/aerona-bot/archivum/internal/config"
+	"github.com/ItemRaro/archivum/internal/backup"
+	"github.com/ItemRaro/archivum/internal/config"
 )
 
 // The main backup folder is fixed (config.MainBackupDir); Cloudsync works

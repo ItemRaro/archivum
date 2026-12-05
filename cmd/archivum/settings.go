@@ -11,10 +11,10 @@ import (
 	"sort"
 	"time"
 
-	"shiva.ddns.net/aerona-bot/archivum/internal/cloudsync"
-	"shiva.ddns.net/aerona-bot/archivum/internal/config"
-	"shiva.ddns.net/aerona-bot/archivum/internal/gameinstall"
-	"shiva.ddns.net/aerona-bot/archivum/internal/remote"
+	"github.com/ItemRaro/archivum/internal/cloudsync"
+	"github.com/ItemRaro/archivum/internal/config"
+	"github.com/ItemRaro/archivum/internal/gameinstall"
+	"github.com/ItemRaro/archivum/internal/remote"
 )
 
 // settings keeps archivum's settings in the Cloudsync account (encrypted,

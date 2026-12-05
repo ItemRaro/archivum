@@ -20,7 +20,7 @@ const S = {
 
 // api().Method(args...) calls the bound Go method wui.App.Method through the
 // Wails v3 runtime (served by Wails at /wails/runtime.js, sets window.wails).
-const APP = "shiva.ddns.net/aerona-bot/archivum/internal/wui.App.";
+const APP = "github.com/ItemRaro/archivum/internal/wui.App.";
 const api = () => new Proxy({}, {
   get: (_, name) => (...args) => window.wails.Call.ByName(APP + String(name), ...args),
 });

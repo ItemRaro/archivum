@@ -8,8 +8,8 @@ import (
 	"path"
 	"path/filepath"
 
-	"shiva.ddns.net/aerona-bot/archivum/internal/backup"
-	"shiva.ddns.net/aerona-bot/archivum/internal/proc"
+	"github.com/ItemRaro/archivum/internal/backup"
+	"github.com/ItemRaro/archivum/internal/proc"
 )
 
 // restoreFriend: archivum restore-friend [-g game] <file> [--config]

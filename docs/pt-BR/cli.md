@@ -242,7 +242,7 @@ A última linha é sempre
 
 ### `archivum cloud`
 
-Conta num servidor [archivum-cloudsync](https://shiva.ddns.net/aerona-bot/archivum-cloudsync)
+Conta num servidor [archivum-cloudsync](https://github.com/ItemRaro/archivum-cloudsync)
 (dá para hospedar o seu). Entrar na conta já a torna o remoto de
 sincronização (veja [sincronização](sync.md)) e sincroniza as
 configurações uma vez (`archivum settings sync`).

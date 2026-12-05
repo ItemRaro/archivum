@@ -32,7 +32,7 @@ import (
 	"strings"
 	"time"
 
-	"shiva.ddns.net/aerona-bot/archivum/internal/addons"
+	"github.com/ItemRaro/archivum/internal/addons"
 )
 
 // Limits bound what one zip may unpack to.

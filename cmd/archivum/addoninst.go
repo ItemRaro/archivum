@@ -9,11 +9,11 @@ import (
 	"strings"
 	"time"
 
-	"shiva.ddns.net/aerona-bot/archivum/internal/addondl"
-	"shiva.ddns.net/aerona-bot/archivum/internal/addoninst"
-	"shiva.ddns.net/aerona-bot/archivum/internal/addonqueue"
-	"shiva.ddns.net/aerona-bot/archivum/internal/config"
-	"shiva.ddns.net/aerona-bot/archivum/internal/proc"
+	"github.com/ItemRaro/archivum/internal/addondl"
+	"github.com/ItemRaro/archivum/internal/addoninst"
+	"github.com/ItemRaro/archivum/internal/addonqueue"
+	"github.com/ItemRaro/archivum/internal/config"
+	"github.com/ItemRaro/archivum/internal/proc"
 )
 
 // gameClosed refuses AddOns writes while the game runs (WoW holds the

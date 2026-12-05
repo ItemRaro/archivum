@@ -31,7 +31,7 @@ combinam com ela.
   PTR/Beta). Linux (WoW via Wine/Proton) e Windows. Inglês e português do
   Brasil, cinco temas de cores.
 
-Status: **0.6.0-beta**. Veja o [changelog](CHANGELOG.md) e o
+Status: **0.7.0-beta**. Veja o [changelog](CHANGELOG.md) e o
 [roadmap](roadmap.md).
 
 ![janela do archivum](../img/gui-games-pt-BR.png)
@@ -64,7 +64,7 @@ e do WebKitGTK 4.1. No Debian/Ubuntu:
 
 ```sh
 sudo apt install golang gcc pkg-config libgtk-3-dev libwebkit2gtk-4.1-dev
-git clone https://shiva.ddns.net/aerona-bot/archivum.git
+git clone https://github.com/ItemRaro/archivum.git
 cd archivum
 ./run.sh                # compila dist/archivum se o código mudou e abre
 ./build.sh --windows    # dist/archivum.exe (compilação cruzada só com Go)
@@ -115,11 +115,11 @@ Todos os comandos e opções: [cli.md](cli.md) (ou `archivum help`).
   4.1 + GTK 3 no Linux, WebView2 no Windows), com a bandeja, a instância
   única e o iniciar com o sistema do próprio Wails. A página é HTML, CSS e
   JavaScript puros embutidos no binário: sem framework JavaScript, sem npm.
-- **Sincronização**: [archivum-cloudsync](https://shiva.ddns.net/aerona-bot/archivum-cloudsync),
+- **Sincronização**: [archivum-cloudsync](https://github.com/ItemRaro/archivum-cloudsync),
   nosso servidor em Go (criptografia de ponta a ponta; ele só guarda dados
   cifrados).
-- **Atualizações**: [selfupdate](https://shiva.ddns.net/aerona-bot/selfupdate),
-  que espelha releases conferidas no servidor público de atualizações.
+- **Atualizações**: nosso próprio servidor de atualizações (selfupdate),
+  que espelha releases conferidas em https://releases.archivum.occuria.com.br.
 - **Instaladores**: Bash (`install.sh`, com um timer de usuário do systemd
   para a atualização automática) e PowerShell (`install.ps1`, para o
   Windows PowerShell 5.1 e o PowerShell 7).
@@ -144,7 +144,12 @@ Todos os comandos e opções: [cli.md](cli.md) (ou `archivum help`).
 
 ## Licença
 
-Ainda não definida. Até lá, todos os direitos reservados.
+O archivum é livre para qualquer uso **sem fins lucrativos**: jogar,
+compartilhar, modificar, estudar, usar na guilda, na escola ou numa
+entidade sem fins lucrativos. Vender ou usar para ganhar dinheiro não é
+permitido. Os termos são a
+[PolyForm Noncommercial License 1.0.0](../../LICENSE.md) (texto oficial em
+inglês); mantenha a linha `Required Notice` ao compartilhar cópias.
 
 A janela embute a fonte Cinzel (Copyright 2020 The Cinzel Project
 Authors), sob a SIL Open Font License 1.1:

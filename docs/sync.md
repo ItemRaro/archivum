@@ -33,7 +33,7 @@ list, upload, download, delete. There are two:
   (Syncthing, the Google Drive / Dropbox / OneDrive desktop apps, a NAS
   share, an rclone mount). archivum only reads and writes files there.
 - **archivum-cloudsync**: an account on an
-  [archivum-cloudsync](https://shiva.ddns.net/aerona-bot/archivum-cloudsync)
+  [archivum-cloudsync](https://github.com/ItemRaro/archivum-cloudsync)
   server (self-hostable), end-to-end encrypted. See
   [below](#archivum-cloudsync-backend).
 

@@ -7,8 +7,8 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"shiva.ddns.net/aerona-bot/archivum/internal/config"
-	"shiva.ddns.net/aerona-bot/archivum/internal/remote"
+	"github.com/ItemRaro/archivum/internal/config"
+	"github.com/ItemRaro/archivum/internal/remote"
 )
 
 // Settings in the account (inside the encrypted manifest, like the device

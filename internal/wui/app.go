@@ -22,13 +22,13 @@ import (
 	"sync"
 	"time"
 
-	"shiva.ddns.net/aerona-bot/archivum/internal/autosync"
-	"shiva.ddns.net/aerona-bot/archivum/internal/backup"
-	"shiva.ddns.net/aerona-bot/archivum/internal/config"
-	"shiva.ddns.net/aerona-bot/archivum/internal/gameinstall"
-	"shiva.ddns.net/aerona-bot/archivum/internal/i18n"
-	"shiva.ddns.net/aerona-bot/archivum/internal/launch"
-	"shiva.ddns.net/aerona-bot/archivum/internal/peicon"
+	"github.com/ItemRaro/archivum/internal/autosync"
+	"github.com/ItemRaro/archivum/internal/backup"
+	"github.com/ItemRaro/archivum/internal/config"
+	"github.com/ItemRaro/archivum/internal/gameinstall"
+	"github.com/ItemRaro/archivum/internal/i18n"
+	"github.com/ItemRaro/archivum/internal/launch"
+	"github.com/ItemRaro/archivum/internal/peicon"
 )
 
 // Backend is what the window needs from the rest of the program.

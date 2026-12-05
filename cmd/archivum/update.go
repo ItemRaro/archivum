@@ -9,7 +9,7 @@ import (
 	"runtime"
 	"time"
 
-	"shiva.ddns.net/aerona-bot/archivum/internal/appupdate"
+	"github.com/ItemRaro/archivum/internal/appupdate"
 )
 
 // updateClient is replaced by tests (fake server, fake platform).

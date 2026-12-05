@@ -5,9 +5,9 @@ import (
 	"strings"
 	"testing"
 
-	"shiva.ddns.net/aerona-bot/archivum/internal/cloudsynctest"
-	"shiva.ddns.net/aerona-bot/archivum/internal/remote"
-	"shiva.ddns.net/aerona-bot/archivum/internal/wui"
+	"github.com/ItemRaro/archivum/internal/cloudsynctest"
+	"github.com/ItemRaro/archivum/internal/remote"
+	"github.com/ItemRaro/archivum/internal/wui"
 )
 
 // TestWailsDevices drives Settings > This PC: name/comment edits, and the

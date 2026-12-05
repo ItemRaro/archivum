@@ -6,8 +6,8 @@ import (
 	"strconv"
 	"strings"
 
-	"shiva.ddns.net/aerona-bot/archivum/internal/addons"
-	"shiva.ddns.net/aerona-bot/archivum/internal/backup"
+	"github.com/ItemRaro/archivum/internal/addons"
+	"github.com/ItemRaro/archivum/internal/backup"
 )
 
 // AddonGroup is one addon as the user knows it. Addons made of many folders

@@ -6,13 +6,13 @@
 // Public update server (same one the installers and the app use).
 const RELEASES = "https://releases.archivum.occuria.com.br/updates/v1/archivum";
 // Source code (git) link; empty = the code buttons stay hidden.
-const REPO_URL = "https://shiva.ddns.net/aerona-bot/archivum";
+const REPO_URL = "https://github.com/ItemRaro/archivum";
 
 const EN = {
-  "nav.download": "Download", "nav.docs": "Docs", "nav.repo": "Code", "foot.docs": "Documentation",
+  "nav.download": "Download", "nav.docs": "Docs", "nav.repo": "GitHub", "foot.docs": "Documentation",
   "hero.beta": "Open beta",
   "hero.lead": "Install and update addons straight from CurseForge links, and keep the settings of the game and of every addon. If something breaks, or you move to another PC, just restore.",
-  "cta.download": "Download", "cta.docs": "How to use", "cta.repo": "Source code",
+  "cta.download": "Download", "cta.docs": "How to use", "cta.repo": "Code on GitHub",
   "hero.os": "Linux (x86-64) and Windows 10/11. No account needed.",
   "dl.title": "Download",
   "dl.loading": "Looking up the newest version…",
@@ -47,6 +47,7 @@ const EN = {
   "f4.t": "All your PCs alike",
   "f4.d": "With Cloudsync, the same setup on all your PCs, encrypted. Nothing is restored unless you ask.",
   "shots.title": "Screens", "shots.games": "Games", "shots.addons": "Addons", "shots.settings": "Settings",
+  "foot.license": "Free for noncommercial use (PolyForm Noncommercial 1.0.0).",
   "foot.made": "archivum is an independent project. World of Warcraft is a registered trademark of Blizzard Entertainment, which has no connection with this project.",
   "docs.menu": "Pages", "docs.loading": "Loading…", "docs.missing": "Page not found.",
   "docs.installation": "Installation", "docs.gui": "The window", "docs.backups": "Backups",

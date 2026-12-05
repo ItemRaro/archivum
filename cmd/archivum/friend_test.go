@@ -7,8 +7,8 @@ import (
 	"strings"
 	"testing"
 
-	"shiva.ddns.net/aerona-bot/archivum/internal/config"
-	"shiva.ddns.net/aerona-bot/archivum/internal/testutil"
+	"github.com/ItemRaro/archivum/internal/config"
+	"github.com/ItemRaro/archivum/internal/testutil"
 )
 
 // archivum restore-friend: a backup made on another Battle.net account
@@ -17,7 +17,7 @@ func TestRestoreFriendCommand(t *testing.T) {
 	// The friend's PC: account folder 999#1.
 	friendGame := testutil.Game(t)
 	fw := filepath.Join(filepath.Dir(friendGame), "WTF")
-	if err := os.Rename(filepath.Join(fw, "Account", "300954433#1"), filepath.Join(fw, "Account", "999#1")); err != nil {
+	if err := os.Rename(filepath.Join(fw, "Account", "123456789#1"), filepath.Join(fw, "Account", "999#1")); err != nil {
 		t.Fatal(err)
 	}
 	testutil.Write(t, fw, map[string]string{
@@ -51,7 +51,7 @@ func TestRestoreFriendCommand(t *testing.T) {
 	t.Setenv("ARCHIVUM_CONFIG", filepath.Join(t.TempDir(), "config.json"))
 	cli(t, "add", game)
 	out := cli(t, "restore-friend", shared, "--dry-run")
-	for _, want := range []string{"made on FRIEND-PC", "Account: their 999#1 -> your 300954433#1", "Auctionator.lua",
+	for _, want := range []string{"made on FRIEND-PC", "Account: their 999#1 -> your 123456789#1", "Auctionator.lua",
 		"Config.wtf: yours is kept", "Dry run: nothing changed."} {
 		if !strings.Contains(out, want) {
 			t.Fatalf("plan lacks %q:\n%s", want, out)
@@ -68,7 +68,7 @@ func TestRestoreFriendCommand(t *testing.T) {
 		b, _ := os.ReadFile(filepath.Join(w, filepath.FromSlash(rel)))
 		return string(b)
 	}
-	if read("Account/300954433#1/SavedVariables/Auctionator.lua") != "FRIEND_AUCT" || read("Config.wtf") == "FRIEND_CONFIG" {
+	if read("Account/123456789#1/SavedVariables/Auctionator.lua") != "FRIEND_AUCT" || read("Config.wtf") == "FRIEND_CONFIG" {
 		t.Fatal("default friend restore took the wrong files")
 	}
 	cli(t, "restore-friend", shared, "--config", "--yes")

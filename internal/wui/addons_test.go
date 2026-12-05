@@ -4,7 +4,7 @@ import (
 	"reflect"
 	"testing"
 
-	"shiva.ddns.net/aerona-bot/archivum/internal/addons"
+	"github.com/ItemRaro/archivum/internal/addons"
 )
 
 // The real WoW Forever install has EllesmereUI as 23 folders without a

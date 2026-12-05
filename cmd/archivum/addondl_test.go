@@ -9,9 +9,9 @@ import (
 	"strings"
 	"testing"
 
-	"shiva.ddns.net/aerona-bot/archivum/internal/addondl"
-	"shiva.ddns.net/aerona-bot/archivum/internal/testutil"
-	"shiva.ddns.net/aerona-bot/archivum/internal/wui"
+	"github.com/ItemRaro/archivum/internal/addondl"
+	"github.com/ItemRaro/archivum/internal/testutil"
+	"github.com/ItemRaro/archivum/internal/wui"
 )
 
 // TestAddonsInstallLink: install from a link = download into the data

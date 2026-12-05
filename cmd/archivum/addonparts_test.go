@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"shiva.ddns.net/aerona-bot/archivum/internal/addons"
+	"github.com/ItemRaro/archivum/internal/addons"
 )
 
 // TestPrintAddonChangesParts: missing modules of an addon whose main folder

@@ -10,13 +10,13 @@ import (
 	"strconv"
 	"time"
 
-	"shiva.ddns.net/aerona-bot/archivum/internal/archive"
-	"shiva.ddns.net/aerona-bot/archivum/internal/backup"
-	"shiva.ddns.net/aerona-bot/archivum/internal/cloudsync"
-	"shiva.ddns.net/aerona-bot/archivum/internal/config"
-	"shiva.ddns.net/aerona-bot/archivum/internal/remote"
-	"shiva.ddns.net/aerona-bot/archivum/internal/syncstate"
-	"shiva.ddns.net/aerona-bot/archivum/internal/wtf"
+	"github.com/ItemRaro/archivum/internal/archive"
+	"github.com/ItemRaro/archivum/internal/backup"
+	"github.com/ItemRaro/archivum/internal/cloudsync"
+	"github.com/ItemRaro/archivum/internal/config"
+	"github.com/ItemRaro/archivum/internal/remote"
+	"github.com/ItemRaro/archivum/internal/syncstate"
+	"github.com/ItemRaro/archivum/internal/wtf"
 )
 
 // backend opens the configured remote.

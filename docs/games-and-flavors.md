@@ -65,9 +65,9 @@ that isn't in this table, please open an issue with its folder name and the
 Inside WTF, WoW keeps one folder per game account:
 
 ```
-WTF/Account/300954433#1/              ← account (Battle.net account number + license index)
-WTF/Account/300954433#1/SavedVariables/        ← account-wide addon data
-WTF/Account/300954433#1/91/Lylleen-Cappin/     ← one character ("91" is the realm folder)
+WTF/Account/123456789#1/              ← account (Battle.net account number + license index)
+WTF/Account/123456789#1/SavedVariables/        ← account-wide addon data
+WTF/Account/123456789#1/91/Lylleen-Cappin/     ← one character ("91" is the realm folder)
 ```
 
 - The account folder name is assigned by Blizzard and is the same on every

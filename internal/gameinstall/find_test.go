@@ -5,7 +5,7 @@ import (
 	"reflect"
 	"testing"
 
-	"shiva.ddns.net/aerona-bot/archivum/internal/testutil"
+	"github.com/ItemRaro/archivum/internal/testutil"
 )
 
 func TestFindExes(t *testing.T) {

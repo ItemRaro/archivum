@@ -6,9 +6,9 @@ import (
 	"fmt"
 	"runtime"
 
-	"shiva.ddns.net/aerona-bot/archivum/internal/gameinstall"
-	"shiva.ddns.net/aerona-bot/archivum/internal/launch"
-	"shiva.ddns.net/aerona-bot/archivum/internal/proc"
+	"github.com/ItemRaro/archivum/internal/gameinstall"
+	"github.com/ItemRaro/archivum/internal/launch"
+	"github.com/ItemRaro/archivum/internal/proc"
 )
 
 // Hooks the tests replace: where to detect, how to start, how to check the

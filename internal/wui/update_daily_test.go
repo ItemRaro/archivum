@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"shiva.ddns.net/aerona-bot/archivum/internal/config"
+	"github.com/ItemRaro/archivum/internal/config"
 )
 
 // TestDailyUpdateCheck: the tray app's daily check notifies once per new

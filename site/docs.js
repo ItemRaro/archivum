@@ -33,7 +33,7 @@ function linkTarget(href) {
   if (/\.(png|jpe?g|svg|webp)$/i.test(base) && /(^|\/)img\//.test(path)) return { url: "/assets/" + base };
   // anything else lives in the repository
   const clean = path.replace(/^(\.\.\/)+/, "").replace(/^\.\//, "");
-  return { url: REPO_URL ? REPO_URL + "/-/blob/main/" + clean + (hash ? "#" + hash : "") : "#", ext: true };
+  return { url: REPO_URL ? REPO_URL + "/blob/main/" + clean + (hash ? "#" + hash : "") : "#", ext: true };
 }
 
 function inline(src) {

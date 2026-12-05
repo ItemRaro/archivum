@@ -8,9 +8,9 @@ import (
 	"strings"
 	"time"
 
-	"shiva.ddns.net/aerona-bot/archivum/internal/addonqueue"
-	"shiva.ddns.net/aerona-bot/archivum/internal/autosync"
-	"shiva.ddns.net/aerona-bot/archivum/internal/config"
+	"github.com/ItemRaro/archivum/internal/addonqueue"
+	"github.com/ItemRaro/archivum/internal/autosync"
+	"github.com/ItemRaro/archivum/internal/config"
 )
 
 // addonQueue is the same queue folder the CLI uses.

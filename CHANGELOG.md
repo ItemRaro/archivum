@@ -9,7 +9,13 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.7.0-beta] - 2026-12-05
+
 ### Added
+- Public source code on GitHub (https://github.com/ItemRaro/archivum)
+  under the PolyForm Noncommercial License 1.0.0 ([LICENSE.md](LICENSE.md)):
+  free for any noncommercial use. The Go module path is now
+  `github.com/ItemRaro/archivum`.
 - Website `site/` for https://archivum.occuria.com.br: downloads (one-liners
   + files with SHA-256 read live from the update server, your OS first),
   getting started, the full documentation (these `docs/*.md`, rendered in
@@ -544,5 +550,5 @@ First release: local backup and restore of the WTF folder.
 - Documentation in English and Portuguese, and CI that builds static
   binaries for Linux (amd64, arm64) and Windows.
 
-[Unreleased]: https://shiva.ddns.net/aerona-bot/archivum/-/compare/v0.6.0-beta...main
-[0.6.0-beta]: https://shiva.ddns.net/aerona-bot/archivum/-/releases/v0.6.0-beta
+[Unreleased]: https://github.com/ItemRaro/archivum/compare/v0.7.0-beta...main
+[0.7.0-beta]: https://github.com/ItemRaro/archivum/releases/tag/v0.7.0-beta

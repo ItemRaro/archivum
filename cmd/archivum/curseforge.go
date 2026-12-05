@@ -5,7 +5,7 @@ import (
 	"os"
 	"path/filepath"
 
-	"shiva.ddns.net/aerona-bot/archivum/internal/urihandler"
+	"github.com/ItemRaro/archivum/internal/urihandler"
 )
 
 // Hooks the tests replace: the OS handler registration and the path of

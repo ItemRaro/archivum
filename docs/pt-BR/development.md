@@ -166,7 +166,7 @@ mesma.
 ## Compilar e rodar a partir de um clone
 
 ```sh
-git clone https://shiva.ddns.net/aerona-bot/archivum.git && cd archivum
+git clone https://github.com/ItemRaro/archivum.git && cd archivum
 git checkout dev
 ./run.sh              # compila se o código mudou e abre a janela
 ./run.sh status       # qualquer subcomando; ./run.sh --tray abre na bandeja

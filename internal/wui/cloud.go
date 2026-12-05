@@ -6,7 +6,7 @@ import (
 	"strings"
 	"time"
 
-	"shiva.ddns.net/aerona-bot/archivum/internal/cloudsync"
+	"github.com/ItemRaro/archivum/internal/cloudsync"
 )
 
 // CloudState is what the Settings > Cloudsync page shows.

@@ -15,7 +15,7 @@ import (
 	"unicode"
 	"unicode/utf8"
 
-	"shiva.ddns.net/aerona-bot/archivum/internal/gameinstall"
+	"github.com/ItemRaro/archivum/internal/gameinstall"
 )
 
 const (

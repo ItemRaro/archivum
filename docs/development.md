@@ -158,7 +158,7 @@ adapt to the window size. It replaced the Fyne window of 0.5.x in
 ## Build and run from a clone
 
 ```sh
-git clone https://shiva.ddns.net/aerona-bot/archivum.git && cd archivum
+git clone https://github.com/ItemRaro/archivum.git && cd archivum
 git checkout dev
 ./run.sh              # builds when the code changed, then opens the window
 ./run.sh status       # any subcommand; ./run.sh --tray starts in the tray

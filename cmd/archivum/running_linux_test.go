@@ -10,8 +10,8 @@ import (
 	"testing"
 	"time"
 
-	"shiva.ddns.net/aerona-bot/archivum/internal/proc"
-	"shiva.ddns.net/aerona-bot/archivum/internal/testutil"
+	"github.com/ItemRaro/archivum/internal/proc"
+	"github.com/ItemRaro/archivum/internal/testutil"
 )
 
 // Game running = no backup at all (Marcus' rule), manual or game-exit.

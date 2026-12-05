@@ -7,9 +7,9 @@ import (
 	"strings"
 	"testing"
 
-	"shiva.ddns.net/aerona-bot/archivum/internal/i18n"
-	"shiva.ddns.net/aerona-bot/archivum/internal/testutil"
-	"shiva.ddns.net/aerona-bot/archivum/internal/wui"
+	"github.com/ItemRaro/archivum/internal/i18n"
+	"github.com/ItemRaro/archivum/internal/testutil"
+	"github.com/ItemRaro/archivum/internal/wui"
 )
 
 // TestWailsBackend drives the methods the Wails page calls, without a

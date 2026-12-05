@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"shiva.ddns.net/aerona-bot/archivum/internal/gameinstall"
+	"github.com/ItemRaro/archivum/internal/gameinstall"
 )
 
 func TestLoadDefaultsSaveAndFind(t *testing.T) {

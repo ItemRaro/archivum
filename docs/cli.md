@@ -235,7 +235,7 @@ reported as `Conflict:`. The last line is always
 
 ### `archivum cloud`
 
-Account on an [archivum-cloudsync](https://shiva.ddns.net/aerona-bot/archivum-cloudsync)
+Account on an [archivum-cloudsync](https://github.com/ItemRaro/archivum-cloudsync)
 server (self-hostable). Signing in makes it the sync remote by itself (see
 [sync](sync.md)) and syncs the settings once (`archivum settings sync`).
 
