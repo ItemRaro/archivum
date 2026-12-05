@@ -10,6 +10,16 @@ e o projeto usa [Versionamento Semântico](https://semver.org/lang/pt-BR/spec/v2
 ## [Unreleased]
 
 ### Adicionado
+- Retenção em dias (opcional): `archivum config retention-days N` /
+  Configurações > Backups > *Guardar por (dias)* apaga backups com mais
+  de N dias, mas as quantidades viram o mínimo, então os backups mais
+  novos de cada tipo sempre ficam (uma pausa longa no jogo nunca apaga
+  todos). `archivum prune --days D` faz isso uma vez.
+  `archivum config trash-days N` / Configurações > Addons > *Lixeira de
+  addons* esvazia as pastas de `Interface/archivum-trash` com mais de N
+  dias depois da próxima instalação, desinstalação ou execução da fila de
+  addons. Os dois vêm desligados e vão junto com as configurações
+  compartilhadas do Cloudsync.
 - Instalador para Windows `install.ps1` (por usuário, sem administrador):
   `irm https://sync.archivum.occuria.com.br/updates/v1/archivum/latest/archivum-install.ps1 | iex`
   instala o `archivum.exe` em `%LOCALAPPDATA%\Programs\archivum` (tamanho

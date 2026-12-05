@@ -128,12 +128,15 @@ Com mais de um jogo, escolha o jogo no topo.
   trabalha nela), a **Pasta de cópia** opcional para Google Drive,
   Syncthing e afins (o archivum só copia os backups novos para ela;
   **Importar backups dela** traz backups de lá), quantos backups manuais e
-  automáticos manter por jogo e o uso de disco dos backups, do WTF e de
-  AddOns.
+  automáticos manter por jogo, **Guardar por (dias)** (opcional: aí essas
+  quantidades viram o mínimo guardado, veja [Retenção](backups.md#retenção))
+  e o uso de disco dos backups, do WTF e de AddOns.
 - **Addons**: **Abrir os links do CurseForge no archivum**: o botão
   Instalar do site do CurseForge passa a abrir o archivum em vez do app do
   CurseForge; o addon é baixado e mostrado para confirmar
   ([curseforge-links](cli.md#archivum-curseforge-links-status--on--off)).
+  **Lixeira de addons**: depois de quantos dias as pastas de
+  `Interface/archivum-trash` são apagadas (0 = nunca).
 - **Este PC**: o nome, o comentário e o id com que esta instalação aparece
   na sincronização. Com o Cloudsync: os PCs da conta (visto por último,
   backups, **Esquecer**), **Salvar configurações na conta**, **Aplicar

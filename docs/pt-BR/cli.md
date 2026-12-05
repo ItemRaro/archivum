@@ -103,13 +103,14 @@ sua versão.
 
 ### `archivum prune`
 
-Apaga os backups mais antigos que passarem dos limites. Backups manuais e
-automáticos são contados separadamente.
+Apaga os backups antigos que as regras de retenção descartam. Backups
+manuais e automáticos são contados separadamente.
 
 | Opção | Significado |
 | --- | --- |
 | `--keep N` | Backups manuais a manter (padrão: configuração, 20) |
 | `--keep-auto N` | Backups automáticos a manter (padrão: configuração, 10) |
+| `--days D` | Guarda os backups por D dias (padrão: `retention-days` da configuração, desligado). Com ele, `--keep`/`--keep-auto` passam a ser o mínimo guardado em vez do máximo |
 | `--dry-run` | Só mostra o que seria apagado |
 
 O `archivum backup` já faz essa limpeza automaticamente com os limites
@@ -431,7 +432,8 @@ O zip inteiro é conferido antes de gravar qualquer coisa:
 Os arquivos são descompactados numa pasta temporária ao lado de `AddOns` e
 depois movidos para o lugar. Pastas já instaladas só são substituídas depois
 que você confirma (ou com `--yes`), e as antigas são **movidas** para
-`Interface/archivum-trash/<hora>/`, nunca apagadas. `--dry-run` só mostra o
+`Interface/archivum-trash/<hora>/`, não apagadas (só o `config trash-days`
+esvazia pastas antigas da lixeira). `--dry-run` só mostra o
 que seria instalado. Recusado com o jogo aberto, a não ser com `--queue`
 (veja abaixo). A WTF nunca é tocada.
 
@@ -509,6 +511,8 @@ atuais.
 | `archivum config copy-dir <caminho\|off>` | Pasta de cópia opcional: cada backup novo também é copiado para ela (veja [`archivum copies`](#archivum-copies)) |
 | `archivum config keep <N>` | Backups manuais mantidos por jogo |
 | `archivum config keep-auto <N>` | Backups automáticos mantidos por jogo |
+| `archivum config retention-days <N\|off>` | Guarda os backups por N dias (1 a 3650). As quantidades viram o mínimo: os mais novos de cada tipo sempre ficam. `off` (padrão) = valem só as quantidades. Veja [Retenção](backups.md#retenção) |
+| `archivum config trash-days <N\|off>` | Apaga as pastas de `Interface/archivum-trash` com mais de N dias depois da próxima instalação, desinstalação ou execução da fila de addons (nunca com o jogo aberto). `off` (padrão) = a lixeira é mantida |
 | `archivum config language <en\|pt-BR\|auto>` | Idioma da janela (`auto` = idioma do sistema) |
 | `archivum config sync-interval <minutos\|default>` | De quanto em quanto tempo o app da bandeja sincroniza (5 a 1440 minutos; padrão 30) |
 | `archivum config sync-pause <on\|off>` | Pausa as sincronizações automáticas do app da bandeja (o backup de saída do jogo continua) |

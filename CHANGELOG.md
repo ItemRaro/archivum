@@ -10,6 +10,15 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ## [Unreleased]
 
 ### Added
+- Retention in days (opt-in): `archivum config retention-days N` /
+  Settings > Backups > *Keep for (days)* deletes backups older than N
+  days, but the keep counts become the minimum, so the newest backups of
+  each kind always stay (a long break from the game never wipes them).
+  `archivum prune --days D` does it once. `archivum config trash-days N` /
+  Settings > Addons > *Addon trash* empties `Interface/archivum-trash`
+  folders older than N days after the next addon install, uninstall or
+  queue run. Both are off by default and travel with the Cloudsync shared
+  settings.
 - Windows installer `install.ps1` (per user, no admin):
   `irm https://sync.archivum.occuria.com.br/updates/v1/archivum/latest/archivum-install.ps1 | iex`
   installs `archivum.exe` into `%LOCALAPPDATA%\Programs\archivum` (size +

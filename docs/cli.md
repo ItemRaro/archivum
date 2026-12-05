@@ -99,13 +99,14 @@ its version.
 
 ### `archivum prune`
 
-Deletes the oldest backups beyond the limits. Manual and automatic backups
-are counted separately.
+Deletes the old backups the retention rules drop. Manual and automatic
+backups are counted separately.
 
 | Flag | Meaning |
 | --- | --- |
 | `--keep N` | Manual backups to keep (default: config, 20) |
 | `--keep-auto N` | Automatic backups to keep (default: config, 10) |
+| `--days D` | Keep backups for D days (default: config `retention-days`, off). With it, `--keep`/`--keep-auto` are the minimum kept instead of the maximum |
 | `--dry-run` | Only show what would be deleted |
 
 `archivum backup` already prunes automatically with the configured limits.
@@ -416,7 +417,8 @@ The whole zip is checked before anything is written:
 Files are unpacked into a temporary folder next to `AddOns` and then moved
 into place. Folders that are already installed are only replaced after you
 confirm (or with `--yes`), and the old ones are **moved** to
-`Interface/archivum-trash/<time>/`, never deleted. `--dry-run` only shows
+`Interface/archivum-trash/<time>/`, not deleted (only `config trash-days`
+empties old trash folders). `--dry-run` only shows
 what would be installed. Refused while the game is running, unless you
 add `--queue` (see below). WTF is never touched.
 
@@ -493,6 +495,8 @@ With no arguments, shows the config file path and the current settings.
 | `archivum config copy-dir <path\|off>` | Optional copy folder: every new backup is also copied there (see [`archivum copies`](#archivum-copies)) |
 | `archivum config keep <N>` | Manual backups kept per game |
 | `archivum config keep-auto <N>` | Automatic backups kept per game |
+| `archivum config retention-days <N\|off>` | Keep backups for N days (1 to 3650). The keep counts then become the minimum: the newest ones of each kind always stay. `off` (default) = only the keep counts apply. See [Retention](backups.md#retention) |
+| `archivum config trash-days <N\|off>` | Empty folders in `Interface/archivum-trash` older than N days after the next addon install, uninstall or queue run (never while the game runs). `off` (default) = the trash is kept |
 | `archivum config language <en\|pt-BR\|auto>` | Language of the window (`auto` = system language) |
 | `archivum config sync-interval <minutes\|default>` | How often the tray app syncs (5 to 1440 minutes; default 30) |
 | `archivum config sync-pause <on\|off>` | Pause the tray app's automatic syncs (the game-exit backup still happens) |

@@ -122,11 +122,15 @@ With more than one game, pick the game at the top.
   it), the optional **Copy folder** for Google Drive, Syncthing and the
   like (archivum only copies new backups into it; **Import backups from
   it** brings backups from there), how many manual and automatic backups to
-  keep per game, and the disk usage of backups, WTF and AddOns.
+  keep per game, **Keep for (days)** (optional: then those counts are the
+  minimum kept, see [Retention](backups.md#retention)), and the disk usage
+  of backups, WTF and AddOns.
 - **Addons**: **Open CurseForge links in archivum**: the Install button on
   the CurseForge site then opens archivum instead of the CurseForge app; the
   addon is downloaded and shown for confirmation
   ([curseforge-links](cli.md#archivum-curseforge-links-status--on--off)).
+  **Addon trash**: after how many days folders in
+  `Interface/archivum-trash` are deleted (0 = never).
 - **This PC**: the name, comment and id this install is known by in sync.
   With Cloudsync: the account's PCs (last seen, backups, **Forget**),
   **Save settings to the account**, **Apply the account's settings** and,

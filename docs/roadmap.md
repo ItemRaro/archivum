@@ -53,7 +53,8 @@ settings there, without copying files by hand. Details in
 - Install an addon from a `.zip` or a CurseForge download link, also with
   the **Install** button on the CurseForge site (`curseforge://` links open
   in archivum). Every zip is checked before anything is written; replaced
-  folders go to an archivum trash, never deleted.
+  folders go to an archivum trash (emptied only if you set a trash
+  retention in days).
 - An install queue while the game runs, installed when it closes (after
   the automatic backup).
 - Uninstall (to the trash), and the comparison with a backup: missing,

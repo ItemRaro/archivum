@@ -151,6 +151,28 @@ Os dois tipos são contados separadamente, então uma sequência de
 restaurações nunca empurra para fora os seus backups manuais.
 `archivum prune --dry-run` mostra o que sairia.
 
+### Guardar backups por um número de dias
+
+`archivum config retention-days N` (Configurações > Backups > *Guardar
+por (dias)*) guarda os backups por N dias. As quantidades passam a ser um
+**mínimo**: um backup só é apagado quando tem mais de N dias **e** não
+está entre os 20 manuais / 10 automáticos mais novos. Assim, depois de
+uma pausa longa no jogo você ainda tem seus últimos backups, e quando
+joga muito podem ficar mais de 20 backups se forem recentes. `off`
+(padrão) volta aos limites simples acima.
+
+### Lixeira de addons
+
+Addons desinstalados e substituídos vão para `Interface/archivum-trash`,
+para você poder desfazer. Essa pasta é mantida, a não ser que você ligue
+`archivum config trash-days N` (Configurações > Addons > *Lixeira de
+addons*): aí, depois de cada instalação, desinstalação ou execução da
+fila de addons, as pastas da lixeira com mais de N dias são apagadas. Só
+as pastas com data criadas pelo archivum são mexidas.
+
+As duas configurações vão para a conta do Cloudsync junto com as outras
+configurações compartilhadas.
+
 ## Fazendo na mão
 
 Tudo o que o archivum grava é padrão, então você nunca depende dele para ler

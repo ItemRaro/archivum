@@ -57,7 +57,8 @@ configurações de addons lá, sem copiar arquivos na mão. Detalhes em
 - Instalar um addon de um `.zip` ou de um link de download da CurseForge,
   também pelo botão **Install** do site da CurseForge (links `curseforge://`
   abrem no archivum). Todo zip é conferido antes de gravar qualquer coisa;
-  pastas substituídas vão para uma lixeira do archivum, nunca são apagadas.
+  pastas substituídas vão para uma lixeira do archivum (esvaziada só se
+  você definir uma retenção em dias para ela).
 - Uma fila de instalação enquanto o jogo está aberto, instalada quando ele
   fecha (depois do backup automático).
 - Desinstalar (para a lixeira) e a comparação com um backup: addons
