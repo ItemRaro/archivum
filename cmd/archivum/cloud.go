@@ -6,13 +6,12 @@ import (
 	"errors"
 	"flag"
 	"fmt"
-	"os"
 	"path/filepath"
 	"strings"
 	"time"
 
-	"shiva.ddns.net/aerona-bot/archivum/internal/cloudsync"
-	"shiva.ddns.net/aerona-bot/archivum/internal/config"
+	"github.com/ItemRaro/archivum/internal/cloudsync"
+	"github.com/ItemRaro/archivum/internal/config"
 )
 
 // sessionPath is cloudsync.json next to archivum.json (0600, holds the
@@ -23,18 +22,6 @@ func sessionPath() (string, error) {
 		return "", err
 	}
 	return filepath.Join(filepath.Dir(p), "cloudsync.json"), nil
-}
-
-// defaultDevice names this PC's sign-in session: the device name when
-// one was set (archivum device set --name), else the host name.
-func (a *app) defaultDevice() string {
-	if a.cfg.Device != nil && a.cfg.Device.Name != "" {
-		return a.cfg.Device.Name
-	}
-	if h, err := os.Hostname(); err == nil && h != "" {
-		return h
-	}
-	return "archivum"
 }
 
 // readPassword reads one line from stdin. The CLI is for scripts and
@@ -118,6 +105,37 @@ func (a *app) cloud(args []string) error {
 	return fmt.Errorf("unknown cloud command %q (signup, login, use, logout, status, devices)", args[0])
 }
 
+// renameCloudSession keeps the Cloudsync session name equal to this PC's
+// name after `device set --name`. Not signed in = nothing to do; a server
+// without the rename endpoint (before archivum-cloudsync 0.3.0) or any
+// other failure is a note, not an error: the PC name is already saved and
+// the next sign-in uses it.
+func (a *app) renameCloudSession(name string) {
+	path, err := sessionPath()
+	if err != nil {
+		return
+	}
+	s, err := cloudsync.LoadSession(path)
+	if err != nil {
+		return
+	}
+	c, err := cloudsync.NewClient(s.Server)
+	if err != nil {
+		return
+	}
+	c.Token = s.Token
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+	switch err := c.RenameDevice(ctx, s.DeviceID, name); {
+	case err == nil:
+		a.println("Cloudsync session renamed too.")
+	case cloudsync.IsCode(err, "not_found"):
+		a.println("Note: this Cloudsync server can't rename sessions yet (needs archivum-cloudsync 0.3.0); the session keeps its old name until the next sign-in.")
+	default:
+		a.printf("Note: the Cloudsync session name was not changed (%v); the next sign-in uses the new name.\n", err)
+	}
+}
+
 func (a *app) cloudSignIn(ctx context.Context, path string, signup bool, args []string) error {
 	name := "login"
 	if signup {
@@ -125,7 +143,6 @@ func (a *app) cloudSignIn(ctx context.Context, path string, signup bool, args []
 	}
 	fs := flag.NewFlagSet("cloud "+name, flag.ContinueOnError)
 	server := fs.String("server", cloudsync.DefaultServer, "server address")
-	device := fs.String("device", a.defaultDevice(), "name of this PC on the server")
 	email := fs.String("email", "", "e-mail (signup, optional)")
 	invite := fs.String("invite", "", "invite code (signup, when the server asks)")
 	pos, err := parse(fs, args)
@@ -149,12 +166,23 @@ func (a *app) cloudSignIn(ctx context.Context, path string, signup bool, args []
 	if err != nil {
 		return err
 	}
+	// The session is named after this PC (archivum device), always: one
+	// name per PC, changed in one place.
+	d, changed, err := a.cfg.EnsureDevice()
+	if err != nil {
+		return err
+	}
+	if changed {
+		if err := a.cfg.Save(); err != nil {
+			return err
+		}
+	}
 	var s *cloudsync.Session
 	var recovery string
 	if signup {
-		s, recovery, err = c.SignUp(ctx, pos[0], pw, *email, *invite, *device)
+		s, recovery, err = c.SignUp(ctx, pos[0], pw, *email, *invite, d.Name)
 	} else {
-		s, err = c.SignIn(ctx, pos[0], pw, *device)
+		s, err = c.SignIn(ctx, pos[0], pw, d.Name)
 	}
 	if err != nil {
 		return err
@@ -162,7 +190,7 @@ func (a *app) cloudSignIn(ctx context.Context, path string, signup bool, args []
 	if err := cloudsync.SaveSession(path, s); err != nil {
 		return errors.Join(err, c.SignOut(ctx))
 	}
-	a.printf("Signed in to %s as %s (device %s).\n", s.Server, s.Username, s.DeviceID)
+	a.printf("Signed in to %s as %s (this PC: %s, session %s).\n", s.Server, s.Username, d.Name, s.DeviceID)
 	if recovery != "" {
 		a.printf("\nRECOVERY KEY (shown only now; write it down and keep it safe):\n\n  %s\n\n", recovery)
 		a.println("Without it, a forgotten password means your cloud backups can't be decrypted by anyone.")

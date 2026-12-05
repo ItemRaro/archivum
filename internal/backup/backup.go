@@ -16,11 +16,11 @@ import (
 	"strings"
 	"time"
 
-	"shiva.ddns.net/aerona-bot/archivum/internal/addons"
-	"shiva.ddns.net/aerona-bot/archivum/internal/archive"
-	"shiva.ddns.net/aerona-bot/archivum/internal/config"
-	"shiva.ddns.net/aerona-bot/archivum/internal/gameinstall"
-	"shiva.ddns.net/aerona-bot/archivum/internal/wtf"
+	"github.com/ItemRaro/archivum/internal/addons"
+	"github.com/ItemRaro/archivum/internal/archive"
+	"github.com/ItemRaro/archivum/internal/config"
+	"github.com/ItemRaro/archivum/internal/gameinstall"
+	"github.com/ItemRaro/archivum/internal/wtf"
 )
 
 // Kinds of snapshot. Auto snapshots are taken by archivum itself before a
@@ -708,9 +708,23 @@ func listTree(root string) ([]string, error) {
 	return out, err
 }
 
-// Prune deletes the oldest backups beyond the configured limits, counting
-// manual and automatic backups separately. Returns the deleted entries.
-func (s *Service) Prune(keepManual, keepAuto int, dryRun bool) ([]Entry, error) {
+// Retention says which backups Prune deletes. Manual and automatic
+// backups are counted separately.
+//
+//   - Days == 0: the keep counts are a CAP -- only the newest KeepManual /
+//     KeepAuto stay.
+//   - Days > 0: backups are kept for Days days and the keep counts become
+//     a FLOOR -- a backup goes only when it is older than Days AND not one
+//     of the newest N of its kind, so a long break from the game never
+//     wipes every backup.
+type Retention struct {
+	KeepManual, KeepAuto int
+	Days                 int
+	Now                  time.Time // zero = time.Now()
+}
+
+// Prune deletes the backups the retention rules drop. Returns them.
+func (s *Service) Prune(r Retention, dryRun bool) ([]Entry, error) {
 	entries, err := s.List()
 	if err != nil {
 		return nil, err
@@ -723,13 +737,10 @@ func (s *Service) Prune(keepManual, keepAuto int, dryRun bool) ([]Entry, error) 
 			auto = append(auto, e)
 		}
 	}
-	var drop []Entry
-	if keepManual >= 0 && len(manual) > keepManual {
-		drop = append(drop, manual[:len(manual)-keepManual]...)
+	if r.Now.IsZero() {
+		r.Now = time.Now()
 	}
-	if keepAuto >= 0 && len(auto) > keepAuto {
-		drop = append(drop, auto[:len(auto)-keepAuto]...)
-	}
+	drop := append(r.drop(manual, r.KeepManual), r.drop(auto, r.KeepAuto)...)
 	if dryRun {
 		return drop, nil
 	}
@@ -739,6 +750,26 @@ func (s *Service) Prune(keepManual, keepAuto int, dryRun bool) ([]Entry, error) 
 		}
 	}
 	return drop, nil
+}
+
+// drop picks the entries of one kind (oldest first, as List sorts them)
+// that the rules delete.
+func (r Retention) drop(list []Entry, keep int) []Entry {
+	if keep < 0 || len(list) <= keep {
+		return nil
+	}
+	old := list[:len(list)-keep]
+	if r.Days <= 0 {
+		return old
+	}
+	cut := r.Now.Add(-time.Duration(r.Days) * 24 * time.Hour)
+	var out []Entry
+	for _, e := range old {
+		if e.Name.Time.Before(cut) {
+			out = append(out, e)
+		}
+	}
+	return out
 }
 
 // CharName extracts the display name from "Acct/Realm/Name".

@@ -19,8 +19,8 @@ import (
 	"strings"
 	"time"
 
-	"shiva.ddns.net/aerona-bot/archivum/internal/backup"
-	"shiva.ddns.net/aerona-bot/archivum/internal/remote"
+	"github.com/ItemRaro/archivum/internal/backup"
+	"github.com/ItemRaro/archivum/internal/remote"
 )
 
 // Backend is a remote.Backend on an archivum-cloudsync account.

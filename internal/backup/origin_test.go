@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"shiva.ddns.net/aerona-bot/archivum/internal/config"
+	"github.com/ItemRaro/archivum/internal/config"
 )
 
 func TestOrigin(t *testing.T) {

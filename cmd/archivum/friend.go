@@ -8,8 +8,8 @@ import (
 	"path"
 	"path/filepath"
 
-	"shiva.ddns.net/aerona-bot/archivum/internal/backup"
-	"shiva.ddns.net/aerona-bot/archivum/internal/proc"
+	"github.com/ItemRaro/archivum/internal/backup"
+	"github.com/ItemRaro/archivum/internal/proc"
 )
 
 // restoreFriend: archivum restore-friend [-g game] <file> [--config]
@@ -119,6 +119,6 @@ func (a *app) printFriendPlan(file string, p *backup.FriendResult) {
 	a.printf("Changes: %d file(s) written; nothing of yours is removed\n", len(p.Files))
 	if len(p.AddonChanges) > 0 {
 		a.println("\nAddons their configuration expects, compared with your Interface/AddOns:")
-		a.printAddonChanges(p.AddonChanges)
+		a.printAddonChanges(p.AddonChanges, manifestAddons(p.Manifest))
 	}
 }

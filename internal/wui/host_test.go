@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"shiva.ddns.net/aerona-bot/archivum/internal/config"
+	"github.com/ItemRaro/archivum/internal/config"
 )
 
 // fakeHost records what the bound methods ask from the toolkit.

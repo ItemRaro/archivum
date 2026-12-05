@@ -1,6 +1,6 @@
-# Uso
+# Linha de comando (CLI)
 
-> 🇺🇸 [English version](../usage.md)
+> 🇺🇸 [English version](../cli.md)
 
 ```
 archivum <comando> [opções] [argumentos]
@@ -103,13 +103,14 @@ sua versão.
 
 ### `archivum prune`
 
-Apaga os backups mais antigos que passarem dos limites. Backups manuais e
-automáticos são contados separadamente.
+Apaga os backups antigos que as regras de retenção descartam. Backups
+manuais e automáticos são contados separadamente.
 
 | Opção | Significado |
 | --- | --- |
 | `--keep N` | Backups manuais a manter (padrão: configuração, 20) |
 | `--keep-auto N` | Backups automáticos a manter (padrão: configuração, 10) |
+| `--days D` | Guarda os backups por D dias (padrão: `retention-days` da configuração, desligado). Com ele, `--keep`/`--keep-auto` passam a ser o mínimo guardado em vez do máximo |
 | `--dry-run` | Só mostra o que seria apagado |
 
 O `archivum backup` já faz essa limpeza automaticamente com os limites
@@ -171,11 +172,13 @@ Na janela: cada linha de backup tem **Exportar...** (diálogo de salvar do
 sistema; se o arquivo escolhido já existe, a janela pergunta antes de
 substituir).
 
-## Sincronização (início)
+## Sincronização
 
-Os primeiros comandos de sincronização. Eles levam backups entre este PC
-e um **remoto**; nunca mexem na WTF. Veja [sync.md](sync.md) para o
-design e o que ainda vem (`archivum sync`, `launch`).
+Estes comandos levam backups entre este PC e um **remoto**: uma pasta
+sincronizada (Syncthing, o app de um drive na nuvem, uma pasta de rede)
+ou uma conta do Cloudsync. `remote`, `push` e `pull` nunca mexem na WTF; o
+`sync` só restaura depois de mostrar o plano e perguntar. Como ele decide:
+[sync.md](sync.md).
 
 ### `archivum remote [show | set folder <caminho> | set cloud | off]`
 
@@ -237,15 +240,19 @@ um local mas conteúdo diferente fica no remoto e aparece como `Conflict:`.
 A última linha é sempre
 `Background sync: pushed N, downloaded M, conflicts K.`
 
-### `archivum cloud` (prévia)
+### `archivum cloud`
 
-Conta num servidor [archivum-cloudsync](https://shiva.ddns.net/aerona-bot/archivum-cloudsync)
+Conta num servidor [archivum-cloudsync](https://github.com/ItemRaro/archivum-cloudsync)
 (dá para hospedar o seu). Entrar na conta já a torna o remoto de
 sincronização (veja [sincronização](sync.md)) e sincroniza as
 configurações uma vez (`archivum settings sync`).
 
-- `archivum cloud signup <usuário> [--server URL] [--invite CÓDIGO] [--email E] [--device NOME]`
-- `archivum cloud login <usuário> [--server URL] [--device NOME]`
+- `archivum cloud signup <usuário> [--server URL] [--invite CÓDIGO] [--email E]`
+- `archivum cloud login <usuário> [--server URL]`
+
+  O servidor lista a sessão com o nome deste PC (`archivum device set
+  --name`, na janela: Configurações > Este PC; padrão = o nome do host).
+  Não existe um nome separado no login.
 - `archivum cloud use`: o passo que roda depois de todo login, feito à mão
   (a conta vira o remoto de sincronização e as configurações são
   sincronizadas uma vez). Um remoto de pasta sincronizada deixa de ser
@@ -279,7 +286,10 @@ nome do computador; o comentário é texto livre (por exemplo, "PC da sala").
 - `archivum device`: nome, id e comentário deste PC; com remoto Cloudsync,
   também os PCs da conta (visto por último, número de backups, comentário).
 - `archivum device set --name "PC de jogos" --comment "sala"`: altera
-  esses dados (com Cloudsync, também na lista da conta).
+  esses dados (com Cloudsync, também na lista da conta). Um nome novo
+  também renomeia a sessão Cloudsync deste PC quando há login; um servidor
+  anterior ao archivum-cloudsync 0.3.0 não sabe fazer isso, então a sessão
+  fica com o nome antigo até o próximo login (o comando avisa).
 - `archivum device forget <id>`: tira outro PC da lista da conta; os backups
   dele ficam.
 - `archivum device --json`: o mesmo em JSON para scripts (`this`, `cloud`,
@@ -374,7 +384,9 @@ são ignoradas.
 
 `--compare <latest|N|arquivo>` compara a lista de addons de um backup com o
 que está instalado: quantos faltam, quantos precisam de atualização e quantos
-estão ok, e depois a lista (addons de várias pastas aparecem uma vez só).
+estão ok, e depois a lista (addons de várias pastas aparecem uma vez só; as
+contagens também são de addons, com o número de pastas entre parênteses
+quando é diferente).
 Útil depois de reinstalar o jogo, antes ou depois de restaurar:
 
 ```sh
@@ -420,7 +432,8 @@ O zip inteiro é conferido antes de gravar qualquer coisa:
 Os arquivos são descompactados numa pasta temporária ao lado de `AddOns` e
 depois movidos para o lugar. Pastas já instaladas só são substituídas depois
 que você confirma (ou com `--yes`), e as antigas são **movidas** para
-`Interface/archivum-trash/<hora>/`, nunca apagadas. `--dry-run` só mostra o
+`Interface/archivum-trash/<hora>/`, não apagadas (só o `config trash-days`
+esvazia pastas antigas da lixeira). `--dry-run` só mostra o
 que seria instalado. Recusado com o jogo aberto, a não ser com `--queue`
 (veja abaixo). A WTF nunca é tocada.
 
@@ -498,6 +511,8 @@ atuais.
 | `archivum config copy-dir <caminho\|off>` | Pasta de cópia opcional: cada backup novo também é copiado para ela (veja [`archivum copies`](#archivum-copies)) |
 | `archivum config keep <N>` | Backups manuais mantidos por jogo |
 | `archivum config keep-auto <N>` | Backups automáticos mantidos por jogo |
+| `archivum config retention-days <N\|off>` | Guarda os backups por N dias (1 a 3650). As quantidades viram o mínimo: os mais novos de cada tipo sempre ficam. `off` (padrão) = valem só as quantidades. Veja [Retenção](backups.md#retenção) |
+| `archivum config trash-days <N\|off>` | Apaga as pastas de `Interface/archivum-trash` com mais de N dias depois da próxima instalação, desinstalação ou execução da fila de addons (nunca com o jogo aberto). `off` (padrão) = a lixeira é mantida |
 | `archivum config language <en\|pt-BR\|auto>` | Idioma da janela (`auto` = idioma do sistema) |
 | `archivum config sync-interval <minutos\|default>` | De quanto em quanto tempo o app da bandeja sincroniza (5 a 1440 minutos; padrão 30) |
 | `archivum config sync-pause <on\|off>` | Pausa as sincronizações automáticas do app da bandeja (o backup de saída do jogo continua) |
@@ -509,17 +524,10 @@ atuais.
 Sem comando, abre a janela do programa. Detalhes em
 [Janela do programa](gui.md).
 
-### `archivum ui`
-
-Obsoleto: a janela o substitui, e ele será removido numa versão futura.
-Inicia a interface web local e a abre no navegador. `--port N` escolhe a
-porta (padrão: uma livre aleatória), `--no-browser` só mostra o link.
-Detalhes em [Interface web](ui.md).
-
 ### `archivum update [check] [--json] | install`
 
 Pergunta ao servidor público de atualizações do archivum
-(`https://sync.archivum.occuria.com.br/updates/v1/archivum`, sem conta nem
+(`https://releases.archivum.occuria.com.br/updates/v1/archivum`, sem conta nem
 token; `ARCHIVUM_UPDATES_URL` escolhe outro, vazio = desligado) qual é a
 versão mais recente e compara com esta. `--json` mostra a resposta para
 scripts (`current`, `latest`, `newer`, `can_apply`, `error`).
@@ -537,6 +545,13 @@ atualize-as pelo git.
 Na janela: **Configurações > Geral > Atualizações do archivum** (*Procurar
 nova versão*, depois *Atualizar para X*), e o *Procurar atualizações* da
 bandeja também avisa quando existe uma versão nova.
+
+Enquanto está aberto (bandeja), o archivum também confere sozinho **uma vez
+por dia** (a primeira dois minutos depois de abrir, depois um dia após a
+conferência anterior, mesmo entre reinícios) e mostra **um aviso por versão
+nova**; ele nunca instala nada sozinho. Nada é conferido enquanto o jogo
+roda ou enquanto o backup de saída do jogo está sendo feito. O estado fica
+em `update-check.json` na pasta de dados do archivum.
 
 ### `archivum version`
 

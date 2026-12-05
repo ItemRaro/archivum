@@ -5,8 +5,8 @@ import (
 	"context"
 	"testing"
 
-	"shiva.ddns.net/aerona-bot/archivum/internal/cloudsynctest"
-	"shiva.ddns.net/aerona-bot/archivum/internal/remote"
+	"github.com/ItemRaro/archivum/internal/cloudsynctest"
+	"github.com/ItemRaro/archivum/internal/remote"
 )
 
 func TestBackendSettings(t *testing.T) {

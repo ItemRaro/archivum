@@ -9,21 +9,22 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"sort"
 	"strconv"
 	"strings"
 	"time"
 	"unicode/utf8"
 
-	"shiva.ddns.net/aerona-bot/archivum/internal/addons"
-	"shiva.ddns.net/aerona-bot/archivum/internal/autosync"
-	"shiva.ddns.net/aerona-bot/archivum/internal/backup"
-	"shiva.ddns.net/aerona-bot/archivum/internal/cloudsync"
-	"shiva.ddns.net/aerona-bot/archivum/internal/config"
-	"shiva.ddns.net/aerona-bot/archivum/internal/gameinstall"
-	"shiva.ddns.net/aerona-bot/archivum/internal/i18n"
-	"shiva.ddns.net/aerona-bot/archivum/internal/proc"
-	"shiva.ddns.net/aerona-bot/archivum/internal/urihandler"
-	"shiva.ddns.net/aerona-bot/archivum/internal/wtf"
+	"github.com/ItemRaro/archivum/internal/addons"
+	"github.com/ItemRaro/archivum/internal/autosync"
+	"github.com/ItemRaro/archivum/internal/backup"
+	"github.com/ItemRaro/archivum/internal/cloudsync"
+	"github.com/ItemRaro/archivum/internal/config"
+	"github.com/ItemRaro/archivum/internal/gameinstall"
+	"github.com/ItemRaro/archivum/internal/i18n"
+	"github.com/ItemRaro/archivum/internal/proc"
+	"github.com/ItemRaro/archivum/internal/urihandler"
+	"github.com/ItemRaro/archivum/internal/wtf"
 )
 
 // version is set at build time with -ldflags "-X main.version=..."
@@ -50,7 +51,9 @@ Usage:
   archivum export  [-g game] <ref> <file or folder> [--force]
                                       save a copy of a backup elsewhere (e.g.
                                       to send it to a friend)
-  archivum prune   [-g game] [--keep N] [--keep-auto N] [--dry-run]
+  archivum prune   [-g game] [--keep N] [--keep-auto N] [--days D] [--dry-run]
+                                      --days D: keep backups D days; the keep
+                                      counts become the minimum kept
 
   archivum status  [-g game]          paths, last backup, addon drift
   archivum addons  [-g game] [--compare latest|N|file]
@@ -64,14 +67,15 @@ Usage:
   archivum addons uninstall [-g game] <folder>... [--yes]
   archivum addons queue     [-g game] [--remove <id>...] [--run]
                                       replaced/uninstalled folders are moved to
-                                      Interface/archivum-trash, never deleted
-  archivum config  [copy-dir <path>|off | keep <N> | keep-auto <N> | language en|pt-BR|auto]
+                                      Interface/archivum-trash (emptied only
+                                      with config trash-days)
+  archivum config  [copy-dir <path>|off | keep <N> | keep-auto <N> | language en|pt-BR|auto |
+                    retention-days <N>|off | trash-days <N>|off | ...]
                                       backups live in a fixed folder; the copy
                                       folder gets a copy of each new backup
   archivum copies  [-g game] [push | import]
                                       compare / fill the copy folder, or import
                                       backups found only there (never restores)
-  archivum ui      [--port N] [--no-browser]   local web UI (deprecated: use the window)
   archivum launcher [-g game] [--set "command" | --auto] [--start]
                                       the command that opens Battle.net (Lutris
                                       on Linux, Battle.net.exe on Windows)
@@ -88,11 +92,13 @@ Usage:
                                       push new backups, download new remote
                                       ones, never restore (tray timer)
 
-  archivum cloud   [status]           archivum-cloudsync account (preview)
-  archivum cloud   signup|login <username> [--server URL] [--device NAME]
+  archivum cloud   [status]           archivum-cloudsync account
+  archivum cloud   signup|login <username> [--server URL]
                    [--email E] [--invite CODE]   password: one line on stdin
                                       signing in makes the account the sync
-                                      target and syncs the settings once
+                                      target and syncs the settings once;
+                                      the session is named after this PC
+                                      (archivum device set --name)
   archivum cloud   use | logout | devices [--remove ID]
   archivum device  [show | --json | set [--name N] [--comment C] | forget <id>]
                                       this PC's sync identity (random id made
@@ -221,8 +227,6 @@ func (a *app) dispatch(args []string) error {
 		return a.addons(rest)
 	case "config":
 		return a.config(rest)
-	case "ui":
-		return a.ui(rest)
 	case "remote":
 		return a.remote(rest)
 	case "push":
@@ -419,8 +423,8 @@ func (a *app) backup(args []string) error {
 		a.printf("  left out %d file(s) that aren't WoW config files:\n", len(m.Ignored))
 		a.printList(m.Ignored, 10)
 	}
-	if dropped, err := s.Prune(a.cfg.KeepManual, a.cfg.KeepAuto, false); err == nil && len(dropped) > 0 {
-		a.printf("  pruned %d old backup(s) (keeping %d manual, %d automatic)\n", len(dropped), a.cfg.KeepManual, a.cfg.KeepAuto)
+	if dropped, err := s.Prune(a.retention(), false); err == nil && len(dropped) > 0 {
+		a.printf("  pruned %d old backup(s) (%s)\n", len(dropped), retentionText(a.cfg.KeepManual, a.cfg.KeepAuto, a.cfg.RetentionDays))
 	}
 	a.copyOutNotice(s)
 	a.remoteNotice(s)
@@ -614,21 +618,73 @@ func (a *app) printPlan(e backup.Entry, plan *backup.RestoreResult) {
 	}
 	if len(plan.AddonChanges) > 0 {
 		a.println("\nAddons this configuration expects, compared with Interface/AddOns:")
-		a.printAddonChanges(plan.AddonChanges)
+		a.printAddonChanges(plan.AddonChanges, manifestAddons(m))
 	}
 }
 
+// addonCount is "21 addon(s) (61 folders)", or "3 addon(s)" when every
+// addon is one folder.
+func addonCount(n, folders int) string {
+	s := strconv.Itoa(n) + " addon(s)"
+	if n != folders {
+		s += fmt.Sprintf(" (%d folders)", folders)
+	}
+	return s
+}
+
+// countText is "1 (2 folders)", or just "1" when the counts agree.
+func countText(n, folders int) string {
+	if n == folders {
+		return strconv.Itoa(n)
+	}
+	return fmt.Sprintf("%d (%d folders)", n, folders)
+}
+
+// groupsOf counts the addons (group keys from addons.GroupKeys) the
+// folders of sub belong to.
+func groupsOf(keys map[string]string, sub []addons.Addon) int {
+	seen := map[string]bool{}
+	for _, x := range sub {
+		seen[keys[strings.ToLower(x.Folder)]] = true
+	}
+	return len(seen)
+}
+
+// manifestAddons is the backup's addon list, nil-safe.
+func manifestAddons(m *backup.Manifest) []addons.Addon {
+	if m == nil {
+		return nil
+	}
+	return m.Addons
+}
+
 // printAddonChanges lists the result of addons.Check. Addons made of many
-// folders (DBM, ElvUI) share a CurseForge ID and version, so each such
-// group is printed once with its folder count.
-func (a *app) printAddonChanges(changes []addons.Change) {
+// folders (DBM, ElvUI, EllesmereUI: addons.GroupKeys) usually share one
+// version, so each such group is printed once with its folder count. ctx is
+// the backup's whole addon list (nil = unknown): with it, missing parts of
+// an addon whose main folder is installed print as "EllesmereUI parts: ...".
+func (a *app) printAddonChanges(changes []addons.Change, ctx []addons.Addon) {
 	type key struct {
 		status            addons.Status
-		curse             int
+		group             string
 		expected, current string
 	}
 	label := map[addons.Status]string{addons.Missing: "missing", addons.Outdated: "update", addons.Differs: "differs"}
+	all := make([]addons.Addon, 0, len(changes)+len(ctx))
+	for _, c := range changes {
+		all = append(all, c.Expected)
+	}
+	all = append(all, ctx...)
+	groups := addons.GroupKeys(all)
+	roots := map[string]string{} // group key -> main (shortest) folder
+	for _, x := range all {
+		g := groups[strings.ToLower(x.Folder)]
+		if r, ok := roots[g]; !ok || len(x.Folder) < len(r) {
+			roots[g] = x.Folder
+		}
+	}
 	seen := map[key]int{}
+	folders := map[key][]string{}
 	var order []key
 	first := map[key]addons.Change{}
 	for _, c := range changes {
@@ -636,15 +692,15 @@ func (a *app) printAddonChanges(changes []addons.Change) {
 		if c.Installed != nil {
 			cur = c.Installed.Version
 		}
-		k := key{c.Status, c.Expected.CurseID, c.Expected.Version, cur}
-		if c.Expected.CurseID == 0 {
-			k.expected += "\x00" + c.Expected.Folder // never group addons without an ID
-		}
+		k := key{c.Status, groups[strings.ToLower(c.Expected.Folder)], c.Expected.Version, cur}
 		if seen[k] == 0 {
 			order = append(order, k)
 			first[k] = c
+		} else if len(c.Expected.Folder) < len(first[k].Expected.Folder) {
+			first[k] = c // name the group after its main (shortest) folder
 		}
 		seen[k]++
+		folders[k] = append(folders[k], c.Expected.Folder)
 	}
 	for _, k := range order {
 		c := first[k]
@@ -652,7 +708,12 @@ func (a *app) printAddonChanges(changes []addons.Change) {
 		if c.Expected.Title != "" && !strings.EqualFold(c.Expected.Title, c.Expected.Folder) {
 			name += " (" + c.Expected.Title + ")"
 		}
-		if n := seen[k]; n > 1 {
+		if r := roots[k.group]; !strings.EqualFold(r, c.Expected.Folder) {
+			// The main folder isn't part of this line (installed, or
+			// another status): name the addon, list the folders.
+			sort.Strings(folders[k])
+			name = r + " parts: " + strings.Join(folders[k], ", ")
+		} else if n := seen[k]; n > 1 {
 			name += fmt.Sprintf(" +%d more folder(s)", n-1)
 		}
 		detail := ""
@@ -687,15 +748,19 @@ func (a *app) prune(args []string) error {
 	game := fs.String("g", "", "game name")
 	keep := fs.Int("keep", a.cfg.KeepManual, "manual backups to keep")
 	keepAuto := fs.Int("keep-auto", a.cfg.KeepAuto, "automatic backups to keep")
+	days := fs.Int("days", a.cfg.RetentionDays, "keep backups this many days (0 = keep counts only); the keep counts become the minimum")
 	dry := fs.Bool("dry-run", false, "only show what would be deleted")
 	if _, err := parse(fs, args); err != nil {
 		return err
+	}
+	if *days < 0 || *days > config.MaxDays {
+		return fmt.Errorf("--days must be 0 to %d", config.MaxDays)
 	}
 	s, err := a.service(*game)
 	if err != nil {
 		return err
 	}
-	drop, err := s.Prune(*keep, *keepAuto, *dry)
+	drop, err := s.Prune(backup.Retention{KeepManual: *keep, KeepAuto: *keepAuto, Days: *days}, *dry)
 	if err != nil {
 		return err
 	}
@@ -704,7 +769,7 @@ func (a *app) prune(args []string) error {
 		verb = "Would delete"
 	}
 	if len(drop) == 0 {
-		a.printf("Nothing to prune (keeping %d manual, %d automatic).\n", *keep, *keepAuto)
+		a.printf("Nothing to prune (%s).\n", retentionText(*keep, *keepAuto, *days))
 	}
 	for _, e := range drop {
 		a.printf("%s %s\n", verb, filepath.Base(e.Path))
@@ -782,13 +847,19 @@ func (a *app) status(args []string) error {
 	if err != nil {
 		return err
 	}
-	a.printf("Addons:   %d installed\n", len(installed))
+	ik := addons.GroupKeys(installed)
+	a.printf("Addons:   %s installed\n", addonCount(groupsOf(ik, installed), len(installed)))
 	if last != nil {
 		if m, err := backup.ReadManifest(last.Path); err == nil {
 			changes, extra := addons.Check(m.Addons, installed)
 			if len(changes)+len(extra) > 0 {
-				a.printf("  compared with the last backup: %d missing or to update, %d new\n", len(changes), len(extra))
-				a.printAddonChanges(changes)
+				exp := make([]addons.Addon, len(changes))
+				for i, c := range changes {
+					exp[i] = c.Expected
+				}
+				a.printf("  compared with the last backup: %s missing or to update, %s new\n",
+					countText(groupsOf(addons.GroupKeys(m.Addons), exp), len(changes)), countText(groupsOf(ik, extra), len(extra)))
+				a.printAddonChanges(changes, m.Addons)
 				for _, x := range extra {
 					a.printf("  %-8s %s %s\n", "new", x.Folder, x.Version)
 				}
@@ -855,18 +926,10 @@ func (a *app) compareAddons(s *backup.Service, ref string, installed []addons.Ad
 		return err
 	}
 	changes, extra := addons.Check(m.Addons, installed)
-	missing := 0
-	for _, c := range changes {
-		if c.Status == addons.Missing {
-			missing++
-		}
-	}
-	a.printf("Backup %s lists %d addon folder(s); %d installed in %s\n", filepath.Base(e.Path), len(m.Addons), len(installed), s.Inst.AddOnsDir())
-	a.printf("Missing: %d   To update/differs: %d   OK: %d   Not in the backup: %d\n",
-		missing, len(changes)-missing, len(m.Addons)-len(changes), len(extra))
+	a.printAddonSummary(filepath.Base(e.Path), m.Addons, installed, changes, extra, s.Inst.AddOnsDir())
 	if len(changes) > 0 {
 		a.println()
-		a.printAddonChanges(changes)
+		a.printAddonChanges(changes, m.Addons)
 	}
 	for _, x := range extra {
 		a.printf("  %-8s %s %s\n", "new", x.Folder, dash(x.Version))
@@ -874,17 +937,62 @@ func (a *app) compareAddons(s *backup.Service, ref string, installed []addons.Ad
 	return nil
 }
 
+// printAddonSummary prints the two head lines of `addons --compare`.
+// Counts are ADDONS (addons.GroupKeys, like the window), with the folder
+// count next to them when it differs: EllesmereUI's 23 folders are one
+// addon. An addon with some folders missing and others outdated counts in
+// both; OK = addons with no change at all.
+func (a *app) printAddonSummary(name string, list, installed []addons.Addon, changes []addons.Change, extra []addons.Addon, dir string) {
+	bk := addons.GroupKeys(list)
+	missF, diffF := 0, 0
+	miss, diff := map[string]bool{}, map[string]bool{}
+	for _, c := range changes {
+		g := bk[strings.ToLower(c.Expected.Folder)]
+		if c.Status == addons.Missing {
+			missF++
+			miss[g] = true
+		} else {
+			diffF++
+			diff[g] = true
+		}
+	}
+	all, ok := map[string]bool{}, map[string]bool{}
+	okF := 0
+	for _, x := range list {
+		g := bk[strings.ToLower(x.Folder)]
+		all[g] = true
+		if !miss[g] && !diff[g] {
+			ok[g] = true
+			okF++
+		}
+	}
+	ik := addons.GroupKeys(installed)
+	inst, ext := map[string]bool{}, map[string]bool{}
+	for _, x := range installed {
+		inst[ik[strings.ToLower(x.Folder)]] = true
+	}
+	for _, x := range extra {
+		ext[ik[strings.ToLower(x.Folder)]] = true
+	}
+	a.printf("Backup %s lists %s; %s installed in %s\n", name,
+		addonCount(len(all), len(list)), addonCount(len(inst), len(installed)), dir)
+	a.printf("Missing: %s   To update/differs: %s   OK: %s   Not in the backup: %s\n",
+		countText(len(miss), missF), countText(len(diff), diffF),
+		countText(len(ok), okF), countText(len(ext), len(extra)))
+}
+
 func (a *app) config(args []string) error {
 	if len(args) == 0 {
-		a.printf("config file: %s\nbackup-dir:  %s (fixed)\ncopy-dir:    %s\nkeep:        %d manual backups per game\nkeep-auto:   %d automatic backups per game\nlanguage:    %s\nsync-interval: %s\nsync-pause:  %s\nside-menu:   %s\ntheme:       %s\n",
-			a.cfg.Path(), a.cfg.BackupDir, copyDirText(a.cfg), a.cfg.KeepManual, a.cfg.KeepAuto, dashAuto(a.cfg.Language),
+		a.printf("config file: %s\nbackup-dir:  %s (fixed)\ncopy-dir:    %s\nkeep:        %d manual backups per game\nkeep-auto:   %d automatic backups per game\nretention-days: %s\ntrash-days:  %s\nlanguage:    %s\nsync-interval: %s\nsync-pause:  %s\nside-menu:   %s\ntheme:       %s\n",
+			a.cfg.Path(), a.cfg.BackupDir, copyDirText(a.cfg), a.cfg.KeepManual, a.cfg.KeepAuto, daysText(a.cfg.RetentionDays),
+			daysText(a.cfg.TrashDays), dashAuto(a.cfg.Language),
 			syncIntervalText(a.cfg.SyncInterval), onOff(a.cfg.SyncPaused), sideMenuText(a.cfg.SideCompact), themeText(a.cfg.Theme))
 		return nil
 	}
 	if len(args) != 2 {
-		return errors.New("usage: archivum config [copy-dir <path>|off | keep <N> | keep-auto <N> | language en|pt-BR|auto |\n" +
-			"                       sync-interval <minutes>|default | sync-pause on|off | side-menu full|compact |\n" +
-			"                       theme " + strings.Join(config.Themes, "|") + "]")
+		return errors.New("usage: archivum config [copy-dir <path>|off | keep <N> | keep-auto <N> | retention-days <N>|off |\n" +
+			"                       trash-days <N>|off | language en|pt-BR|auto | sync-interval <minutes>|default |\n" +
+			"                       sync-pause on|off | side-menu full|compact | theme " + strings.Join(config.Themes, "|") + "]")
 	}
 	switch args[0] {
 	case "theme":
@@ -946,6 +1054,20 @@ func (a *app) config(args []string) error {
 			a.cfg.KeepManual = n
 		} else {
 			a.cfg.KeepAuto = n
+		}
+	case "retention-days", "trash-days":
+		n := 0
+		if args[1] != "off" {
+			v, err := strconv.Atoi(args[1])
+			if err != nil || v < 0 || v > config.MaxDays {
+				return fmt.Errorf("%s must be 1 to %d days, or off", args[0], config.MaxDays)
+			}
+			n = v
+		}
+		if args[0] == "retention-days" {
+			a.cfg.RetentionDays = n
+		} else {
+			a.cfg.TrashDays = n
 		}
 	default:
 		return fmt.Errorf("unknown setting %q", args[0])

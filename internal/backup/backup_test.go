@@ -8,11 +8,11 @@ import (
 	"testing"
 	"time"
 
-	"shiva.ddns.net/aerona-bot/archivum/internal/addons"
-	"shiva.ddns.net/aerona-bot/archivum/internal/archive"
-	"shiva.ddns.net/aerona-bot/archivum/internal/config"
-	"shiva.ddns.net/aerona-bot/archivum/internal/gameinstall"
-	"shiva.ddns.net/aerona-bot/archivum/internal/testutil"
+	"github.com/ItemRaro/archivum/internal/addons"
+	"github.com/ItemRaro/archivum/internal/archive"
+	"github.com/ItemRaro/archivum/internal/config"
+	"github.com/ItemRaro/archivum/internal/gameinstall"
+	"github.com/ItemRaro/archivum/internal/testutil"
 )
 
 type clock struct{ t time.Time }
@@ -45,10 +45,10 @@ func write(t *testing.T, s *Service, rel, content string) {
 }
 
 const (
-	acctAuct = "Account/300954433#1/SavedVariables/Auctionator.lua"
-	acctBag  = "Account/300954433#1/SavedVariables/Baganator.lua"
-	charAuct = "Account/300954433#1/91/Lylleen-Cappin/SavedVariables/Auctionator.lua"
-	charEark = "Account/300954433#1/91/Eark-Delf/AddOns.txt"
+	acctAuct = "Account/123456789#1/SavedVariables/Auctionator.lua"
+	acctBag  = "Account/123456789#1/SavedVariables/Baganator.lua"
+	charAuct = "Account/123456789#1/91/Lylleen-Cappin/SavedVariables/Auctionator.lua"
+	charEark = "Account/123456789#1/91/Eark-Delf/AddOns.txt"
 )
 
 func TestNameRoundTrip(t *testing.T) {
@@ -66,7 +66,7 @@ func TestNameRoundTrip(t *testing.T) {
 	// Names written by 0.1.x keep working.
 	legacy := map[string]Name{
 		"forever_wtf_2026-11-26_173012Z_Aerona-1234.tar.gz":                     {Flavor: "forever", Time: time.Date(2026, 11, 26, 17, 30, 12, 0, time.UTC), Kind: KindManual},
-		"classic_era_wtf_2026-11-26_173012Z_300954433-1_auto-prerestore.tar.gz": {Flavor: "classic_era", Time: time.Date(2026, 11, 26, 17, 30, 12, 0, time.UTC), Kind: KindPreRestore},
+		"classic_era_wtf_2026-11-26_173012Z_123456789-1_auto-prerestore.tar.gz": {Flavor: "classic_era", Time: time.Date(2026, 11, 26, 17, 30, 12, 0, time.UTC), Kind: KindPreRestore},
 	}
 	for s, want := range legacy {
 		if got, ok := ParseName(s); !ok || got != want {
@@ -87,10 +87,10 @@ func TestCreateWritesManifestAndSkipsUnchanged(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if n, ok := ParseName(filepath.Base(e.Path)); !ok || n.Flavor != "forever" || n.Kind != KindManual || strings.Contains(e.Path, "300954433") {
+	if n, ok := ParseName(filepath.Base(e.Path)); !ok || n.Flavor != "forever" || n.Kind != KindManual || strings.Contains(e.Path, "123456789") {
 		t.Fatalf("name %s", e.Path)
 	}
-	if len(m.Accounts) != 1 || m.Accounts[0] != "300954433#1" {
+	if len(m.Accounts) != 1 || m.Accounts[0] != "123456789#1" {
 		t.Fatalf("account must still be recorded in the manifest: %v", m.Accounts)
 	}
 	if m.GameVersion != "1.60.1.71139" || len(m.Characters) != 2 || len(m.Addons) != 2 || m.Note != "first" {
@@ -129,7 +129,7 @@ func TestFullRestoreAndUndo(t *testing.T) {
 		t.Fatal(err)
 	}
 	write(t, s, acctAuct, "BROKEN")
-	write(t, s, "Account/300954433#1/stray.txt", "new file")
+	write(t, s, "Account/123456789#1/stray.txt", "new file")
 	if err := os.Remove(filepath.Join(s.Inst.WTFDir(), filepath.FromSlash(acctBag))); err != nil {
 		t.Fatal(err)
 	}
@@ -149,7 +149,7 @@ func TestFullRestoreAndUndo(t *testing.T) {
 	if read(t, s, acctAuct) != "AUCTIONATOR_V1" || read(t, s, acctBag) != "BAGANATOR_V1" {
 		t.Fatal("content not restored")
 	}
-	if read(t, s, "Account/300954433#1/stray.txt") != "<missing>" {
+	if read(t, s, "Account/123456789#1/stray.txt") != "<missing>" {
 		t.Fatal("stray file survived a full restore")
 	}
 	if res.PreRestore == nil {
@@ -167,7 +167,7 @@ func TestFullRestoreAndUndo(t *testing.T) {
 	if _, err := s.Restore(undo, RestoreOptions{}); err != nil {
 		t.Fatal(err)
 	}
-	if read(t, s, acctAuct) != "BROKEN" || read(t, s, "Account/300954433#1/stray.txt") != "new file" {
+	if read(t, s, acctAuct) != "BROKEN" || read(t, s, "Account/123456789#1/stray.txt") != "new file" {
 		t.Fatal("undo did not bring back the pre-restore state")
 	}
 }
@@ -179,7 +179,7 @@ func TestRestoreNoConf(t *testing.T) {
 	s := newService(t)
 	write(t, s, "GamePadConfig_Default.json", "PAD_FROM_BACKUP")
 	write(t, s, "gamecontrollerdb.txt", "DB_FROM_BACKUP")
-	write(t, s, "Account/300954433#1/config-cache.wtf", "ACCOUNT_CVARS_V1")
+	write(t, s, "Account/123456789#1/config-cache.wtf", "ACCOUNT_CVARS_V1")
 	e, _, err := s.Create(KindManual, "", false)
 	if err != nil {
 		t.Fatal(err)
@@ -190,7 +190,7 @@ func TestRestoreNoConf(t *testing.T) {
 	if err := os.Remove(filepath.Join(s.Inst.WTFDir(), "gamecontrollerdb.txt")); err != nil {
 		t.Fatal(err)
 	}
-	write(t, s, "Account/300954433#1/config-cache.wtf", "ACCOUNT_CVARS_BROKEN")
+	write(t, s, "Account/123456789#1/config-cache.wtf", "ACCOUNT_CVARS_BROKEN")
 	write(t, s, acctAuct, "BROKEN")
 
 	plan, err := s.Restore(e, RestoreOptions{NoConf: true, DryRun: true})
@@ -204,7 +204,7 @@ func TestRestoreNoConf(t *testing.T) {
 		"Config.wtf":                           `SET graphicsQuality "9"`,
 		"GamePadConfig_Default.json":           "PAD_THIS_PC",
 		"gamecontrollerdb.txt":                 "<missing>",
-		"Account/300954433#1/config-cache.wtf": "ACCOUNT_CVARS_V1",
+		"Account/123456789#1/config-cache.wtf": "ACCOUNT_CVARS_V1",
 		acctAuct:                               "AUCTIONATOR_V1",
 	} {
 		if got := read(t, s, rel); got != want {
@@ -224,14 +224,14 @@ func TestRestoreOneCharacter(t *testing.T) {
 	s := newService(t)
 	e, _, _ := s.Create(KindManual, "", false)
 	write(t, s, charAuct, "BROKEN")
-	write(t, s, "Account/300954433#1/91/Lylleen-Cappin/extra.txt", "x")
+	write(t, s, "Account/123456789#1/91/Lylleen-Cappin/extra.txt", "x")
 	write(t, s, charEark, "EARK CHANGED")
 	write(t, s, acctAuct, "ACCOUNT CHANGED")
 
 	if _, err := s.Restore(e, RestoreOptions{Char: "lylleen-cappin"}); err != nil {
 		t.Fatal(err)
 	}
-	if read(t, s, charAuct) != "CHAR_AUCT_V1" || read(t, s, "Account/300954433#1/91/Lylleen-Cappin/extra.txt") != "<missing>" {
+	if read(t, s, charAuct) != "CHAR_AUCT_V1" || read(t, s, "Account/123456789#1/91/Lylleen-Cappin/extra.txt") != "<missing>" {
 		t.Fatal("character not restored cleanly")
 	}
 	if read(t, s, charEark) != "EARK CHANGED" || read(t, s, acctAuct) != "ACCOUNT CHANGED" {
@@ -337,7 +337,7 @@ func TestResolveAndPrune(t *testing.T) {
 		t.Fatalf("by name: %v", err)
 	}
 
-	drop, err := s.Prune(2, 1, false)
+	drop, err := s.Prune(Retention{KeepManual: 2, KeepAuto: 1}, false)
 	if err != nil || len(drop) != 5 {
 		t.Fatalf("dropped %d %v", len(drop), err)
 	}
@@ -350,7 +350,7 @@ func TestResolveAndPrune(t *testing.T) {
 // Files of other types are never backed up and never deleted by a restore.
 func TestNonGameFilesStayOutAndInPlace(t *testing.T) {
 	s := newService(t)
-	write(t, s, "Account/300954433#1/notes.md", "my notes")
+	write(t, s, "Account/123456789#1/notes.md", "my notes")
 	write(t, s, "run.sh", "#!/bin/sh")
 	e, m, err := s.Create(KindManual, "", false)
 	if err != nil {
@@ -375,7 +375,7 @@ func TestNonGameFilesStayOutAndInPlace(t *testing.T) {
 	if _, err := s.Restore(e, RestoreOptions{}); err != nil {
 		t.Fatal(err)
 	}
-	if read(t, s, "Account/300954433#1/notes.md") != "my notes" || read(t, s, "run.sh") != "#!/bin/sh" {
+	if read(t, s, "Account/123456789#1/notes.md") != "my notes" || read(t, s, "run.sh") != "#!/bin/sh" {
 		t.Fatal("a full restore deleted files archivum doesn't manage")
 	}
 }
@@ -384,13 +384,13 @@ func TestNonGameFilesStayOutAndInPlace(t *testing.T) {
 // attacker) restores only the game files and reports the rest.
 func TestRestoreSkipsNonGameFilesFromArchive(t *testing.T) {
 	s := newService(t)
-	write(t, s, "Account/300954433#1/payload.exe", "MZ evil")
+	write(t, s, "Account/123456789#1/payload.exe", "MZ evil")
 	data := []byte(`{"format":1,"flavor":"forever","kind":"manual"}`)
 	evil := filepath.Join(s.Dir(), "forever_2026-11-26_150000Z.tar.gz")
 	if err := archive.Create(evil, data, s.Inst.WTFDir(), "WTF", nil); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.Remove(filepath.Join(s.Inst.WTFDir(), "Account", "300954433#1", "payload.exe")); err != nil {
+	if err := os.Remove(filepath.Join(s.Inst.WTFDir(), "Account", "123456789#1", "payload.exe")); err != nil {
 		t.Fatal(err)
 	}
 	e, err := s.Resolve(evil)
@@ -401,10 +401,10 @@ func TestRestoreSkipsNonGameFilesFromArchive(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(res.Ignored) != 1 || res.Ignored[0] != "Account/300954433#1/payload.exe" {
+	if len(res.Ignored) != 1 || res.Ignored[0] != "Account/123456789#1/payload.exe" {
 		t.Fatalf("ignored %v", res.Ignored)
 	}
-	if read(t, s, "Account/300954433#1/payload.exe") != "<missing>" {
+	if read(t, s, "Account/123456789#1/payload.exe") != "<missing>" {
 		t.Fatal("non-game file was restored")
 	}
 	if read(t, s, acctAuct) != "AUCTIONATOR_V1" {
@@ -426,7 +426,7 @@ func TestSymlinkedWTF(t *testing.T) {
 		t.Fatal(err)
 	}
 	elsewhere := t.TempDir()
-	if err := os.Symlink(elsewhere, filepath.Join(real, "Account", "300954433#1", "shared")); err != nil {
+	if err := os.Symlink(elsewhere, filepath.Join(real, "Account", "123456789#1", "shared")); err != nil {
 		t.Fatal(err)
 	}
 	e, m, err := s.Create(KindManual, "", false)
@@ -446,7 +446,7 @@ func TestSymlinkedWTF(t *testing.T) {
 	if read(t, s, acctAuct) != "AUCTIONATOR_V1" {
 		t.Fatal("not restored")
 	}
-	if target, err := os.Readlink(filepath.Join(real, "Account", "300954433#1", "shared")); err != nil || target != elsewhere {
+	if target, err := os.Readlink(filepath.Join(real, "Account", "123456789#1", "shared")); err != nil || target != elsewhere {
 		t.Fatalf("inner link lost: %q %v", target, err)
 	}
 	if left, _ := filepath.Glob(filepath.Join(filepath.Dir(real), ".archivum-*")); len(left) != 0 {

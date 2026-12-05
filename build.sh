@@ -4,7 +4,6 @@
 #   ./build.sh            Linux binary for this PC   -> dist/archivum
 #   ./build.sh --windows  Windows binary (no cgo, cross build from Linux)
 #                                                     -> dist/archivum.exe
-#   ./build.sh --fyne     old Fyne window (0.5.x)    -> dist/archivum-fyne
 #
 # Needs Go (go.mod's version; GOTOOLCHAIN=auto downloads it if yours is
 # older). ARCHIVUM_VERSION=<x.y.z> stamps a release version (CI tags);
@@ -19,8 +18,7 @@ target=linux
 case "${1:-}" in
   "") ;;
   --windows) target=windows ;;
-  --fyne) target=fyne ;;
-  -h|--help) sed -n '2,14p' "$0"; exit 0 ;;
+  -h|--help) sed -n '2,13p' "$0"; exit 0 ;;
   *) echo "unknown option: $1 (try --help)" >&2; exit 2 ;;
 esac
 
@@ -45,10 +43,6 @@ case "$target" in
     out=dist/archivum.exe
     GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -trimpath -tags wails,production \
       -ldflags "$ldflags -H windowsgui" -o "$out" ./cmd/archivum
-    ;;
-  fyne)
-    out=dist/archivum-fyne
-    CGO_ENABLED=1 go build -trimpath -ldflags "$ldflags" -o "$out" ./cmd/archivum
     ;;
 esac
 echo "built $out ($version)"

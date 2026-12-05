@@ -5,9 +5,9 @@ import (
 	"strings"
 	"testing"
 
-	"shiva.ddns.net/aerona-bot/archivum/internal/cloudsynctest"
-	"shiva.ddns.net/aerona-bot/archivum/internal/remote"
-	"shiva.ddns.net/aerona-bot/archivum/internal/wui"
+	"github.com/ItemRaro/archivum/internal/cloudsynctest"
+	"github.com/ItemRaro/archivum/internal/remote"
+	"github.com/ItemRaro/archivum/internal/wui"
 )
 
 // TestWailsDevices drives Settings > This PC: name/comment edits, and the
@@ -39,13 +39,38 @@ func TestWailsDevices(t *testing.T) {
 	}
 
 	// Cloudsync as the remote: this PC shows up in the account's list.
-	if r := a.CloudSignIn(f.URL, "alice", "pw-one-two", "raid-pc", true, "", "good-invite"); r.Err != "" {
+	if r := a.CloudSignIn(f.URL, "alice", "pw-one-two", true, "", "good-invite"); r.Err != "" {
 		t.Fatalf("signup: %+v", r)
+	}
+	// The session is named after this PC, not a separate sign-in name.
+	if devs, err := a.CloudDevices(); err != nil || len(devs) != 1 || devs[0].Name != "raid-pc" {
+		t.Fatalf("session name: %+v %v", devs, err)
+	}
+	if st, err := a.CloudStatus(); err != nil || st.Device != "raid-pc" {
+		t.Fatalf("status device: %+v %v", st, err)
 	}
 	if out, err := cliRun("remote", "set", "cloud"); err != nil {
 		t.Fatalf("remote set cloud: %q %v", out, err)
 	}
-	if r := a.SetDevice("raid-pc", "only raids"); r.Err != "" || !strings.Contains(r.Out, "Cloudsync") {
+	// Renaming the PC renames the session too (one name per PC).
+	if r := a.SetDevice("shar", "notebook, raids only"); r.Err != "" || !strings.Contains(r.Out, "session renamed") {
+		t.Fatalf("rename with session: %+v", r)
+	}
+	if devs, err := a.CloudDevices(); err != nil || len(devs) != 1 || devs[0].Name != "shar" {
+		t.Fatalf("session after PC rename: %+v %v", devs, err)
+	}
+	// A server without the rename endpoint: the PC name still changes,
+	// the session keeps its name, and the user is told why.
+	f.NoRename = true
+	if r := a.SetDevice("raid-pc", "notebook, raids only"); r.Err != "" || !strings.Contains(r.Out, "can't rename sessions yet") {
+		t.Fatalf("rename on an old server: %+v", r)
+	}
+	if devs, err := a.CloudDevices(); err != nil || len(devs) != 1 || devs[0].Name != "shar" || a.Devices().This.Name != "raid-pc" {
+		t.Fatalf("old server: %+v %v", devs, err)
+	}
+	f.NoRename = false
+	// Only the comment changed: no session call, no note.
+	if r := a.SetDevice("raid-pc", "only raids"); r.Err != "" || !strings.Contains(r.Out, "Cloudsync") || strings.Contains(r.Out, "session") {
 		t.Fatalf("set with cloud: %+v", r)
 	}
 	d = a.Devices()

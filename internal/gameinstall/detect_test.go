@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"shiva.ddns.net/aerona-bot/archivum/internal/testutil"
+	"github.com/ItemRaro/archivum/internal/testutil"
 )
 
 func TestDetectForever(t *testing.T) {

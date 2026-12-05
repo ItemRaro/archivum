@@ -67,9 +67,9 @@ que não está na tabela, abra uma issue com o nome da pasta e a coluna
 Dentro da WTF, o WoW mantém uma pasta por conta do jogo:
 
 ```
-WTF/Account/300954433#1/              ← conta (número da conta Battle.net + índice da licença)
-WTF/Account/300954433#1/SavedVariables/        ← dados de addons da conta inteira
-WTF/Account/300954433#1/91/Lylleen-Cappin/     ← um personagem ("91" é a pasta do reino)
+WTF/Account/123456789#1/              ← conta (número da conta Battle.net + índice da licença)
+WTF/Account/123456789#1/SavedVariables/        ← dados de addons da conta inteira
+WTF/Account/123456789#1/91/Lylleen-Cappin/     ← um personagem ("91" é a pasta do reino)
 ```
 
 - O nome da pasta da conta é definido pela Blizzard e é o mesmo em todos os

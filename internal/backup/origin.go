@@ -4,7 +4,7 @@ import (
 	"strings"
 	"unicode"
 
-	"shiva.ddns.net/aerona-bot/archivum/internal/config"
+	"github.com/ItemRaro/archivum/internal/config"
 )
 
 // maxOriginName caps the PC name shown for a backup (the manifest comes

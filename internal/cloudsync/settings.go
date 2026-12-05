@@ -7,8 +7,8 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"shiva.ddns.net/aerona-bot/archivum/internal/config"
-	"shiva.ddns.net/aerona-bot/archivum/internal/remote"
+	"github.com/ItemRaro/archivum/internal/config"
+	"github.com/ItemRaro/archivum/internal/remote"
 )
 
 // Settings in the account (inside the encrypted manifest, like the device
@@ -28,6 +28,10 @@ type SharedSettings struct {
 	SideCompact *bool `json:"side_compact,omitempty"`
 	// Theme: the window's color theme (config.Themes, "" = default).
 	Theme string `json:"theme,omitempty"`
+	// RetentionDays / TrashDays: backup and addon-trash retention in days
+	// (0 = off; nil = not saved by an older client -> each PC keeps its own).
+	RetentionDays *int `json:"retention_days,omitempty"`
+	TrashDays     *int `json:"trash_days,omitempty"`
 	// CopyDirs is the optional copy folder per operating system
 	// (runtime.GOOS -> path, "" = none): a Windows path means nothing on
 	// Linux. A missing key = never saved for that system. PutSettings
@@ -81,6 +85,8 @@ func (s SharedSettings) Check() error {
 		return errors.New("cloudsync: settings: keep count out of range")
 	case s.SyncInterval != 0 && (s.SyncInterval < 5 || s.SyncInterval > 1440):
 		return errors.New("cloudsync: settings: sync interval out of range")
+	case badDays(s.RetentionDays) || badDays(s.TrashDays):
+		return errors.New("cloudsync: settings: retention days out of range")
 	case s.By != "" && !remote.ValidDevice(s.By):
 		return errors.New("cloudsync: settings: bad device id")
 	case len(s.CopyDirs) > maxCopyDirs:
@@ -93,6 +99,9 @@ func (s SharedSettings) Check() error {
 	}
 	return nil
 }
+
+// badDays: a retention in days outside 0..config.MaxDays.
+func badDays(d *int) bool { return d != nil && (*d < 0 || *d > config.MaxDays) }
 
 // validGOOS: a short lowercase name like "linux" or "windows".
 func validGOOS(s string) bool {

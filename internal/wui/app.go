@@ -1,11 +1,11 @@
-// Package wui is archivum's next desktop window: a Wails v3 shell (system
+// Package wui is archivum's desktop window: a Wails v3 shell (system
 // webview) around plain HTML + CSS + vanilla JS embedded in the binary.
 // No JS framework, no npm package, no local server: Wails serves the
 // embedded files (plus its own runtime at /wails/runtime.js) to the webview
 // and App is a Wails service whose exported methods JS calls by name
 // (window.wails.Call.ByName("<pkg>.App.<Method>")).
 //
-// Like the Fyne window it stays thin: actions run the same in-process CLI
+// It stays thin: actions run the same in-process CLI
 // command a terminal user would type (Backend.Run), so window and CLI never
 // drift. The methods below are plain Go and are tested without a webview.
 package wui
@@ -22,13 +22,13 @@ import (
 	"sync"
 	"time"
 
-	"shiva.ddns.net/aerona-bot/archivum/internal/autosync"
-	"shiva.ddns.net/aerona-bot/archivum/internal/backup"
-	"shiva.ddns.net/aerona-bot/archivum/internal/config"
-	"shiva.ddns.net/aerona-bot/archivum/internal/gameinstall"
-	"shiva.ddns.net/aerona-bot/archivum/internal/i18n"
-	"shiva.ddns.net/aerona-bot/archivum/internal/launch"
-	"shiva.ddns.net/aerona-bot/archivum/internal/peicon"
+	"github.com/ItemRaro/archivum/internal/autosync"
+	"github.com/ItemRaro/archivum/internal/backup"
+	"github.com/ItemRaro/archivum/internal/config"
+	"github.com/ItemRaro/archivum/internal/gameinstall"
+	"github.com/ItemRaro/archivum/internal/i18n"
+	"github.com/ItemRaro/archivum/internal/launch"
+	"github.com/ItemRaro/archivum/internal/peicon"
 )
 
 // Backend is what the window needs from the rest of the program.
@@ -593,12 +593,15 @@ func (a *App) Detect(path string) (Detection, error) {
 }
 
 // Settings are the backup settings: BackupDir is the fixed main folder
-// (shown only); CopyDir, Keep and KeepAuto are editable.
+// (shown only); CopyDir, Keep, KeepAuto and RetentionDays (0 = off) are
+// editable. TrashDays is shown on Settings > Addons (SetTrashDays).
 type Settings struct {
-	BackupDir string `json:"backupDir"`
-	CopyDir   string `json:"copyDir"`
-	Keep      int    `json:"keep"`
-	KeepAuto  int    `json:"keepAuto"`
+	BackupDir     string `json:"backupDir"`
+	CopyDir       string `json:"copyDir"`
+	Keep          int    `json:"keep"`
+	KeepAuto      int    `json:"keepAuto"`
+	RetentionDays int    `json:"retentionDays"`
+	TrashDays     int    `json:"trashDays"`
 }
 
 // GetSettings reads the current settings from the config.
@@ -607,7 +610,28 @@ func (a *App) GetSettings() (Settings, error) {
 	if err != nil {
 		return Settings{}, err
 	}
-	return Settings{BackupDir: cfg.BackupDir, CopyDir: cfg.CopyDir, Keep: cfg.KeepManual, KeepAuto: cfg.KeepAuto}, nil
+	return Settings{BackupDir: cfg.BackupDir, CopyDir: cfg.CopyDir, Keep: cfg.KeepManual, KeepAuto: cfg.KeepAuto,
+		RetentionDays: cfg.RetentionDays, TrashDays: cfg.TrashDays}, nil
+}
+
+// daysArg is the `config retention-days|trash-days` value (0 = off).
+func daysArg(n int) string {
+	if n == 0 {
+		return "off"
+	}
+	return strconv.Itoa(n)
+}
+
+// SetTrashDays runs `archivum config trash-days <n|off>`.
+func (a *App) SetTrashDays(n int) Result {
+	cur, err := a.GetSettings()
+	if err != nil {
+		return result("", err)
+	}
+	if n == cur.TrashDays {
+		return Result{Out: a.t("nothing_changed")}
+	}
+	return result(a.b.Run("config", "trash-days", daysArg(n)))
 }
 
 // SaveSettings runs `archivum config <key> <value>` for every changed field.
@@ -626,6 +650,7 @@ func (a *App) SaveSettings(s Settings) Result {
 		{"copy-dir", copyDir, cur.CopyDir},
 		{"keep", strconv.Itoa(s.Keep), strconv.Itoa(cur.Keep)},
 		{"keep-auto", strconv.Itoa(s.KeepAuto), strconv.Itoa(cur.KeepAuto)},
+		{"retention-days", daysArg(s.RetentionDays), daysArg(cur.RetentionDays)},
 	} {
 		if k.val == "" || k.val == k.cur {
 			continue

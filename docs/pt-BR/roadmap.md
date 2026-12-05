@@ -15,65 +15,71 @@ jogo aberto, lista de addons dentro da WTF, retenção.
 ## Fase 2: sincronização entre máquinas
 
 Objetivo: jogar no desktop, pegar o notebook e encontrar as mesmas
-configurações de addons lá, sem copiar arquivos na mão. A configuração deve
-ser tão fácil quanto entrar no Google Drive, porque o archivum vai ser
-público.
+configurações de addons lá, sem copiar arquivos na mão. Detalhes em
+[sync.md](sync.md).
 
-Plano (detalhes em [sync.md](sync.md)). **Saiu na 0.4.0:** o backend de
-pasta sincronizada com `remote`, `push`, `pull` e `sync`.
+**Pronto:**
 
-- **Destinos de armazenamento atrás de uma única interface** (listar, enviar,
-  baixar, apagar), mais um manifesto remoto com checksums, para que um
-  arquivo sincronizado pela metade nunca seja oferecido. Você escolhe o
-  destino; para o archivum tanto faz. Ordem:
-  1. **Pasta sincronizada.** Qualquer pasta mantida em sincronia por outra
-     ferramenta (Syncthing, os apps de desktop do Google Drive, Dropbox ou
-     OneDrive, um compartilhamento de NAS, uma montagem do rclone).
-  2. **archivum-cloudsync**, nosso próprio servidor de sincronização, num
-     projeto separado que qualquer pessoa pode hospedar. Conta e senha, um
-     token revogável por dispositivo, criptografia de ponta a ponta (o
-     servidor só guarda dados cifrados). Acessível pela internet ou só por
-     um túnel privado (WireGuard, Tailscale, Twingate, Pangolin).
-  3. Depois: WebDAV, armazenamento compatível com S3, um repasse opcional
-     para o rclone e, por fim, login com Dropbox, OneDrive e Google Drive.
-- **Backups novos são avisados, nunca aplicados sozinhos.** Todo comando
-  avisa quando há um backup mais novo de outra máquina. O `archivum launch`
-  (abrir o jogo por ele) oferece aplicá-lo antes de o jogo abrir e, quando o
-  jogo fecha, faz o backup e envia. Um `archivum watch` opcional manda uma
-  notificação na área de trabalho.
-- **`archivum sync`** = envia o snapshot local mais novo, se ele for o mais
-  recente, ou baixa o remoto mais novo, se esse for o mais recente. Cada
-  máquina lembra o snapshot da última sincronização (a base). Duas máquinas
-  divergem quando as duas mudaram desde a base. Aí o archivum para, mostra os
-  dois lados (quando, qual máquina) e pergunta qual vale. Ele nunca
-  sobrescreve em silêncio.
-- **O que vai junto:** SavedVariables, atalhos, macros, layouts, `AddOns.txt`
-  e a lista de addons. **O que não vai:** `Config.wtf`, a menos que você
-  escolha (ele tem configurações de gráficos de cada máquina), e os arquivos
-  `*.old` e `cache.md5` do próprio WoW.
-- A identidade entre máquinas é a versão do jogo mais a pasta da conta na
-  WTF. Essas já são as chaves usadas no nome dos backups, então não vai ser
-  preciso migrar nada.
+- **Pasta sincronizada** (0.4.0): qualquer pasta mantida em sincronia por
+  outra ferramenta (Syncthing, os apps de desktop do Google Drive, Dropbox
+  ou OneDrive, uma pasta de rede, uma montagem do rclone). `remote`,
+  `push`, `pull`, `sync`.
+- **archivum-cloudsync** (0.6.0-beta), nosso próprio servidor de
+  sincronização, num projeto separado que qualquer pessoa pode hospedar:
+  conta e senha, uma sessão revogável por PC, criptografia de ponta a
+  ponta (o servidor só guarda dados cifrados). Entrar na conta pela janela
+  ou pela CLI já a torna o destino da sincronização.
+- **Sincronização automática no app da bandeja**: a cada intervalo envia
+  os backups novos e baixa os dos outros PCs. Nunca restaura sozinha e não
+  faz nada com o jogo aberto; quando o jogo fecha, faz o backup, instala os
+  addons da fila e depois sincroniza.
+- **As mesmas configurações em todo PC**: as configurações do próprio
+  archivum também vão para a conta do Cloudsync (as compartilhadas e as
+  pastas dos jogos de cada PC).
+- **Identidade do PC**: todo backup registra o PC que o fez;
+  Configurações > Este PC lista os PCs da conta.
+- O `archivum sync` só restaura depois de mostrar o plano e perguntar,
+  mantém o `Config.wtf` (gráficos) deste PC e para quando os dois lados
+  mudaram.
+
+**Ainda planejado:**
+
+- `archivum launch` (abrir o jogo pelo archivum: oferecer um backup mais
+  novo antes, fazer backup e sincronizar depois) e `archivum watch`.
+- Sincronizar o `Config.wtf` como opção.
+- Mais destinos: WebDAV, armazenamento compatível com S3, um repasse para o
+  rclone e, depois, login com Dropbox, OneDrive e Google Drive.
 
 ## Fase 3: addons via CurseForge
 
-- `archivum search`, `install`, `uninstall`, `update`, `list`, usando a API
-  da CurseForge (precisa de uma chave de API em console.curseforge.com).
-- Um arquivo de controle registra quais pastas cada projeto da CurseForge
-  instalou, para a desinstalação ser limpa mesmo em addons com muitas pastas
-  (DBM, EllesmereUI).
-- Toda atualização ou desinstalação faz um backup automático antes.
-- `archivum adopt` reconhece os addons que você já tem, primeiro pelo
-  `## X-Curse-Project-ID` do `.toc`, depois pela comparação de fingerprints da
-  CurseForge.
-- Depois de uma restauração ou sincronização, `archivum install --missing`
-  instala os addons que a configuração espera.
+**Pronto:**
+
+- Instalar um addon de um `.zip` ou de um link de download da CurseForge,
+  também pelo botão **Install** do site da CurseForge (links `curseforge://`
+  abrem no archivum). Todo zip é conferido antes de gravar qualquer coisa;
+  pastas substituídas vão para uma lixeira do archivum (esvaziada só se
+  você definir uma retenção em dias para ela).
+- Uma fila de instalação enquanto o jogo está aberto, instalada quando ele
+  fecha (depois do backup automático).
+- Desinstalar (para a lixeira) e a comparação com um backup: addons
+  faltando, desatualizados e a mais, agrupados por addon (inclusive addons
+  de várias pastas sem id da CurseForge).
+
+**Ainda planejado** (precisa de uma chave de API em console.curseforge.com):
+
+- `archivum search` e `update`, usando a API da CurseForge.
+- `archivum adopt`: reconhecer os addons que você já tem, pelo
+  `## X-Curse-Project-ID` do `.toc` e depois pela comparação de
+  fingerprints da CurseForge.
+- Depois de uma restauração ou sincronização, instalar os addons que a
+  configuração espera (`install --missing`).
+- Um arquivo de controle com as pastas que cada projeto da CurseForge
+  instalou.
 - Limitação: alguns autores bloqueiam downloads por ferramentas de terceiros.
   O archivum vai avisar e pular esse addon, em vez de contornar o bloqueio.
 
 ## Depois
 
-- Detecção de processos no Windows.
 - Uma pequena interface de terminal (TUI).
 - Backups `--full` opcionais incluindo `Interface/AddOns`, para addons que
   não estão na CurseForge.

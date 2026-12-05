@@ -1,6 +1,6 @@
-# Usage
+# Command line (CLI)
 
-> 🇧🇷 [Versão em português](pt-BR/usage.md)
+> 🇧🇷 [Versão em português](pt-BR/cli.md)
 
 ```
 archivum <command> [flags] [arguments]
@@ -99,13 +99,14 @@ its version.
 
 ### `archivum prune`
 
-Deletes the oldest backups beyond the limits. Manual and automatic backups
-are counted separately.
+Deletes the old backups the retention rules drop. Manual and automatic
+backups are counted separately.
 
 | Flag | Meaning |
 | --- | --- |
 | `--keep N` | Manual backups to keep (default: config, 20) |
 | `--keep-auto N` | Automatic backups to keep (default: config, 10) |
+| `--days D` | Keep backups for D days (default: config `retention-days`, off). With it, `--keep`/`--keep-auto` are the minimum kept instead of the maximum |
 | `--dry-run` | Only show what would be deleted |
 
 `archivum backup` already prunes automatically with the configured limits.
@@ -166,11 +167,12 @@ failed copy leaves nothing half-written. The copy is readable only by you
 In the window: each backup row has **Export...** (system save dialog;
 when the chosen file exists, the window asks before replacing it).
 
-## Sync (early)
+## Sync
 
-The first sync commands. They move backups between this PC and a
-**remote**; they never change WTF. See [sync.md](sync.md) for the design
-and what's still to come (`archivum sync`, `launch`).
+These commands move backups between this PC and a **remote**: a synced
+folder (Syncthing, a cloud drive app, a NAS share) or a Cloudsync account.
+`remote`, `push` and `pull` never change WTF; `sync` restores only after
+showing the plan and asking. How it decides: [sync.md](sync.md).
 
 ### `archivum remote [show | set folder <path> | set cloud | off]`
 
@@ -231,14 +233,18 @@ the name of a local one but different content stays on the remote and is
 reported as `Conflict:`. The last line is always
 `Background sync: pushed N, downloaded M, conflicts K.`
 
-### `archivum cloud` (preview)
+### `archivum cloud`
 
-Account on an [archivum-cloudsync](https://shiva.ddns.net/aerona-bot/archivum-cloudsync)
+Account on an [archivum-cloudsync](https://github.com/ItemRaro/archivum-cloudsync)
 server (self-hostable). Signing in makes it the sync remote by itself (see
 [sync](sync.md)) and syncs the settings once (`archivum settings sync`).
 
-- `archivum cloud signup <username> [--server URL] [--invite CODE] [--email E] [--device NAME]`
-- `archivum cloud login <username> [--server URL] [--device NAME]`
+- `archivum cloud signup <username> [--server URL] [--invite CODE] [--email E]`
+- `archivum cloud login <username> [--server URL]`
+
+  The server lists the session under this PC's name (`archivum device set
+  --name`, window: Settings > This PC; default = the host name). There is
+  no separate name at sign-in.
 - `archivum cloud use`: the step that runs after every sign-in, by hand (the
   account becomes the sync remote, settings synced once). A synced-folder
   remote stops being used (nothing in it is deleted); for a Drive/Syncthing
@@ -270,7 +276,10 @@ doesn't). The name defaults to the host name; the comment is free text
 - `archivum device`: this PC's name, id and comment; with a Cloudsync remote
   also the account's PCs (last seen, number of backups, comment).
 - `archivum device set --name "Gaming PC" --comment "living room"`: changes
-  them (with Cloudsync, the account's list too).
+  them (with Cloudsync, the account's list too). A new name also renames
+  this PC's Cloudsync session when signed in; a server older than
+  archivum-cloudsync 0.3.0 can't do that, so the session keeps its old name
+  until the next sign-in (the command says so).
 - `archivum device forget <id>`: removes another PC from the account's list;
   its backups stay.
 - `archivum device --json`: the same as JSON for scripts (`this`, `cloud`,
@@ -361,7 +370,8 @@ folders are skipped.
 
 `--compare <latest|N|file>` compares a backup's addon list with what is
 installed: how many are missing, need an update or are fine, then the list
-(addons made of many folders are shown once). Handy after reinstalling the
+(addons made of many folders are shown once; the counts are addons too,
+with the folder count in parentheses when it differs). Handy after reinstalling the
 game, before or after restoring:
 
 ```sh
@@ -407,7 +417,8 @@ The whole zip is checked before anything is written:
 Files are unpacked into a temporary folder next to `AddOns` and then moved
 into place. Folders that are already installed are only replaced after you
 confirm (or with `--yes`), and the old ones are **moved** to
-`Interface/archivum-trash/<time>/`, never deleted. `--dry-run` only shows
+`Interface/archivum-trash/<time>/`, not deleted (only `config trash-days`
+empties old trash folders). `--dry-run` only shows
 what would be installed. Refused while the game is running, unless you
 add `--queue` (see below). WTF is never touched.
 
@@ -484,6 +495,8 @@ With no arguments, shows the config file path and the current settings.
 | `archivum config copy-dir <path\|off>` | Optional copy folder: every new backup is also copied there (see [`archivum copies`](#archivum-copies)) |
 | `archivum config keep <N>` | Manual backups kept per game |
 | `archivum config keep-auto <N>` | Automatic backups kept per game |
+| `archivum config retention-days <N\|off>` | Keep backups for N days (1 to 3650). The keep counts then become the minimum: the newest ones of each kind always stay. `off` (default) = only the keep counts apply. See [Retention](backups.md#retention) |
+| `archivum config trash-days <N\|off>` | Empty folders in `Interface/archivum-trash` older than N days after the next addon install, uninstall or queue run (never while the game runs). `off` (default) = the trash is kept |
 | `archivum config language <en\|pt-BR\|auto>` | Language of the window (`auto` = system language) |
 | `archivum config sync-interval <minutes\|default>` | How often the tray app syncs (5 to 1440 minutes; default 30) |
 | `archivum config sync-pause <on\|off>` | Pause the tray app's automatic syncs (the game-exit backup still happens) |
@@ -495,17 +508,10 @@ With no arguments, shows the config file path and the current settings.
 With no command, opens the desktop window. Details in
 [Desktop window](gui.md).
 
-### `archivum ui`
-
-Deprecated: the window replaces it, and it will be removed in a later
-release. Starts the local web UI and opens it in the browser. `--port N`
-picks the port (default: a random free one), `--no-browser` only prints the
-link. Details in [Web UI](ui.md).
-
 ### `archivum update [check] [--json] | install`
 
 Asks archivum's public update server
-(`https://sync.archivum.occuria.com.br/updates/v1/archivum`, no account or
+(`https://releases.archivum.occuria.com.br/updates/v1/archivum`, no account or
 token; `ARCHIVUM_UPDATES_URL` picks another one, empty = off) for the newest
 release and compares it with this version. `--json` prints the answer for
 scripts (`current`, `latest`, `newer`, `can_apply`, `error`).
@@ -522,6 +528,13 @@ another host are refused. Restart archivum afterwards. Builds from source
 In the window: **Settings > General > archivum updates** (*Check for a new
 version*, then *Update to X*), and the tray's *Check for updates* also
 notifies when a new version exists.
+
+While it runs (tray), archivum also checks by itself about **once a day**
+(the first time two minutes after start, then a day after the previous
+check, also across restarts) and shows **one notification per new
+version**; it never installs anything by itself. Nothing is checked while
+the game runs or while the game-exit backup is being made. The state is
+kept in `update-check.json` in archivum's data folder.
 
 ### `archivum version`
 

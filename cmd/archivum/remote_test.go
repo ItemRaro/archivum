@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"shiva.ddns.net/aerona-bot/archivum/internal/testutil"
+	"github.com/ItemRaro/archivum/internal/testutil"
 )
 
 // Two machines (own config, install and backup folder) share one synced
@@ -22,7 +22,7 @@ func TestPushPullTwoMachines(t *testing.T) {
 	}
 	use := func(m machine) { t.Setenv("ARCHIVUM_CONFIG", m.cfg) }
 	sv := func(m machine) string {
-		return filepath.Join(filepath.Dir(m.exe), "WTF", "Account", "300954433#1", "SavedVariables", "Auctionator.lua")
+		return filepath.Join(filepath.Dir(m.exe), "WTF", "Account", "123456789#1", "SavedVariables", "Auctionator.lua")
 	}
 
 	a := setup()

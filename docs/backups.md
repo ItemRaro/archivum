@@ -95,8 +95,8 @@ without extra tools.
   "flavor": "forever",
   "product": "wowf",
   "game_version": "1.60.1.71139",
-  "accounts": ["300954433#1"],
-  "characters": ["300954433#1/91/Lylleen-Cappin", "..."],
+  "accounts": ["123456789#1"],
+  "characters": ["123456789#1/91/Lylleen-Cappin", "..."],
   "addons": [{"folder": "Auctionator", "title": "Auctionator", "version": "354", "curse_id": 21500}],
   "wtf_hash": "sha256 of every file's path and content",
   "files": 334,
@@ -143,6 +143,26 @@ After every backup, the oldest files beyond the limits are deleted:
 
 The two kinds are counted separately, so a burst of restores never pushes
 out your manual backups. `archivum prune --dry-run` shows what would go.
+
+### Keeping backups for a number of days
+
+`archivum config retention-days N` (Settings > Backups > *Keep for
+(days)*) keeps backups for N days instead. The keep counts then become a
+**minimum**: a backup is deleted only when it is older than N days **and**
+not one of the newest 20 manual / 10 automatic. So after a long break from
+the game you still have your last backups, and while you play a lot, more
+than 20 backups can stay if they are recent. `off` (default) goes back to
+the plain limits above.
+
+### Addon trash
+
+Uninstalled and replaced addons are moved to `Interface/archivum-trash`,
+so you can undo. That folder is kept unless you turn on
+`archivum config trash-days N` (Settings > Addons > *Addon trash*): then,
+after each addon install, uninstall or queue run, trash folders older than
+N days are deleted. Only the dated folders archivum made are touched.
+
+Both settings go to the Cloudsync account with the other shared settings.
 
 ## Doing it by hand
 

@@ -8,8 +8,8 @@ import (
 	"path/filepath"
 	"testing"
 
-	"shiva.ddns.net/aerona-bot/archivum/internal/cloudsynctest"
-	"shiva.ddns.net/aerona-bot/archivum/internal/remote"
+	"github.com/ItemRaro/archivum/internal/cloudsynctest"
+	"github.com/ItemRaro/archivum/internal/remote"
 )
 
 func newBackend(t *testing.T, f *cloudsynctest.Server, signup bool) *Backend {

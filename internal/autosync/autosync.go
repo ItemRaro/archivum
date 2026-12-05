@@ -8,7 +8,9 @@
 //   - when the game exits, it waits Settle (WoW writes SavedVariables on
 //     the way out), then runs Exit (game-exit backup, then the addon
 //     install queue) and Sync, in that order;
-//   - otherwise Sync runs every Interval unless the user paused it.
+//   - otherwise Sync runs every Interval unless the user paused it;
+//   - Daily (the app-update check) runs about once a day on an idle poll,
+//     never while the game runs or its exit is being handled.
 //
 // CheckNow is the user's "check for updates" click: it runs Sync at once,
 // even when paused or while the game runs (manual actions are allowed;
@@ -53,15 +55,46 @@ type Scheduler struct {
 	// Manual runs for CheckNow; nil = Sync. Lets the caller tell the
 	// user's click (always report) from the timer (report news only).
 	Manual func(ctx context.Context)
+	// Daily runs about once per DailyEvery (default 24 h) on a poll where
+	// the game isn't running and no game-exit sequence is pending (the
+	// app-update check). Paused sync doesn't stop it. nil = none. The
+	// first run is at the time given to SetDailyNext (zero = first poll).
+	Daily      func(ctx context.Context)
+	DailyEvery time.Duration
 
 	mu         sync.Mutex
 	paused     bool
 	wasRunning bool
 	exitAt     time.Time
 	next       time.Time
+	dailyNext  time.Time
 	lastSync   time.Time
 	manual     chan struct{}
 	once       sync.Once
+}
+
+// DefaultDaily is the Daily period when DailyEvery is zero.
+const DefaultDaily = 24 * time.Hour
+
+// SetDailyNext sets when Daily is due next (e.g. from the last check the
+// caller saved, so a restart doesn't check again).
+func (s *Scheduler) SetDailyNext(t time.Time) {
+	s.mu.Lock()
+	s.dailyNext = t
+	s.mu.Unlock()
+}
+
+// DailyDue says whether Daily should run at now, and if so books the
+// next one. Never while the game runs or a game exit is being handled
+// (game performance first; the exit backup goes before anything else).
+func (s *Scheduler) DailyDue(now time.Time, running bool) bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.Daily == nil || running || s.wasRunning || !s.exitAt.IsZero() || now.Before(s.dailyNext) {
+		return false
+	}
+	s.dailyNext = now.Add(or(s.DailyEvery, DefaultDaily))
+	return true
 }
 
 // Status is a snapshot for the window and the tray.
@@ -177,7 +210,8 @@ func (s *Scheduler) Run(ctx context.Context) {
 	defer t.Stop()
 	var settled <-chan time.Time // fires when a seen game exit has settled
 	step := func() {
-		switch s.Step(time.Now(), s.Running()) {
+		running := s.Running()
+		switch s.Step(time.Now(), running) {
 		case DoExit:
 			s.Exit(ctx)
 			if !s.isPaused() && ctx.Err() == nil {
@@ -187,6 +221,9 @@ func (s *Scheduler) Run(ctx context.Context) {
 		case DoSync:
 			s.Sync(ctx)
 			s.synced(time.Now())
+		}
+		if ctx.Err() == nil && s.DailyDue(time.Now(), running) {
+			s.Daily(ctx)
 		}
 		// Don't wait a whole poll after the settle time.
 		settled = nil

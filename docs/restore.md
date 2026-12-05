@@ -7,7 +7,7 @@ archivum restore <ref> [--char Name] [--addon Name] [--no-conf] [--dry-run] [--y
 ```
 
 `<ref>` is `latest`, `undo`, a number from `archivum list`, or a file name or
-path. See [usage](usage.md#picking-a-backup-ref).
+path. See [command line](cli.md#picking-a-backup-ref).
 
 ## What happens
 
@@ -154,6 +154,20 @@ archivum restore ~/Downloads/forever_2026-11-26_173012Z.tar.gz --no-conf
   different path.
 - If PC B lacks some addons, or has older versions, archivum lists them
   before you confirm.
+
+## A friend's settings
+
+A friend can send you a backup of theirs (`archivum export`, or the
+**Export...** button on a backup in the window). `archivum restore-friend
+<file>` (window: a game's card > **Restore a friend's settings...**)
+applies only their **account-wide addon settings** by default, written
+into your own account folder: your characters, keybinds and graphics stay
+yours. Optional: their `Config.wtf` (`--config`) and the folders of
+characters that exist on your side too (`--characters`). The plan also
+lists the addons their setup uses that you don't have or have in an older
+version. Same safety as any restore: the file is checked first, a safety
+backup comes first (`undo` goes back), and nothing is removed. Details:
+[command line](cli.md#archivum-restore-friend-file).
 
 ## Restoring a different flavor
 

@@ -19,7 +19,7 @@ import (
 	"strings"
 	"time"
 
-	"shiva.ddns.net/aerona-bot/archivum/internal/backup"
+	"github.com/ItemRaro/archivum/internal/backup"
 )
 
 // MaxObjectSize bounds a single backup on any backend. A real WTF folder is

@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"shiva.ddns.net/aerona-bot/archivum/internal/wui"
+	"github.com/ItemRaro/archivum/internal/wui"
 )
 
 // TestWailsSideCompact checks that the collapsed side menu is remembered:

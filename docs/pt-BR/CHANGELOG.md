@@ -9,6 +9,119 @@ e o projeto usa [Versionamento Semântico](https://semver.org/lang/pt-BR/spec/v2
 
 ## [Unreleased]
 
+## [0.7.0-beta] - 2026-12-05
+
+### Adicionado
+- Código-fonte público no GitHub (https://github.com/ItemRaro/archivum)
+  sob a PolyForm Noncommercial License 1.0.0
+  ([LICENSE.md](../../LICENSE.md)): livre para qualquer uso sem fins
+  lucrativos. O caminho do módulo Go agora é
+  `github.com/ItemRaro/archivum`.
+- Site `site/` para https://archivum.occuria.com.br: downloads (comandos
+  de uma linha + arquivos com SHA-256 lidos na hora do servidor de
+  atualizações, seu sistema primeiro), primeiros passos, a documentação
+  completa (estes `docs/*.md`, renderizados no navegador) e o link do
+  código; em inglês e português, com a mesma cara do app. HTML/CSS/JS
+  puros; o `site/build.sh` monta tudo e o `site/caddy.conf` é o bloco do
+  servidor.
+- Retenção em dias (opcional): `archivum config retention-days N` /
+  Configurações > Backups > *Guardar por (dias)* apaga backups com mais
+  de N dias, mas as quantidades viram o mínimo, então os backups mais
+  novos de cada tipo sempre ficam (uma pausa longa no jogo nunca apaga
+  todos). `archivum prune --days D` faz isso uma vez.
+  `archivum config trash-days N` / Configurações > Addons > *Lixeira de
+  addons* esvazia as pastas de `Interface/archivum-trash` com mais de N
+  dias depois da próxima instalação, desinstalação ou execução da fila de
+  addons. Os dois vêm desligados e vão junto com as configurações
+  compartilhadas do Cloudsync.
+- Instalador para Windows `install.ps1` (por usuário, sem administrador):
+  `irm https://releases.archivum.occuria.com.br/updates/v1/archivum/latest/archivum-install.ps1 | iex`
+  instala o `archivum.exe` em `%LOCALAPPDATA%\Programs\archivum` (tamanho
+  e SHA-256 conferidos), uma entrada no menu Iniciar, a pasta no `PATH` do
+  usuário e uma entrada em Configurações > Aplicativos; rodar de novo
+  atualiza. `-Uninstall` (também por Configurações > Aplicativos) remove
+  tudo isso, mais a entrada de iniciar com o Windows e o tratador de
+  `curseforge://`; `-Purge` também as configurações e os backups, depois
+  de perguntar; `-Local <arquivo>` instala a sua própria compilação. As
+  releases trazem ele como `archivum-install.ps1`.
+- O app da bandeja procura sozinho uma versão nova do archivum mais ou
+  menos uma vez por dia (Windows e Linux; a primeira 2 minutos depois de
+  abrir, depois um dia após a última, mesmo entre reinícios) e mostra um
+  aviso por versão nova. Nunca instala sozinho e nunca confere enquanto o
+  jogo roda ou o backup de saída do jogo está rodando. Estado em
+  `update-check.json` na pasta de dados; uma versão já avisada pelo
+  *Procurar atualizações* da bandeja não é avisada de novo.
+
+### Alterado
+- Textos da janela mais simples: o que o archivum salva e restaura (as
+  configurações do jogo e dos addons) em vez de nomes de pastas; a página
+  Instalar e Configurações > Addons explicam primeiro o jeito mais fácil
+  (ligar os links do CurseForge e clicar em Instalar no site do
+  CurseForge); as mensagens de desinstalar, fila e lixeira falam em
+  "lixeira do archivum" em vez de caminhos de pastas.
+- O servidor de atualizações ganhou endereço próprio,
+  `https://releases.archivum.occuria.com.br/updates/v1/archivum`
+  (instaladores, verificação de atualização no app e docs). O Cloudsync
+  continua em `sync.archivum.occuria.com.br`. Instalações da 0.6.0-beta
+  ainda perguntam no endereço antigo, que continua respondendo.
+- O `install.sh` não precisa mais de token do GitLab: as versões vêm só
+  do servidor público de atualizações, e a instalação em uma linha
+  funciona sem clone (`curl -fsSL .../latest/archivum-install.sh | bash`).
+  O `--token` é ignorado com um aviso, e o token salvo por instaladores
+  antigos é apagado. O timer diário do systemd só é instalado com a
+  atualização automática ligada (ele instala as versões novas); senão, a
+  verificação diária do app da bandeja avisa das versões novas, então
+  você não recebe mais dois avisos. Um timer antigo que só avisava é
+  removido. A desinstalação devolve os links `curseforge://` ao tratador
+  anterior.
+- O login no Cloudsync sempre dá à sessão o nome deste PC (Configurações >
+  Este PC, `archivum device set --name`; padrão = o nome do host): o campo
+  separado "Nome deste PC" no login e a opção `--device` de `cloud
+  signup|login` saíram, então o PC tem um nome só em todo lugar. A página
+  de login mostra esse nome com um botão "Mudar nome...". Renomear o PC
+  renomeia também a sessão logada (precisa do archivum-cloudsync 0.3.0;
+  servidores mais antigos mantêm o nome antigo da sessão até o próximo
+  login, com um aviso na saída).
+- Addons de várias pastas também são reconhecidos sem id do CurseForge:
+  uma pasta cujo nome começa com o nome de outra pasta instalada, do mesmo
+  autor (`## Author`), faz parte daquele addon. As 23 pastas do
+  EllesmereUI (WoW Forever, sem ids do CurseForge) agora aparecem como um
+  addon só em Gerenciar e Divergências, em vez de 23; algumas partes
+  faltando de um addon aparecem como uma entrada "EllesmereUI" com as
+  pastas que faltam. Plugins de outros autores (por exemplo
+  `ElvUI_WindTools`) continuam separados. `archivum addons --compare`,
+  `status`, o plano de restauração e o de restauração de um amigo também
+  agrupam usando a lista inteira de addons do backup: módulos faltando de
+  um addon instalado saem numa linha só, ex. `EllesmereUI parts:
+  EllesmereUIActionBars, EllesmereUINameplates`. As contagens de `addons
+  --compare` e `status` são de addons, do mesmo jeito que a janela, com o
+  número de pastas ao lado quando é diferente (`Missing: 1 (2 folders)`).
+
+### Removido
+- A janela Fyne antiga (0.5.x): o código dela (`internal/gui`), o
+  `./build.sh --fyne` e os jobs da CI que ainda a compilavam. A janela é só
+  a do Wails; um `go build` simples, sem a tag `wails`, não tem janela e
+  avisa isso (a CLI funciona igual). A CI não instala mais os headers de
+  OpenGL/X11/Wayland nem o MinGW, e a imagem de desenvolvimento
+  (`scripts/dev.Dockerfile`) ficou menor.
+- `archivum ui`, a página no navegador da 0.3.0 (obsoleta desde a 0.5.0):
+  use a janela. O `docs/ui.md` saiu junto.
+
+### Documentação
+- README reescrito: o que o archivum faz hoje, instalação (uma linha no
+  Linux e no Windows), compilação a partir do código, seções curtas de
+  GUI e CLI e com o que ele é feito; os detalhes ficam em `docs/`. O
+  `docs/usage.md` agora é `docs/cli.md` (linha de comando). O
+  `docs/installation.md` foi reescrito para os instaladores, as
+  atualizações e o download à mão; roadmap atualizado (Cloudsync,
+  sincronização automática e instalação de addons estão prontos); o
+  `docs/restore.md` explica como restaurar as configurações de um amigo.
+- `docs/gui.md` reescrito para a janela nova (ainda descrevia a janela
+  antiga em Fyne da 0.5): abas de cima e menus laterais, cartões dos
+  jogos, páginas de addons e fila, todas as páginas de Configurações, a
+  bandeja e o que fica bloqueado com o jogo aberto; capturas de tela novas.
+  O início rápido do README aponta para Jogos > Adicionar.
+
 ## [0.6.0-beta] - 2026-12-03
 
 Primeira release da janela nova (Wails): ícone na bandeja, temas,
@@ -371,7 +484,7 @@ Sincronização entre máquinas, primeiro backend: uma pasta sincronizada.
   texto do `--dry-run`) e execute, com ou sem `--no-conf`, e apague backups.
   Backup e restauração ficam bloqueados com o jogo aberto. Ela só escuta em
   127.0.0.1, exige o link da execução, confere Host, CSRF e mesma origem em
-  todo formulário, e não tem JavaScript. Veja [ui.md](ui.md).
+  todo formulário, e não tem JavaScript. Veja `docs/ui.md` (removido depois da 0.6.0-beta).
 
 ### Corrigido
 - Uma pasta de versão cujo produto não está no `.build.info` (por exemplo
@@ -467,13 +580,5 @@ Primeira versão: backup e restauração locais da pasta WTF.
 - Documentação em inglês e português, e CI que gera binários estáticos para
   Linux (amd64, arm64) e Windows.
 
-[Unreleased]: https://shiva.ddns.net/aerona-bot/archivum/-/compare/v0.6.0-beta...main
-[0.6.0-beta]: https://shiva.ddns.net/aerona-bot/archivum/-/releases/v0.6.0-beta
-[0.5.2]: https://shiva.ddns.net/aerona-bot/archivum/-/releases/v0.5.2
-[0.5.1]: https://shiva.ddns.net/aerona-bot/archivum/-/releases/v0.5.1
-[0.5.0]: https://shiva.ddns.net/aerona-bot/archivum/-/tags/v0.5.0
-[0.4.0]: https://shiva.ddns.net/aerona-bot/archivum/-/releases/v0.4.0
-[0.3.0]: https://shiva.ddns.net/aerona-bot/archivum/-/releases/v0.3.0
-[0.2.0]: https://shiva.ddns.net/aerona-bot/archivum/-/releases/v0.2.0
-[0.1.1]: https://shiva.ddns.net/aerona-bot/archivum/-/releases/v0.1.1
-[0.1.0]: https://shiva.ddns.net/aerona-bot/archivum/-/releases/v0.1.0
+[Unreleased]: https://github.com/ItemRaro/archivum/compare/v0.7.0-beta...main
+[0.7.0-beta]: https://github.com/ItemRaro/archivum/releases/tag/v0.7.0-beta

@@ -9,8 +9,8 @@ import (
 	"strings"
 	"time"
 
-	"shiva.ddns.net/aerona-bot/archivum/internal/cloudsync"
-	"shiva.ddns.net/aerona-bot/archivum/internal/remote"
+	"github.com/ItemRaro/archivum/internal/cloudsync"
+	"github.com/ItemRaro/archivum/internal/remote"
 )
 
 // device shows or changes this install's sync identity (config Device):
@@ -49,6 +49,10 @@ func (a *app) device(args []string) error {
 		if set["comment"] {
 			cp = comment
 		}
+		old := ""
+		if a.cfg.Device != nil {
+			old = a.cfg.Device.Name
+		}
 		if err := a.cfg.SetDevice(np, cp); err != nil {
 			return err
 		}
@@ -59,6 +63,9 @@ func (a *app) device(args []string) error {
 		a.printf("This PC: %s\n", d.Name)
 		if d.Comment != "" {
 			a.printf("Comment: %s\n", d.Comment)
+		}
+		if d.Name != old {
+			a.renameCloudSession(d.Name)
 		}
 		if cb := a.cloudBackend(); cb != nil {
 			from := remote.Origin{Device: d.ID, Machine: d.Name, Comment: d.Comment}

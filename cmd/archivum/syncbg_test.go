@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"shiva.ddns.net/aerona-bot/archivum/internal/testutil"
+	"github.com/ItemRaro/archivum/internal/testutil"
 )
 
 // sync --background between two PCs: pushes manual + game-exit backups,
@@ -25,7 +25,7 @@ func TestSyncBackground(t *testing.T) {
 		cli(t, "remote", "set", "folder", shared)
 		return m
 	}
-	const sv = "Account/300954433#1/SavedVariables/Auctionator.lua"
+	const sv = "Account/123456789#1/SavedVariables/Auctionator.lua"
 	write := func(m machine, s string) {
 		t.Helper()
 		p := filepath.Join(filepath.Dir(m.exe), "WTF", filepath.FromSlash(sv))

@@ -8,9 +8,9 @@ import (
 	"strings"
 	"time"
 
-	"shiva.ddns.net/aerona-bot/archivum/internal/addonqueue"
-	"shiva.ddns.net/aerona-bot/archivum/internal/autosync"
-	"shiva.ddns.net/aerona-bot/archivum/internal/config"
+	"github.com/ItemRaro/archivum/internal/addonqueue"
+	"github.com/ItemRaro/archivum/internal/autosync"
+	"github.com/ItemRaro/archivum/internal/config"
 )
 
 // addonQueue is the same queue folder the CLI uses.
@@ -43,7 +43,9 @@ func (a *App) newScheduler() *autosync.Scheduler {
 		Exit:    func(context.Context) { a.gameExited() },
 		Sync:    func(context.Context) { a.autoSyncRun() },
 		Manual:  func(context.Context) { a.notifyCheck(a.backgroundSync(false)); a.notifyAppUpdate() },
+		Daily:   func(context.Context) { a.dailyUpdateCheck() },
 	}
+	s.SetDailyNext(a.dailyUpdateNext(time.Now()))
 	if cfg, err := a.b.LoadConfig(); err == nil {
 		if cfg.SyncInterval > 0 {
 			s.Interval = time.Duration(cfg.SyncInterval) * time.Minute

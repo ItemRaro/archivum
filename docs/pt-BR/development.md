@@ -6,11 +6,8 @@
 
 ```
 cmd/archivum/          CLI: só leitura de argumentos e saída; sem argumentos = a janela
-cmd/archivum/gui_wails.go inicia a janela Wails (build tag `wails`; a janela das releases desde a 0.6.0-beta)
-cmd/archivum/gui_fyne.go  inicia a janela Fyne antiga (build sem a tag `wails`; 0.5.x, fora das releases)
-cmd/archivum/ui.go     `archivum ui` (obsoleto): net/http + html/template
-cmd/archivum/ui/       modelos das páginas e CSS embutidos (sem JavaScript)
-internal/gui/          a janela antiga do programa (Fyne): páginas, diálogos, bandeiras desenhadas
+cmd/archivum/gui_wails.go inicia a janela (build tag `wails`)
+cmd/archivum/gui_none.go  builds sem a tag `wails` (testes, `go build`): sem janela, a CLI funciona
 internal/wui/          a janela (Wails): métodos Go ligados à página
 internal/wui/frontend/ a página dela: HTML + CSS + JavaScript puros, embutidos, sem npm
 internal/peicon/       o ícone do próprio exe do jogo (recursos PE) para os cartões
@@ -26,11 +23,15 @@ internal/syncstate/    base de sincronização da máquina (state.json)
 internal/proc/         "o jogo está aberto?" (/proc do Linux, entende Wine)
 internal/testutil/     instalações falsas do WoW para os testes
 docs/                  documentação em inglês; docs/pt-BR/ tem a versão em português
+install.sh, install.ps1  os instaladores de Linux e Windows (servidor público de atualizações, sem token)
+build.sh, run.sh       compilar / compilar e rodar a partir de um clone
+scripts/               imagem de dev, janela no Xvfb, testes dos instaladores, ícones
+site/                  o site archivum.occuria.com.br (HTML/CSS/JS puros); site/build.sh → dist/site
 ```
 
 Regras que o código segue:
 
-- **Só a biblioteca padrão, mais o [Wails](https://wails.io) para a janela (e o [Fyne](https://fyne.io) para a antiga).**
+- **Só a biblioteca padrão, mais o [Wails](https://wails.io) para a janela.**
   Nenhum outro módulo de terceiros. No Linux a janela precisa de cgo, GTK 3
   e WebKitGTK 4.1 (veja
   [instalação](installation.md#compilar-a-partir-do-código)).
@@ -50,33 +51,25 @@ Regras que o código segue:
 
 ```sh
 go test ./...                # todos os testes
-go test -race ./...          # o que a CI roda (precisa de cgo)
+go test -race ./...          # o que a CI roda (o detector de corrida precisa do gcc)
 go vet ./...
 golangci-lint run ./...      # errcheck, staticcheck, unused (.golangci.yml)
 ```
 
-Sem os headers C instalados, rode tudo na imagem de desenvolvimento
-(`scripts/dev.Dockerfile`: Go, gcc, os headers, MinGW, Xvfb, xdotool,
-golangci-lint):
+Sem a tag `wails` o código é Go puro, então esses comandos não precisam de
+headers C. A janela em si precisa de GTK 3 + WebKitGTK 4.1; a imagem de
+desenvolvimento tem tudo (`scripts/dev.Dockerfile`: Go, gcc, headers de
+GTK/WebKit, Xvfb, xdotool, D-Bus, golangci-lint):
 
 ```sh
 docker build -f scripts/dev.Dockerfile -t archivum-dev scripts
 scripts/dev.sh go test -race ./...
 scripts/dev.sh golangci-lint run ./...
-scripts/dev.sh go build -o .build/archivum ./cmd/archivum
-scripts/dev.sh scripts/gui-smoke.sh .build/smoke 930,145   # a janela de verdade no Xvfb
 ```
 
-O `gui-smoke.sh` monta uma instalação falsa, abre a janela de verdade num
-display virtual, clica nos pontos `x,y` dados com o xdotool e salva um
-screenshot `xwd` depois de cada um (converta com `ffmpeg -i 00.xwd 00.png`).
-
-A janela é testada sem tela com o driver de testes do Fyne
-(`cmd/archivum/gui_fyne_test.go`): os testes clicam nos botões de verdade e
-conferem backup, restauração (prévia, confirmação, arquivos de volta),
-apagar, o bloqueio com o jogo aberto, a troca de idioma e a página de
-configurações. O `internal/i18n` falha se uma chave faltar num idioma, não
-for usada ou tiver verbos `%` diferentes.
+O `internal/i18n` falha se uma chave faltar num idioma, não for usada ou
+tiver verbos `%` diferentes. Os testes da janela estão em
+[Janela Wails](#janela-wails).
 
 Os testes montam uma instalação falsa realista numa pasta temporária
 (`internal/testutil`), com `.build.info`, WTF com contas, reinos e
@@ -96,12 +89,12 @@ diff -r /tmp/original "$WTF" && echo idênticas
 
 ## Janela Wails
 
-A janela passou do Fyne para o [Wails](https://wails.io) (a visualização
-web do sistema: WebKitGTK no Linux, WebView2 no Windows), porque uma página
-web consegue ter visual moderno e se adaptar ao tamanho da janela. Ela é a
-janela das releases desde a 0.6.0-beta; a janela Fyne antiga continua no
-código (build sem a tag `wails`, `./build.sh --fyne`), mas não sai mais nas
-releases. A CLI é a mesma.
+A janela usa o [Wails](https://wails.io) (a visualização web do sistema:
+WebKitGTK no Linux, WebView2 no Windows), porque uma página web consegue
+ter visual moderno e se adaptar ao tamanho da janela. Ela substituiu a
+janela Fyne da 0.5.x na 0.6.0-beta, e o código do Fyne foi removido depois
+dela. Um build sem a tag `wails` não tem janela (avisa e sai); a CLI é a
+mesma.
 
 - A página é HTML, CSS e JavaScript puros em `internal/wui/frontend/`,
   embutidos com `go:embed`. Sem framework JavaScript, sem npm, sem bundler,
@@ -130,7 +123,10 @@ releases. A CLI é a mesma.
   (backup, bloqueio com o jogo aberto, prévia e restauração, apagar,
   comparação de addons, configurações, tamanhos, idioma, procurar, esquecer,
   lista de links permitidos).
-- Janela de verdade no Xvfb (a imagem de dev tem o WebKitGTK):
+- Janela de verdade no Xvfb (a imagem de dev tem o WebKitGTK). O
+  `gui-smoke.sh` monta uma instalação falsa, abre a janela num display
+  virtual, clica nos pontos `x,y` dados com o xdotool e salva um screenshot
+  `xwd` depois de cada um (converta com `ffmpeg -i 00.xwd 00.png`):
 
   ```sh
   scripts/dev.sh go build -tags wails,gtk3,production -o .build/archivum-wails ./cmd/archivum
@@ -170,16 +166,15 @@ releases. A CLI é a mesma.
 ## Compilar e rodar a partir de um clone
 
 ```sh
-git clone https://shiva.ddns.net/aerona-bot/archivum.git && cd archivum
+git clone https://github.com/ItemRaro/archivum.git && cd archivum
 git checkout dev
 ./run.sh              # compila se o código mudou e abre a janela
 ./run.sh status       # qualquer subcomando; ./run.sh --tray abre na bandeja
 ./build.sh --windows  # dist/archivum.exe (Go puro, sem cgo)
 ```
 
-O `./build.sh` compila a janela Wails para este PC em `dist/archivum`
-(`--fyne` = a janela antiga da 0.5.x). Precisa de Go, gcc, pkg-config, GTK 3
-e WebKitGTK 4.1 (Arch/CachyOS: `sudo pacman -S --needed go gcc pkgconf gtk3
+O `./build.sh` compila a janela Wails para este PC em `dist/archivum`.
+Precisa de Go, gcc, pkg-config, GTK 3 e WebKitGTK 4.1 (Arch/CachyOS: `sudo pacman -S --needed go gcc pkgconf gtk3
 webkit2gtk-4.1`) e avisa o que estiver faltando. O CI compila com o mesmo
 script.
 
@@ -197,13 +192,14 @@ versão. Um push novo cancela o pipeline anterior que ainda estiver rodando:
 
 | Etapa | Jobs |
 | --- | --- |
-| check | `fmt` (gofmt), `vet`, `lint` (golangci-lint) |
-| test | `go test -race` com cobertura |
-| build | `build:wails-linux` e `build:wails-windows` com o `./build.sh` (sempre; em tags são os binários da release `archivum-linux-amd64` e `archivum-windows-amd64.exe`, com a versão da tag); a janela Fyne antiga `build:linux` e `build:windows` (MinGW) só na `main` e em MRs para a `main`, nunca nas releases |
-| release | tags `vX.Y.Z` e tags de pré-lançamento `vX.Y.Z-beta[.N]` (também `-alpha`, `-rc`): gera o `SHA256SUMS`, envia os binários para o registro de pacotes e cria a release no GitLab |
+| check | `fmt` (gofmt), `vet`, `lint` (golangci-lint), `shellcheck` (todos os scripts shell), `powershell` (PSScriptAnalyzer + `scripts/install_ps1_test.ps1`: o `install.ps1` contra um servidor de atualizações falso, PowerShell 7 no Linux) |
+| test | `go test -race` com cobertura; `install-test` (`scripts/install_test.sh`: o `install.sh` contra um servidor de atualizações falso num HOME temporário) |
+| build | `build:wails-linux` e `build:wails-windows` com o `./build.sh` (sempre; em tags são os binários da release `archivum-linux-amd64` e `archivum-windows-amd64.exe`, com a versão da tag) |
+| release | tags `vX.Y.Z` e tags de pré-lançamento `vX.Y.Z-beta[.N]` (também `-alpha`, `-rc`): gera o `SHA256SUMS`, envia os binários, os dois instaladores e o ícone do menu para o registro de pacotes e cria a release no GitLab (o servidor de atualizações espelha de lá) |
 
-Todo job que compila instala antes o gcc e os headers de
-OpenGL/X11/Wayland (`apt-get` na imagem do Go, `apk` na do golangci-lint).
+Só o `build:wails-linux` instala headers C (GTK 3, WebKitGTK 4.1); o `vet`
+e o `lint` verificam o código da janela para Windows, onde o Wails é Go
+puro.
 
 ## Publicando uma versão
 

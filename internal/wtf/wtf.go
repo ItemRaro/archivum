@@ -48,7 +48,7 @@ func (c Character) Matches(sel string) bool {
 	return false
 }
 
-// Accounts lists account directories (e.g. "300954433#1").
+// Accounts lists account directories (e.g. "123456789#1").
 func Accounts(wtfDir string) ([]string, error) {
 	entries, err := os.ReadDir(filepath.Join(wtfDir, "Account"))
 	if os.IsNotExist(err) {

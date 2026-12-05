@@ -338,6 +338,16 @@ func (c *Client) RemoveDevice(ctx context.Context, id string) error {
 	return c.do(ctx, http.MethodDelete, "/devices/"+url.PathEscape(id), nil, nil)
 }
 
+// RenameDevice renames one of the account's sessions (PATCH
+// /devices/{id}, archivum-cloudsync 0.3.0+). Older servers answer 404
+// not_found for the unknown endpoint, like for an unknown id.
+func (c *Client) RenameDevice(ctx context.Context, id, name string) error {
+	if id == "" || strings.ContainsAny(id, "/?#%") {
+		return fmt.Errorf("bad device id %q", id)
+	}
+	return c.do(ctx, http.MethodPatch, "/devices/"+url.PathEscape(id), map[string]string{"name": name}, nil)
+}
+
 // ---- local session file ---------------------------------------------------
 
 // ErrNoSession means this machine is not signed in.

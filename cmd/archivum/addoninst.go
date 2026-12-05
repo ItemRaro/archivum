@@ -9,11 +9,11 @@ import (
 	"strings"
 	"time"
 
-	"shiva.ddns.net/aerona-bot/archivum/internal/addondl"
-	"shiva.ddns.net/aerona-bot/archivum/internal/addoninst"
-	"shiva.ddns.net/aerona-bot/archivum/internal/addonqueue"
-	"shiva.ddns.net/aerona-bot/archivum/internal/config"
-	"shiva.ddns.net/aerona-bot/archivum/internal/proc"
+	"github.com/ItemRaro/archivum/internal/addondl"
+	"github.com/ItemRaro/archivum/internal/addoninst"
+	"github.com/ItemRaro/archivum/internal/addonqueue"
+	"github.com/ItemRaro/archivum/internal/config"
+	"github.com/ItemRaro/archivum/internal/proc"
 )
 
 // gameClosed refuses AddOns writes while the game runs (WoW holds the
@@ -112,6 +112,7 @@ func (a *app) addonsInstall(args []string) (err error) {
 	if res.Trash != "" {
 		a.printf("Old folders moved to: %s\n", res.Trash)
 	}
+	a.pruneTrash(dir)
 	return nil
 }
 
@@ -189,6 +190,9 @@ func (a *app) addonsUninstall(args []string) error {
 	if len(res.Moved) > 0 {
 		a.printf("Moved to %s: %s\n", res.Trash, strings.Join(res.Moved, ", "))
 	}
+	if err == nil {
+		a.pruneTrash(s.Inst.AddOnsDir())
+	}
 	return err
 }
 
@@ -244,6 +248,9 @@ func (a *app) addonsQueue(args []string) error {
 			}
 		}
 		a.printf("Install queue: installed %d, failed %d.\n", len(outs)-failed, failed)
+		if len(outs) > failed && !stop() {
+			a.pruneTrash(s.Inst.AddOnsDir())
+		}
 		if err == nil && failed > 0 {
 			err = fmt.Errorf("%d queued install(s) failed; they stay in the queue", failed)
 		}

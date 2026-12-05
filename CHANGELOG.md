@@ -9,6 +9,110 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.7.0-beta] - 2026-12-05
+
+### Added
+- Public source code on GitHub (https://github.com/ItemRaro/archivum)
+  under the PolyForm Noncommercial License 1.0.0 ([LICENSE.md](LICENSE.md)):
+  free for any noncommercial use. The Go module path is now
+  `github.com/ItemRaro/archivum`.
+- Website `site/` for https://archivum.occuria.com.br: downloads (one-liners
+  + files with SHA-256 read live from the update server, your OS first),
+  getting started, the full documentation (these `docs/*.md`, rendered in
+  the browser) and the source link; English and Portuguese, same look as
+  the app. Plain HTML/CSS/JS; `site/build.sh` puts it together,
+  `site/caddy.conf` is the server block.
+- Retention in days (opt-in): `archivum config retention-days N` /
+  Settings > Backups > *Keep for (days)* deletes backups older than N
+  days, but the keep counts become the minimum, so the newest backups of
+  each kind always stay (a long break from the game never wipes them).
+  `archivum prune --days D` does it once. `archivum config trash-days N` /
+  Settings > Addons > *Addon trash* empties `Interface/archivum-trash`
+  folders older than N days after the next addon install, uninstall or
+  queue run. Both are off by default and travel with the Cloudsync shared
+  settings.
+- Windows installer `install.ps1` (per user, no admin):
+  `irm https://releases.archivum.occuria.com.br/updates/v1/archivum/latest/archivum-install.ps1 | iex`
+  installs `archivum.exe` into `%LOCALAPPDATA%\Programs\archivum` (size +
+  SHA-256 checked), a Start menu entry, the folder in the user `PATH` and
+  an entry in Settings > Apps; running it again updates. `-Uninstall`
+  (also from Settings > Apps) removes all of it plus the start-with-Windows
+  entry and the `curseforge://` handler, `-Purge` also the settings and
+  backups after asking, `-Local <file>` installs your own build. Releases
+  ship it as `archivum-install.ps1`.
+- The tray app checks for a new archivum version by itself about once a
+  day (Windows and Linux; first check 2 minutes after start, then a day
+  after the last one, also across restarts) and shows one notification
+  per new version. It never installs by itself and never checks while the
+  game runs or the game-exit backup runs. State in `update-check.json` in
+  the data folder; a version already announced by the tray's *Check for
+  updates* isn't announced again.
+
+### Changed
+- Simpler window texts: what archivum saves and restores (your game and
+  addon settings) instead of folder names; the Install page and
+  Settings > Addons explain the easiest way first (turn on CurseForge
+  links, then click Install on the CurseForge site); uninstall, queue and
+  trash messages say "archivum's trash" instead of folder paths.
+- The update server moved to its own address,
+  `https://releases.archivum.occuria.com.br/updates/v1/archivum`
+  (installers, in-app update check and docs). Cloudsync stays on
+  `sync.archivum.occuria.com.br`. Installs of 0.6.0-beta still ask the old
+  address, which keeps answering.
+- `install.sh` needs no GitLab token any more: releases come only from the
+  public update server, and the one-line install works without a clone
+  (`curl -fsSL .../latest/archivum-install.sh | bash`). `--token` is
+  ignored with a note, and the token saved by older installers is
+  deleted. The daily systemd timer is only installed with automatic
+  updates on (it installs new releases); otherwise the tray app's daily
+  check tells you about new versions, so you no longer get two
+  notifications. An old notify-only timer is removed. Uninstall gives
+  `curseforge://` links back to the previous handler.
+- Cloudsync sign-in always names the session after this PC (Settings >
+  This PC, `archivum device set --name`; default = the host name): the
+  separate "Name of this PC" field at sign-in and the `--device` option of
+  `cloud signup|login` are gone, so the PC has one name everywhere. The
+  sign-in page shows that name with a "Change name..." button. Renaming
+  the PC renames the signed-in session too (needs archivum-cloudsync
+  0.3.0; older servers keep the old session name until the next sign-in,
+  with a note in the output).
+- Addons made of many folders are also recognized without a CurseForge
+  ID: a folder whose name starts with another installed folder's name, by
+  the same author (`## Author`), is part of that addon. EllesmereUI's 23
+  folders (WoW Forever, no CurseForge IDs) now show as one addon in Manage
+  and Differences instead of 23; a few missing parts of an addon show as
+  one "EllesmereUI" entry listing the missing folders. Plugins by other
+  authors (e.g. `ElvUI_WindTools`) stay separate. `archivum addons
+  --compare`, `status`, the restore plan and the friend-restore plan group
+  with the backup's whole addon list too: missing modules of an installed
+  addon print as one line, e.g. `EllesmereUI parts: EllesmereUIActionBars,
+  EllesmereUINameplates`. The `addons --compare` and `status` counts are
+  addons the same way as the window, with the folder count next to them
+  when they differ (`Missing: 1 (2 folders)`).
+
+### Removed
+- The old Fyne window (0.5.x): its code (`internal/gui`), `./build.sh
+  --fyne` and the CI jobs that still built it. The window is the Wails one
+  only; a plain `go build` without the `wails` tag has no window and says
+  so (the CLI works the same). CI no longer installs the OpenGL/X11/Wayland
+  headers or MinGW, and the dev image (`scripts/dev.Dockerfile`) is smaller.
+- `archivum ui`, the browser page from 0.3.0 (deprecated since 0.5.0): use
+  the window. `docs/ui.md` is gone with it.
+
+### Documentation
+- README rewritten: what archivum does now, install (Linux and Windows
+  one-liners), build from source, short GUI and CLI sections and what it
+  is built with; the details live in `docs/`. `docs/usage.md` is now
+  `docs/cli.md` (command line). `docs/installation.md` rewritten for the
+  installers, updates and manual downloads; roadmap updated (Cloudsync,
+  automatic sync and addon installs are done); `docs/restore.md` explains
+  restoring a friend's settings.
+- `docs/gui.md` rewritten for the new window (it still described the old
+  0.5 Fyne window): top tabs and side menus, game cards, addon pages and
+  queue, every Settings page, the tray, and what is blocked while the game
+  runs; new screenshots. The README's quick start points at Games > Add
+  game.
+
 ## [0.6.0-beta] - 2026-12-03
 
 First release of the new window (Wails): tray icon, themes, addon install
@@ -353,7 +457,7 @@ Sync between machines, first backend: a synced folder.
   `--no-conf`, and delete backups. Backup and restore are blocked while the
   game is running. It listens on 127.0.0.1 only, needs the per-run link,
   checks Host, CSRF and same-origin on every form, and has no JavaScript.
-  See [docs/ui.md](docs/ui.md).
+  See `docs/ui.md` (removed after 0.6.0-beta).
 
 ### Fixed
 - A flavor folder whose product is missing from `.build.info` (for example a
@@ -446,13 +550,5 @@ First release: local backup and restore of the WTF folder.
 - Documentation in English and Portuguese, and CI that builds static
   binaries for Linux (amd64, arm64) and Windows.
 
-[Unreleased]: https://shiva.ddns.net/aerona-bot/archivum/-/compare/v0.6.0-beta...main
-[0.6.0-beta]: https://shiva.ddns.net/aerona-bot/archivum/-/releases/v0.6.0-beta
-[0.5.2]: https://shiva.ddns.net/aerona-bot/archivum/-/releases/v0.5.2
-[0.5.1]: https://shiva.ddns.net/aerona-bot/archivum/-/releases/v0.5.1
-[0.5.0]: https://shiva.ddns.net/aerona-bot/archivum/-/tags/v0.5.0
-[0.4.0]: https://shiva.ddns.net/aerona-bot/archivum/-/releases/v0.4.0
-[0.3.0]: https://shiva.ddns.net/aerona-bot/archivum/-/releases/v0.3.0
-[0.2.0]: https://shiva.ddns.net/aerona-bot/archivum/-/releases/v0.2.0
-[0.1.1]: https://shiva.ddns.net/aerona-bot/archivum/-/releases/v0.1.1
-[0.1.0]: https://shiva.ddns.net/aerona-bot/archivum/-/releases/v0.1.0
+[Unreleased]: https://github.com/ItemRaro/archivum/compare/v0.7.0-beta...main
+[0.7.0-beta]: https://github.com/ItemRaro/archivum/releases/tag/v0.7.0-beta

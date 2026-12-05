@@ -3,18 +3,17 @@ package wui
 import (
 	"context"
 	"errors"
-	"os"
 	"strings"
 	"time"
 
-	"shiva.ddns.net/aerona-bot/archivum/internal/cloudsync"
+	"github.com/ItemRaro/archivum/internal/cloudsync"
 )
 
 // CloudState is what the Settings > Cloudsync page shows.
 type CloudState struct {
 	SignedIn      bool   `json:"signedIn"`
 	DefaultServer string `json:"defaultServer"`
-	Device        string `json:"device"` // suggested name of this PC
+	Device        string `json:"device"` // this PC's name (Settings > This PC) = the session name
 	Server        string `json:"server"`
 	Username      string `json:"username"`
 	DeviceID      string `json:"deviceId"`
@@ -74,9 +73,9 @@ func when(t time.Time) string {
 
 // CloudStatus reports whether this PC is signed in, and the account usage.
 func (a *App) CloudStatus() (CloudState, error) {
-	st := CloudState{DefaultServer: cloudsync.DefaultServer, Device: "archivum"}
-	if h, err := os.Hostname(); err == nil && h != "" {
-		st.Device = h
+	st := CloudState{DefaultServer: cloudsync.DefaultServer}
+	if cfg, err := a.b.LoadConfig(); err == nil {
+		st.Device = cfg.PCName()
 	}
 	s, c, _, err := a.cloudClient()
 	if errors.Is(err, cloudsync.ErrNoSession) {
@@ -98,8 +97,9 @@ func (a *App) CloudStatus() (CloudState, error) {
 }
 
 // CloudSignIn signs in (or signs up) with a password typed in the window.
-// The password is used to derive the keys and then dropped.
-func (a *App) CloudSignIn(server, username, password, device string, signup bool, email, invite string) CloudResult {
+// The password is used to derive the keys and then dropped. The session
+// is named after this PC (Settings > This PC), never a separate name.
+func (a *App) CloudSignIn(server, username, password string, signup bool, email, invite string) CloudResult {
 	if a.b.SessionPath == nil {
 		return CloudResult{Result: Result{Err: "cloudsync is not available in this build"}}
 	}
@@ -123,6 +123,10 @@ func (a *App) CloudSignIn(server, username, password, device string, signup bool
 	ctx, cancel := a.cloudCtx()
 	defer cancel()
 	if _, err := c.Info(ctx); err != nil {
+		return CloudResult{Result: result("", err)}
+	}
+	device, err := a.pcDevice()
+	if err != nil {
 		return CloudResult{Result: result("", err)}
 	}
 	var s *cloudsync.Session
@@ -150,6 +154,25 @@ func (a *App) CloudSignIn(server, username, password, device string, signup bool
 		a.followConfigLang()
 	}
 	return CloudResult{Result: Result{Out: out}, Recovery: rec}
+}
+
+// pcDevice is this PC's name for the session; the first sign-in creates
+// the device (id + host name) like the CLI does.
+func (a *App) pcDevice() (string, error) {
+	cfg, err := a.b.LoadConfig()
+	if err != nil {
+		return "", err
+	}
+	d, changed, err := cfg.EnsureDevice()
+	if err != nil {
+		return "", err
+	}
+	if changed {
+		if err := cfg.Save(); err != nil {
+			return "", err
+		}
+	}
+	return d.Name, nil
 }
 
 // followConfigLang switches the window to the config's language when a

@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"shiva.ddns.net/aerona-bot/archivum/internal/testutil"
+	"github.com/ItemRaro/archivum/internal/testutil"
 )
 
 func cli(t *testing.T, args ...string) string {
@@ -38,7 +38,7 @@ func TestEndToEnd(t *testing.T) {
 		t.Fatal(out)
 	}
 
-	sv := filepath.Join(filepath.Dir(exe), "WTF", "Account", "300954433#1", "SavedVariables", "Auctionator.lua")
+	sv := filepath.Join(filepath.Dir(exe), "WTF", "Account", "123456789#1", "SavedVariables", "Auctionator.lua")
 	if err := os.WriteFile(sv, []byte("BROKEN"), 0o644); err != nil {
 		t.Fatal(err)
 	}

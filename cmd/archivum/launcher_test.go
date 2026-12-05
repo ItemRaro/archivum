@@ -8,8 +8,8 @@ import (
 	"strings"
 	"testing"
 
-	"shiva.ddns.net/aerona-bot/archivum/internal/launch"
-	"shiva.ddns.net/aerona-bot/archivum/internal/testutil"
+	"github.com/ItemRaro/archivum/internal/launch"
+	"github.com/ItemRaro/archivum/internal/testutil"
 )
 
 func TestLauncherCommand(t *testing.T) {

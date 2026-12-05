@@ -5,9 +5,9 @@ import (
 	"strings"
 	"testing"
 
-	"shiva.ddns.net/aerona-bot/archivum/internal/launch"
-	"shiva.ddns.net/aerona-bot/archivum/internal/testutil"
-	"shiva.ddns.net/aerona-bot/archivum/internal/wui"
+	"github.com/ItemRaro/archivum/internal/launch"
+	"github.com/ItemRaro/archivum/internal/testutil"
+	"github.com/ItemRaro/archivum/internal/wui"
 )
 
 // TestWailsLauncher drives the card's "Open Battle.net" + launcher command.

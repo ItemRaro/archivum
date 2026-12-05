@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="pt-BR" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>archivum: backups e addons do WoW</title>
+  <meta name="description" content="Instale addons do World of Warcraft pelos links do CurseForge e salve e restaure as configurações do jogo e de cada addon. Linux e Windows.">
+  <meta name="theme-color" content="#121317">
+  <meta property="og:title" content="archivum: The WoW Addon &amp; Config Manager">
+  <meta property="og:description" content="Addons pelo CurseForge, configurações salvas e restauradas com um clique, os mesmos ajustes em todos os PCs. Linux e Windows.">
+  <meta property="og:image" content="/assets/icon-256.png">
+  <link rel="icon" type="image/png" href="/assets/icon-64.png">
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <header class="top">
+    <a class="brand" href="/" aria-label="archivum">
+      <img src="/assets/icon-64.png" alt="" width="36" height="36">
+      <span class="brand-name">Archivum</span>
+    </a>
+    <nav class="nav" aria-label="menu">
+      <a href="#download" data-t="nav.download">Download</a>
+      <a href="/docs.html" data-t="nav.docs">Docs</a>
+      <a href="#" class="repo-link" hidden data-t="nav.repo">GitHub</a>
+    </nav>
+    <button class="flag" id="lang" type="button" title="English" aria-label="English">
+      <img src="/assets/flag-us.svg" alt="" width="30" height="20">
+    </button>
+  </header>
+
+  <main>
+    <section class="hero">
+      <img class="emblem" src="/assets/icon-256.png" alt="" width="200" height="200">
+      <div class="hero-text">
+        <p class="pill"><span class="dot"></span><span data-t="hero.beta">Beta aberto</span> <span class="ver" id="ver"></span></p>
+        <h1>Archivum</h1>
+        <p class="tagline">The WoW Addon &amp; Config Manager</p>
+        <p class="lead" data-t="hero.lead">Instale e atualize addons direto pelos links do CurseForge e guarde as configurações do jogo e de cada addon. Se algo der errado, ou se você trocar de PC, é só restaurar.</p>
+        <div class="cta">
+          <a class="btn primary big" id="cta-main" href="#download">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0l-5-5m5 5l5-5M4 19h16"/></svg>
+            <span data-t="cta.download">Baixar</span>
+          </a>
+          <a class="btn big" href="/docs.html">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5a2 2 0 0 1 2-2h12v16H6a2 2 0 0 0-2 2zM4 21V5M8 7h6M8 11h6"/></svg>
+            <span data-t="cta.docs">Como usar</span>
+          </a>
+          <a class="btn big repo-link" href="#" hidden>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3v12M18 9a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM6 21a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM18 9a9 9 0 0 1-9 9"/></svg>
+            <span data-t="cta.repo">Código no GitHub</span>
+          </a>
+        </div>
+        <p class="small muted" data-t="hero.os">Linux (x86-64) e Windows 10/11. Sem conta para usar.</p>
+      </div>
+    </section>
+
+    <section id="download" class="section">
+      <h2 class="center" data-t="dl.title">Download</h2>
+      <p class="center muted" id="dl-status" data-t="dl.loading">Buscando a versão mais recente…</p>
+      <div class="dl-grid">
+        <article class="card dl" id="dl-windows">
+          <header>
+            <span class="ico"><svg viewBox="0 0 24 24"><path d="M3 5.5l7.5-1v7H3zM12 4.3L21 3v8.5h-9zM3 12.5h7.5v7L3 18.5zM12 12.5h9V21l-9-1.3z"/></svg></span>
+            <div><h3>Windows</h3><p class="muted small" data-t="dl.win.req">Windows 10 ou 11, 64 bits</p></div>
+            <span class="tag" data-t="dl.yours" hidden>seu sistema</span>
+          </header>
+          <a class="btn primary" id="file-win" href="#download" data-t="dl.win.file">Baixar o archivum.exe</a>
+          <p class="small muted" data-t="dl.win.plain">Não precisa instalar: salve o .exe onde quiser e abra. A janela usa o WebView2, que o Windows 10/11 já tem.</p>
+          <div class="installer" id="inst-win">
+            <p class="small" data-t="dl.win.how">Instalador: no PowerShell (sem administrador), cole:</p>
+            <div class="cmd"><code id="cmd-win"></code><button type="button" class="copy" data-copy="cmd-win" data-t="dl.copy">Copiar</button></div>
+            <p class="small muted" data-t="dl.win.note">Instala em %LOCALAPPDATA%\Programs\archivum, cria o atalho no menu Iniciar e uma entrada em Configurações &gt; Aplicativos. Rodar de novo atualiza.</p>
+          </div>
+        </article>
+        <article class="card dl" id="dl-linux">
+          <header>
+            <span class="ico"><svg viewBox="0 0 24 24"><path d="M4 5h16v14H4zM7 9l3 3-3 3M12 15h5"/></svg></span>
+            <div><h3>Linux</h3><p class="muted small" data-t="dl.lin.req">x86-64, GTK 3 e WebKitGTK 4.1</p></div>
+            <span class="tag" data-t="dl.yours" hidden>seu sistema</span>
+          </header>
+          <div class="installer" id="inst-lin">
+            <p class="small" data-t="dl.lin.how">Instalador: no terminal (sem sudo), cole:</p>
+            <div class="cmd"><code id="cmd-lin"></code><button type="button" class="copy" data-copy="cmd-lin" data-t="dl.copy">Copiar</button></div>
+            <p class="small muted" data-t="dl.lin.note">Instala em ~/.local/bin com entrada no menu de aplicativos. Precisa de curl e python3. Rodar de novo atualiza.</p>
+          </div>
+          <a class="btn" id="file-lin" href="#download" data-t="dl.lin.file">Baixar o binário</a>
+        </article>
+      </div>
+      <details class="card sums">
+        <summary data-t="dl.sums">Arquivos e SHA-256</summary>
+        <ul id="assets" class="mono"></ul>
+      </details>
+      <p class="center small muted" data-t="dl.update">Depois de instalado, o app avisa quando sai versão nova (Configurações &gt; Geral instala).</p>
+    </section>
+
+    <section id="start" class="section">
+      <h2 class="center" data-t="start.title">Primeiros passos</h2>
+      <ol class="steps">
+        <li class="card"><span class="num">1</span><div><h3 data-t="s1.t">Cadastre o jogo</h3><p data-t="s1.d">Jogos &gt; Adicionar &gt; Procurar &gt; Adicionar. O archivum encontra o seu WoW.</p></div></li>
+        <li class="card"><span class="num">2</span><div><h3 data-t="s2.t">Ligue os links do CurseForge</h3><p data-t="s2.d">Configurações &gt; Addons &gt; Links do CurseForge. Depois é só clicar em Instalar na página do addon no site do CurseForge.</p></div></li>
+        <li class="card"><span class="num">3</span><div><h3 data-t="s3.t">Salve suas configurações</h3><p data-t="s3.d">Fazer backup agora, no cartão do jogo. Com o app na bandeja, fechar o jogo também salva.</p></div></li>
+        <li class="card"><span class="num">4</span><div><h3 data-t="s4.t">Restaure quando precisar</h3><p data-t="s4.d">Detalhes &gt; escolha um backup &gt; Restaurar. Você vê antes o que muda e sempre dá para desfazer.</p></div></li>
+      </ol>
+      <p class="center"><a class="btn" href="/docs.html" data-t="start.more">Documentação completa</a></p>
+    </section>
+
+    <section id="features" class="section">
+      <h2 class="center" data-t="features.title">O que ele faz</h2>
+      <div class="grid">
+        <article class="card">
+          <span class="ico"><svg viewBox="0 0 24 24"><path d="M12 3l8 4v10l-8 4-8-4V7zM4 7l8 4 8-4M12 11v10"/></svg></span>
+          <h3 data-t="f1.t">Addons pelo CurseForge</h3>
+          <p data-t="f1.d">Clique em Instalar no site do CurseForge e o archivum baixa e instala. Ele mostra o que falta ou está desatualizado, e desinstalar dá para desfazer.</p>
+        </article>
+        <article class="card">
+          <span class="ico"><svg viewBox="0 0 24 24"><path d="M4 7h16v12H4zM4 7l2-3h12l2 3M9 11h6"/></svg></span>
+          <h3 data-t="f2.t">Configurações dos addons salvas</h3>
+          <p data-t="f2.d">Guarda a configuração de cada addon, seus atalhos, macros e interface. Um clique salva; fechar o jogo também.</p>
+        </article>
+        <article class="card">
+          <span class="ico"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v4h4"/></svg></span>
+          <h3 data-t="f3.t">Restaure sem medo</h3>
+          <p data-t="f3.d">Volte tudo, só um personagem ou só um addon. Você vê antes o que muda e sempre dá para desfazer.</p>
+        </article>
+        <article class="card">
+          <span class="ico"><svg viewBox="0 0 24 24"><path d="M7 18a4 4 0 0 1-.6-8A6 6 0 0 1 18 9a4.5 4.5 0 0 1-1 9H7zM12 11v5m0 0l-2-2m2 2l2-2"/></svg></span>
+          <h3 data-t="f4.t">Seus PCs iguais</h3>
+          <p data-t="f4.d">Com o Cloudsync, a mesma configuração em todos os seus PCs, criptografada. Nada é restaurado sem você pedir.</p>
+        </article>
+      </div>
+    </section>
+
+    <section id="shots" class="section">
+      <h2 class="center" data-t="shots.title">Telas</h2>
+      <div class="shot-tabs" role="tablist">
+        <button type="button" class="chip active" data-shot="games" data-t="shots.games">Jogos</button>
+        <button type="button" class="chip" data-shot="addons" data-t="shots.addons">Addons</button>
+        <button type="button" class="chip" data-shot="settings" data-t="shots.settings">Configurações</button>
+      </div>
+      <figure class="shot">
+        <img id="shot" src="/assets/gui-games-pt-BR.png" alt="" width="1040" height="720" loading="lazy">
+      </figure>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <p class="small"><a href="#download" data-t="nav.download">Download</a> · <a href="/docs.html" data-t="foot.docs">Documentação</a><span class="repo-link" hidden> · </span><a href="#" class="repo-link" hidden data-t="nav.repo">GitHub</a></p>
+    <p class="small muted"><a href="https://github.com/ItemRaro/archivum/blob/main/LICENSE.md" data-t="foot.license">Uso livre sem fins lucrativos (PolyForm Noncommercial 1.0.0).</a></p>
+    <p class="small muted" data-t="foot.made">archivum é um projeto independente. World of Warcraft é marca registrada da Blizzard Entertainment, que não tem relação com este projeto.</p>
+  </footer>
+
+  <script src="/i18n.js"></script>
+  <script src="/app.js"></script>
+</body>
+</html>

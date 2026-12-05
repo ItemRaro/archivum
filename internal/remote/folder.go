@@ -14,7 +14,7 @@ import (
 	"strings"
 	"time"
 
-	"shiva.ddns.net/aerona-bot/archivum/internal/backup"
+	"github.com/ItemRaro/archivum/internal/backup"
 )
 
 // RecordSuffix is appended to a backup file name to get its checksum record.

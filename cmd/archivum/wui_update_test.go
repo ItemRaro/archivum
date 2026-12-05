@@ -6,8 +6,8 @@ import (
 	"strings"
 	"testing"
 
-	"shiva.ddns.net/aerona-bot/archivum/internal/appupdate"
-	"shiva.ddns.net/aerona-bot/archivum/internal/wui"
+	"github.com/ItemRaro/archivum/internal/appupdate"
+	"github.com/ItemRaro/archivum/internal/wui"
 )
 
 // TestWailsUpdate: Settings > General "Check for a new version" and

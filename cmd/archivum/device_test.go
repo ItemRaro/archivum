@@ -8,9 +8,9 @@ import (
 	"strings"
 	"testing"
 
-	"shiva.ddns.net/aerona-bot/archivum/internal/config"
-	"shiva.ddns.net/aerona-bot/archivum/internal/remote"
-	"shiva.ddns.net/aerona-bot/archivum/internal/testutil"
+	"github.com/ItemRaro/archivum/internal/config"
+	"github.com/ItemRaro/archivum/internal/remote"
+	"github.com/ItemRaro/archivum/internal/testutil"
 )
 
 // archivum device: a stable random id made once, name/comment editable,

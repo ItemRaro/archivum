@@ -1,7 +1,7 @@
 package wui
 
 import (
-	"shiva.ddns.net/aerona-bot/archivum/internal/urihandler"
+	"github.com/ItemRaro/archivum/internal/urihandler"
 )
 
 // LinkState is Settings > Addons' "open CurseForge links" option.

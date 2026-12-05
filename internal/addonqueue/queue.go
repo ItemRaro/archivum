@@ -23,7 +23,7 @@ import (
 	"strings"
 	"time"
 
-	"shiva.ddns.net/aerona-bot/archivum/internal/addoninst"
+	"github.com/ItemRaro/archivum/internal/addoninst"
 )
 
 // FileName is the queue index inside the queue folder.

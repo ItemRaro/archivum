@@ -7,8 +7,8 @@ import (
 	"strings"
 	"testing"
 
-	"shiva.ddns.net/aerona-bot/archivum/internal/testutil"
-	"shiva.ddns.net/aerona-bot/archivum/internal/wui"
+	"github.com/ItemRaro/archivum/internal/testutil"
+	"github.com/ItemRaro/archivum/internal/wui"
 )
 
 // TestBackupOrigin: backups carry the device that made them; a copy on

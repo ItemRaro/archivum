@@ -10,8 +10,10 @@
 //     the real byte counts enforced (declared sizes can lie), then each
 //     folder is renamed into place;
 //   - folders that get replaced, and uninstalled folders, are MOVED to a
-//     trash dir next to AddOns (Interface/archivum-trash/<time>/), never
-//     deleted, so every change can be undone. WTF is never touched.
+//     trash dir next to AddOns (Interface/archivum-trash/<time>/), not
+//     deleted, so every change can be undone; PruneTrash empties trash
+//     dirs older than the user's opt-in trash retention. WTF is never
+//     touched.
 //
 // Refusing to run while the game is open is the caller's job.
 package addoninst
@@ -30,7 +32,7 @@ import (
 	"strings"
 	"time"
 
-	"shiva.ddns.net/aerona-bot/archivum/internal/addons"
+	"github.com/ItemRaro/archivum/internal/addons"
 )
 
 // Limits bound what one zip may unpack to.

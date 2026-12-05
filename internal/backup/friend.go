@@ -9,9 +9,9 @@ import (
 	"sort"
 	"strings"
 
-	"shiva.ddns.net/aerona-bot/archivum/internal/addons"
-	"shiva.ddns.net/aerona-bot/archivum/internal/archive"
-	"shiva.ddns.net/aerona-bot/archivum/internal/wtf"
+	"github.com/ItemRaro/archivum/internal/addons"
+	"github.com/ItemRaro/archivum/internal/archive"
+	"github.com/ItemRaro/archivum/internal/wtf"
 )
 
 // Restoring a FRIEND'S backup (Marcus 2026-12-02): someone else's backup
@@ -26,7 +26,7 @@ import (
 
 // FriendOptions choose what a friend's backup brings.
 type FriendOptions struct {
-	// To is this PC's account folder (e.g. "300954433#1"); "" = the only
+	// To is this PC's account folder (e.g. "123456789#1"); "" = the only
 	// one in WTF.
 	To string
 	// From is the account folder inside the backup; "" = the only one.

@@ -5,8 +5,8 @@ import (
 	"strings"
 	"testing"
 
-	"shiva.ddns.net/aerona-bot/archivum/internal/config"
-	"shiva.ddns.net/aerona-bot/archivum/internal/gameinstall"
+	"github.com/ItemRaro/archivum/internal/config"
+	"github.com/ItemRaro/archivum/internal/gameinstall"
 )
 
 func syncApp(t *testing.T, remote bool, outs map[string]string, fail string) (*App, *[]string, *fakeHost) {

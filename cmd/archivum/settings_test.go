@@ -8,9 +8,9 @@ import (
 	"strings"
 	"testing"
 
-	"shiva.ddns.net/aerona-bot/archivum/internal/cloudsynctest"
-	"shiva.ddns.net/aerona-bot/archivum/internal/config"
-	"shiva.ddns.net/aerona-bot/archivum/internal/testutil"
+	"github.com/ItemRaro/archivum/internal/cloudsynctest"
+	"github.com/ItemRaro/archivum/internal/config"
+	"github.com/ItemRaro/archivum/internal/testutil"
 )
 
 // archivum settings: PC A saves its settings in the account; a fresh
@@ -39,6 +39,17 @@ func TestSettingsCommand(t *testing.T) {
 	// (the account had none: this PC's become the account's).
 	if out := signup.String(); !strings.Contains(out, "Sync target: archivum-cloudsync") || !strings.Contains(out, "the account had none") {
 		t.Fatalf("signup:\n%s", out)
+	}
+	// The session carries this PC's name (Marcus: always the PC name, no
+	// separate sign-in name); --device is gone.
+	if out := signup.String(); !strings.Contains(out, "(this PC: SHAR, session ") {
+		t.Fatalf("signup session name:\n%s", out)
+	}
+	if out := cli(t, "cloud", "devices"); !strings.Contains(out, "SHAR") {
+		t.Fatalf("cloud devices:\n%s", out)
+	}
+	if err := run([]string{"cloud", "login", "alice", "--server", f.URL, "--device", "other"}, io.Discard, strings.NewReader("pw-one-two\n")); err == nil || !strings.Contains(err.Error(), "device") {
+		t.Fatalf("--device accepted: %v", err)
 	}
 	if c, _ := config.Load(cfgA); c.Remote == nil || c.Remote.Type != "cloud" {
 		t.Fatalf("remote after signup: %+v", c.Remote)
@@ -139,6 +150,8 @@ func TestSettingsKeepGamePaths(t *testing.T) {
 	cli(t, "config", "sync-interval", "45")
 	cli(t, "config", "side-menu", "compact")
 	cli(t, "config", "theme", "retail")
+	cli(t, "config", "retention-days", "60")
+	cli(t, "config", "trash-days", "14")
 	if err := run([]string{"cloud", "signup", "alice", "--server", f.URL, "--invite", "good-invite"}, io.Discard, strings.NewReader("pw-one-two\n")); err != nil {
 		t.Fatal(err)
 	}
@@ -154,7 +167,8 @@ func TestSettingsKeepGamePaths(t *testing.T) {
 		t.Fatal(err)
 	}
 	b := load(cfgB)
-	if b.KeepManual != 11 || b.SyncInterval != 45 || !b.SideCompact || b.Theme != "retail" || b.CopyDir != copyA {
+	if b.KeepManual != 11 || b.SyncInterval != 45 || !b.SideCompact || b.Theme != "retail" || b.CopyDir != copyA ||
+		b.RetentionDays != 60 || b.TrashDays != 14 {
 		t.Fatalf("B after sign-in:\n%s\n%+v", login.String(), b)
 	}
 	if len(b.Installs) != 1 || b.Installs[0].Exe != gameB || len(b.Installs[0].Launcher) != 0 {
@@ -165,11 +179,12 @@ func TestSettingsKeepGamePaths(t *testing.T) {
 	// launcher command stay A's.
 	cli(t, "config", "keep", "4")
 	cli(t, "config", "copy-dir", "off")
+	cli(t, "config", "retention-days", "off")
 	cli(t, "settings", "push")
 	t.Setenv("ARCHIVUM_CONFIG", cfgA)
 	out := cli(t, "settings", "pull")
 	a := load(cfgA)
-	if a.KeepManual != 4 || a.CopyDir != "" {
+	if a.KeepManual != 4 || a.CopyDir != "" || a.RetentionDays != 0 || a.TrashDays != 14 {
 		t.Fatalf("A after pull:\n%s\n%+v", out, a)
 	}
 	if len(a.Installs) != 1 || a.Installs[0].Exe != gameA || strings.Join(a.Installs[0].Launcher, " ") != "lutris lutris:rungame/a-slug" {

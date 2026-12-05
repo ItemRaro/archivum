@@ -15,7 +15,7 @@ import (
 	"unicode"
 	"unicode/utf8"
 
-	"shiva.ddns.net/aerona-bot/archivum/internal/gameinstall"
+	"github.com/ItemRaro/archivum/internal/gameinstall"
 )
 
 const (
@@ -52,6 +52,14 @@ type Config struct {
 	// archivum took the links over (`archivum curseforge-links on`); it is
 	// given back on "off". Machine-local, never synced.
 	CurseForgePrev string `json:"curseforge_prev_handler,omitempty"`
+	// RetentionDays (0 = off): backups older than this many days are
+	// deleted, but never the newest KeepManual / KeepAuto -- with it set
+	// the keep counts are a floor instead of a cap (backup.Retention).
+	RetentionDays int `json:"retention_days,omitempty"`
+	// TrashDays (0 = off): addon folders in Interface/archivum-trash older
+	// than this many days are deleted after the next addon install/
+	// uninstall (never while the game runs).
+	TrashDays int `json:"trash_days,omitempty"`
 
 	path      string
 	legacyDir string // user-chosen backup folder of an older config
@@ -93,6 +101,16 @@ func (c *Config) EnsureDevice() (d Device, changed bool, err error) {
 	}
 	c.Device = &d
 	return d, true, nil
+}
+
+// PCName is this PC's name (Settings > This PC; default = the host name)
+// without creating the device. The Cloudsync sign-in always uses it as
+// the session name (Marcus: no second, diverging name at sign-in).
+func (c *Config) PCName() string {
+	if c.Device != nil && c.Device.Name != "" {
+		return c.Device.Name
+	}
+	return hostName()
 }
 
 // SetDevice changes the name and/or comment (nil = keep).
@@ -231,8 +249,17 @@ func Load(path string) (*Config, error) {
 	if c.KeepAuto <= 0 {
 		c.KeepAuto = DefaultKeepAuto
 	}
+	if c.RetentionDays < 0 || c.RetentionDays > MaxDays {
+		c.RetentionDays = 0
+	}
+	if c.TrashDays < 0 || c.TrashDays > MaxDays {
+		c.TrashDays = 0
+	}
 	return c, nil
 }
+
+// MaxDays caps RetentionDays and TrashDays (about ten years).
+const MaxDays = 3650
 
 // Path returns where this config is stored.
 func (c *Config) Path() string { return c.path }

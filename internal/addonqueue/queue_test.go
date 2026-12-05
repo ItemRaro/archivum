@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"shiva.ddns.net/aerona-bot/archivum/internal/addoninst"
+	"github.com/ItemRaro/archivum/internal/addoninst"
 )
 
 func mkzip(t *testing.T, name string, files map[string]string) string {

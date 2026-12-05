@@ -1,13 +1,13 @@
-# Sincronização entre máquinas (design, em andamento)
+# Sincronização entre máquinas
 
 > 🇺🇸 [English version](../sync.md)
 
 > **Status:** os backends de pasta sincronizada e archivum-cloudsync
 > funcionam de ponta a ponta: `remote`, `push`, `pull` e `sync`
-> ([uso](usage.md#sincronização-início)), avisos de backup novo e a base
-> em `state.json`. Ainda planejado: `archivum launch`, `archivum watch`,
-> `sync_config_wtf`, uma página de sincronização na janela. Esta página é
-> atualizada conforme eles saem.
+> ([linha de comando](cli.md#sincronização)), avisos de backup novo e a base
+> em `state.json`; na janela, Configurações > Cloudsync e a sincronização
+> automática do app da bandeja ([janela](gui.md)). Ainda planejado:
+> `archivum launch`, `archivum watch`, `sync_config_wtf`.
 
 O objetivo do [roadmap](roadmap.md#fase-2-sincronização-entre-máquinas):
 jogar num PC, sentar em outro e encontrar lá as mesmas configurações de
@@ -34,7 +34,7 @@ listar, enviar, baixar, apagar. Há dois:
   OneDrive, um compartilhamento de NAS, um mount do rclone). O archivum só
   lê e grava arquivos ali.
 - **archivum-cloudsync**: uma conta num servidor
-  [archivum-cloudsync](https://shiva.ddns.net/aerona-bot/archivum-cloudsync)
+  [archivum-cloudsync](https://github.com/ItemRaro/archivum-cloudsync)
   (pode ser hospedado por você), com criptografia de ponta a ponta. Veja
   [abaixo](#backend-archivum-cloudsync).
 
@@ -106,7 +106,7 @@ antes do envio; o servidor só vê dados cifrados.
 ## Backend archivum-cloudsync
 
 Entre uma vez com `archivum cloud login` (ou `cloud signup`; veja o
-[uso](usage.md#archivum-cloud-prévia)): entrar na conta já a torna o
+[linha de comando](cli.md#archivum-cloud)): entrar na conta já a torna o
 remoto (`archivum remote set cloud` faz o mesmo à mão). A partir daí
 `push`, `pull`, `sync` e `remote show` funcionam
 igual à pasta sincronizada.
