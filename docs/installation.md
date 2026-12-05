@@ -9,7 +9,7 @@ against the server's SHA-256 before it is used.
 ## Linux
 
 ```sh
-curl -fsSL https://sync.archivum.occuria.com.br/updates/v1/archivum/latest/archivum-install.sh | bash
+curl -fsSL https://releases.archivum.occuria.com.br/updates/v1/archivum/latest/archivum-install.sh | bash
 ```
 
 Needs an x86-64 PC, `curl` and `python3`. The window uses the system's
@@ -48,7 +48,7 @@ From a clone of the repository, the same script installs your own build:
 In PowerShell:
 
 ```powershell
-irm https://sync.archivum.occuria.com.br/updates/v1/archivum/latest/archivum-install.ps1 | iex
+irm https://releases.archivum.occuria.com.br/updates/v1/archivum/latest/archivum-install.ps1 | iex
 ```
 
 Needs Windows 10 or 11 (x86-64). The window uses WebView2, which Windows
@@ -64,7 +64,7 @@ Running the same line again updates archivum. Options go through a script
 block:
 
 ```powershell
-$url = "https://sync.archivum.occuria.com.br/updates/v1/archivum/latest/archivum-install.ps1"
+$url = "https://releases.archivum.occuria.com.br/updates/v1/archivum/latest/archivum-install.ps1"
 & ([scriptblock]::Create((irm $url))) -Uninstall          # keeps settings and backups
 & ([scriptblock]::Create((irm $url))) -Uninstall -Purge   # asks, then deletes them too
 & ([scriptblock]::Create((irm $url))) -Status
@@ -106,7 +106,7 @@ The update server lists the newest release, with every file's size and
 SHA-256:
 
 ```sh
-curl -fsSL https://sync.archivum.occuria.com.br/updates/v1/archivum/latest
+curl -fsSL https://releases.archivum.occuria.com.br/updates/v1/archivum/latest
 ```
 
 | File | For |

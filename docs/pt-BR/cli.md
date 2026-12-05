@@ -527,7 +527,7 @@ Sem comando, abre a janela do programa. Detalhes em
 ### `archivum update [check] [--json] | install`
 
 Pergunta ao servidor público de atualizações do archivum
-(`https://sync.archivum.occuria.com.br/updates/v1/archivum`, sem conta nem
+(`https://releases.archivum.occuria.com.br/updates/v1/archivum`, sem conta nem
 token; `ARCHIVUM_UPDATES_URL` escolhe outro, vazio = desligado) qual é a
 versão mais recente e compara com esta. `--json` mostra a resposta para
 scripts (`current`, `latest`, `newer`, `can_apply`, `error`).

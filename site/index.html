@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="pt-BR" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>archivum: backups e addons do WoW</title>
+  <meta name="description" content="archivum faz backup da pasta WTF do World of Warcraft, leva suas configurações para outros PCs e cuida dos addons. Linux e Windows.">
+  <meta name="theme-color" content="#121317">
+  <meta property="og:title" content="archivum: The WoW Addon &amp; Config Manager">
+  <meta property="og:description" content="Backups da pasta WTF, a mesma configuração em todos os PCs e addons sob controle. Linux e Windows.">
+  <meta property="og:image" content="/assets/icon-256.png">
+  <link rel="icon" type="image/png" href="/assets/icon-64.png">
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <header class="top">
+    <a class="brand" href="#top" aria-label="archivum">
+      <img src="/assets/icon-64.png" alt="" width="36" height="36">
+      <span class="brand-name">Archivum</span>
+    </a>
+    <nav class="nav" aria-label="menu">
+      <a href="#features" data-t="nav.features">Recursos</a>
+      <a href="#shots" data-t="nav.shots">Telas</a>
+      <a href="#download" data-t="nav.download">Download</a>
+    </nav>
+    <button class="flag" id="lang" type="button" title="English" aria-label="English">
+      <img src="/assets/flag-us.svg" alt="" width="30" height="20">
+    </button>
+  </header>
+
+  <main id="top">
+    <section class="hero">
+      <img class="emblem" src="/assets/icon-256.png" alt="" width="200" height="200">
+      <div class="hero-text">
+        <p class="pill"><span class="dot"></span><span data-t="hero.beta">Beta aberto</span> <span class="ver" id="ver"></span></p>
+        <h1>Archivum</h1>
+        <p class="tagline" data-t="hero.tagline">The WoW Addon &amp; Config Manager</p>
+        <p class="lead" data-t="hero.lead">Como o arquivo dos Titãs sob Ulduar, o archivum guarda o conhecimento do seu jogo: a pasta WTF, com configurações, atalhos, macros e os dados de cada addon. Faz backup, devolve quando algo quebra, leva tudo para os seus outros PCs e cuida dos addons.</p>
+        <div class="cta">
+          <a class="btn primary big" id="cta-main" href="#download">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0l-5-5m5 5l5-5M4 19h16"/></svg>
+            <span id="cta-label" data-t="cta.download">Baixar</span>
+          </a>
+          <a class="btn big" id="cta-repo" href="#" hidden>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 19c-4 1.5-4-2-6-2.5M15 21v-3.5c0-1 .1-1.4-.5-2 2.8-.3 5.5-1.4 5.5-6a4.6 4.6 0 0 0-1.3-3.2 4.2 4.2 0 0 0-.1-3.2s-1.1-.3-3.5 1.3a12 12 0 0 0-6.2 0C6.5 2.8 5.4 3.1 5.4 3.1a4.2 4.2 0 0 0-.1 3.2A4.6 4.6 0 0 0 4 9.5c0 4.6 2.7 5.7 5.5 6-.6.6-.6 1.2-.5 2V21"/></svg>
+            <span data-t="cta.repo">Código no GitHub</span>
+          </a>
+        </div>
+        <p class="small muted" data-t="hero.os">Linux (x86-64) e Windows 10/11. Sem conta para usar.</p>
+      </div>
+    </section>
+
+    <section id="features" class="section">
+      <h2 class="center" data-t="features.title">O que ele faz</h2>
+      <div class="grid">
+        <article class="card">
+          <span class="ico"><svg viewBox="0 0 24 24"><path d="M4 7h16v12H4zM4 7l2-3h12l2 3M9 11h6"/></svg></span>
+          <h3 data-t="f1.t">Backups confiáveis</h3>
+          <p data-t="f1.d">Um clique faz uma cópia da WTF em .tar.gz comum. Com o app na bandeja, fechar o jogo também faz. Restaure tudo, um personagem ou um addon, sempre com prévia e um backup de segurança para desfazer.</p>
+        </article>
+        <article class="card">
+          <span class="ico"><svg viewBox="0 0 24 24"><path d="M7 18a4 4 0 0 1-.6-8A6 6 0 0 1 18 9a4.5 4.5 0 0 1-1 9H7zM12 11v5m0 0l-2-2m2 2l2-2"/></svg></span>
+          <h3 data-t="f2.t">A mesma configuração em todo PC</h3>
+          <p data-t="f2.d">Sincronize pelo archivum Cloudsync, nosso servidor com criptografia de ponta a ponta (dá para hospedar o seu), ou por qualquer pasta sincronizada. Nada é restaurado sozinho.</p>
+        </article>
+        <article class="card">
+          <span class="ico"><svg viewBox="0 0 24 24"><path d="M12 3l8 4v10l-8 4-8-4V7zM4 7l8 4 8-4M12 11v10"/></svg></span>
+          <h3 data-t="f3.t">Addons sob controle</h3>
+          <p data-t="f3.d">Veja o que falta ou está desatualizado em relação ao backup, instale por zip ou link do CurseForge (inclusive pelo botão Install do site) e desinstale para uma lixeira.</p>
+        </article>
+        <article class="card">
+          <span class="ico"><svg viewBox="0 0 24 24"><path d="M6 11h4M8 9v4M15 12h.01M18 10h.01M7 6h10a5 5 0 0 1 5 5v1a4 4 0 0 1-7 2.6L14 14h-4l-1 .6A4 4 0 0 1 2 12v-1a5 5 0 0 1 5-5z"/></svg></span>
+          <h3 data-t="f4.t">O jogo vem primeiro</h3>
+          <p data-t="f4.d">Com o jogo aberto, o archivum não mexe na WTF nem nos addons e não trabalha em segundo plano. O que você pedir entra numa fila e roda quando você sair.</p>
+        </article>
+        <article class="card">
+          <span class="ico"><svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM3 12h18M12 3c2.5 2.7 3.8 5.7 3.8 9S14.5 18.3 12 21c-2.5-2.7-3.8-5.7-3.8-9S9.5 5.7 12 3z"/></svg></span>
+          <h3 data-t="f5.t">Todas as versões do WoW</h3>
+          <p data-t="f5.d">Retail, Classic, Classic Era, WoW Forever, PTR e Beta. No Linux (WoW pelo Wine/Proton) e no Windows.</p>
+        </article>
+        <article class="card">
+          <span class="ico"><svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 0 0 0 18c1 0 1.5-.7 1.5-1.5 0-1.2-1-1.5-1-2.5 0-.8.7-1.5 1.5-1.5H16a5 5 0 0 0 5-5c0-4-4-7.5-9-7.5zM7.5 12h.01M9.5 8h.01M14.5 8h.01"/></svg></span>
+          <h3 data-t="f6.t">Do seu jeito</h3>
+          <p data-t="f6.d">Português e inglês, cinco temas de cor e uma linha de comando completa para quem gosta de scripts.</p>
+        </article>
+      </div>
+    </section>
+
+    <section id="shots" class="section">
+      <h2 class="center" data-t="shots.title">Telas</h2>
+      <div class="shot-tabs" role="tablist">
+        <button type="button" class="chip active" data-shot="games" data-t="shots.games">Jogos</button>
+        <button type="button" class="chip" data-shot="addons" data-t="shots.addons">Addons</button>
+        <button type="button" class="chip" data-shot="settings" data-t="shots.settings">Configurações</button>
+      </div>
+      <figure class="shot">
+        <img id="shot" src="/assets/gui-games-pt-BR.png" alt="" width="1040" height="720" loading="lazy">
+      </figure>
+    </section>
+
+    <section id="download" class="section">
+      <h2 class="center" data-t="dl.title">Download</h2>
+      <p class="center muted" id="dl-status" data-t="dl.loading">Buscando a versão mais recente…</p>
+      <div class="dl-grid">
+        <article class="card dl" id="dl-windows">
+          <header>
+            <span class="ico"><svg viewBox="0 0 24 24"><path d="M3 5.5l7.5-1v7H3zM12 4.3L21 3v8.5h-9zM3 12.5h7.5v7L3 18.5zM12 12.5h9V21l-9-1.3z"/></svg></span>
+            <div><h3>Windows</h3><p class="muted small" data-t="dl.win.req">Windows 10 ou 11, 64 bits</p></div>
+            <span class="tag" data-t="dl.yours" hidden>seu sistema</span>
+          </header>
+          <p data-t="dl.win.how">No PowerShell (sem administrador), cole:</p>
+          <div class="cmd"><code id="cmd-win"></code><button type="button" class="copy" data-copy="cmd-win" data-t="dl.copy">Copiar</button></div>
+          <p class="small muted" data-t="dl.win.note">Instala em %LOCALAPPDATA%\Programs\archivum, cria o atalho no menu Iniciar e uma entrada em Configurações &gt; Aplicativos. Rodar de novo atualiza.</p>
+          <a class="btn" id="file-win" href="#" data-t="dl.win.file">Baixar o .exe</a>
+        </article>
+        <article class="card dl" id="dl-linux">
+          <header>
+            <span class="ico"><svg viewBox="0 0 24 24"><path d="M4 5h16v14H4zM7 9l3 3-3 3M12 15h5"/></svg></span>
+            <div><h3>Linux</h3><p class="muted small" data-t="dl.lin.req">x86-64, GTK 3 e WebKitGTK 4.1</p></div>
+            <span class="tag" data-t="dl.yours" hidden>seu sistema</span>
+          </header>
+          <p data-t="dl.lin.how">No terminal (sem sudo), cole:</p>
+          <div class="cmd"><code id="cmd-lin"></code><button type="button" class="copy" data-copy="cmd-lin" data-t="dl.copy">Copiar</button></div>
+          <p class="small muted" data-t="dl.lin.note">Instala em ~/.local/bin com entrada no menu de aplicativos. Precisa de curl e python3. Rodar de novo atualiza.</p>
+          <a class="btn" id="file-lin" href="#" data-t="dl.lin.file">Baixar o binário</a>
+        </article>
+      </div>
+      <details class="card sums">
+        <summary data-t="dl.sums">Arquivos e SHA-256</summary>
+        <ul id="assets" class="mono"></ul>
+      </details>
+      <p class="center small muted" data-t="dl.update">Depois de instalado, o app avisa quando sai versão nova (Configurações &gt; Geral instala).</p>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <p class="small muted" data-t="foot.made">archivum é um projeto independente. World of Warcraft é marca registrada da Blizzard Entertainment, que não tem relação com este projeto.</p>
+    <p class="small"><a href="#download" data-t="nav.download">Download</a><span id="foot-repo-wrap" hidden> · <a href="#" id="foot-repo" data-t="foot.repo">Código-fonte</a></span></p>
+  </footer>
+
+  <script src="/app.js"></script>
+</body>
+</html>

@@ -29,7 +29,7 @@ import (
 
 // DefaultURL is the public update endpoint for archivum (same one the
 // installer uses). ARCHIVUM_UPDATES_URL overrides it; empty = off.
-const DefaultURL = "https://sync.archivum.occuria.com.br/updates/v1/archivum"
+const DefaultURL = "https://releases.archivum.occuria.com.br/updates/v1/archivum"
 
 // EnvURL names the environment variable that overrides DefaultURL.
 const EnvURL = "ARCHIVUM_UPDATES_URL"

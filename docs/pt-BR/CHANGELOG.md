@@ -10,6 +10,11 @@ e o projeto usa [Versionamento Semântico](https://semver.org/lang/pt-BR/spec/v2
 ## [Unreleased]
 
 ### Adicionado
+- Site `site/` para https://archivum.occuria.com.br: o que o archivum faz,
+  telas e os downloads (comandos de uma linha + arquivos com SHA-256 lidos
+  na hora do servidor de atualizações, seu sistema primeiro), em inglês e
+  português, com a mesma cara do app. HTML/CSS/JS puros; o
+  `site/build.sh` monta tudo.
 - Retenção em dias (opcional): `archivum config retention-days N` /
   Configurações > Backups > *Guardar por (dias)* apaga backups com mais
   de N dias, mas as quantidades viram o mínimo, então os backups mais
@@ -21,7 +26,7 @@ e o projeto usa [Versionamento Semântico](https://semver.org/lang/pt-BR/spec/v2
   addons. Os dois vêm desligados e vão junto com as configurações
   compartilhadas do Cloudsync.
 - Instalador para Windows `install.ps1` (por usuário, sem administrador):
-  `irm https://sync.archivum.occuria.com.br/updates/v1/archivum/latest/archivum-install.ps1 | iex`
+  `irm https://releases.archivum.occuria.com.br/updates/v1/archivum/latest/archivum-install.ps1 | iex`
   instala o `archivum.exe` em `%LOCALAPPDATA%\Programs\archivum` (tamanho
   e SHA-256 conferidos), uma entrada no menu Iniciar, a pasta no `PATH` do
   usuário e uma entrada em Configurações > Aplicativos; rodar de novo
@@ -39,6 +44,11 @@ e o projeto usa [Versionamento Semântico](https://semver.org/lang/pt-BR/spec/v2
   *Procurar atualizações* da bandeja não é avisada de novo.
 
 ### Alterado
+- O servidor de atualizações ganhou endereço próprio,
+  `https://releases.archivum.occuria.com.br/updates/v1/archivum`
+  (instaladores, verificação de atualização no app e docs). O Cloudsync
+  continua em `sync.archivum.occuria.com.br`. Instalações da 0.6.0-beta
+  ainda perguntam no endereço antigo, que continua respondendo.
 - O `install.sh` não precisa mais de token do GitLab: as versões vêm só
   do servidor público de atualizações, e a instalação em uma linha
   funciona sem clone (`curl -fsSL .../latest/archivum-install.sh | bash`).

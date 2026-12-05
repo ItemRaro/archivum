@@ -26,6 +26,7 @@ docs/                  documentação em inglês; docs/pt-BR/ tem a versão em p
 install.sh, install.ps1  os instaladores de Linux e Windows (servidor público de atualizações, sem token)
 build.sh, run.sh       compilar / compilar e rodar a partir de um clone
 scripts/               imagem de dev, janela no Xvfb, testes dos instaladores, ícones
+site/                  o site archivum.occuria.com.br (HTML/CSS/JS puros); site/build.sh → dist/site
 ```
 
 Regras que o código segue:

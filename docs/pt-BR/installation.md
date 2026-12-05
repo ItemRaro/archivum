@@ -10,7 +10,7 @@ servidor antes de ser usado.
 ## Linux
 
 ```sh
-curl -fsSL https://sync.archivum.occuria.com.br/updates/v1/archivum/latest/archivum-install.sh | bash
+curl -fsSL https://releases.archivum.occuria.com.br/updates/v1/archivum/latest/archivum-install.sh | bash
 ```
 
 Precisa de um PC x86-64, `curl` e `python3`. A janela usa o GTK 3 e o
@@ -49,7 +49,7 @@ Num clone do repositório, o mesmo script instala a sua própria compilação:
 No PowerShell:
 
 ```powershell
-irm https://sync.archivum.occuria.com.br/updates/v1/archivum/latest/archivum-install.ps1 | iex
+irm https://releases.archivum.occuria.com.br/updates/v1/archivum/latest/archivum-install.ps1 | iex
 ```
 
 Precisa do Windows 10 ou 11 (x86-64). A janela usa o WebView2, que já vem
@@ -66,7 +66,7 @@ Rodar a mesma linha de novo atualiza o archivum. Opções vão por um bloco
 de script:
 
 ```powershell
-$url = "https://sync.archivum.occuria.com.br/updates/v1/archivum/latest/archivum-install.ps1"
+$url = "https://releases.archivum.occuria.com.br/updates/v1/archivum/latest/archivum-install.ps1"
 & ([scriptblock]::Create((irm $url))) -Uninstall          # mantém configurações e backups
 & ([scriptblock]::Create((irm $url))) -Uninstall -Purge   # pergunta e apaga também
 & ([scriptblock]::Create((irm $url))) -Status
@@ -111,7 +111,7 @@ O servidor de atualizações lista a release mais nova, com o tamanho e o
 SHA-256 de cada arquivo:
 
 ```sh
-curl -fsSL https://sync.archivum.occuria.com.br/updates/v1/archivum/latest
+curl -fsSL https://releases.archivum.occuria.com.br/updates/v1/archivum/latest
 ```
 
 | Arquivo | Para |

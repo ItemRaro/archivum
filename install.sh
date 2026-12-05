@@ -11,7 +11,7 @@
 #   install.sh uninstall [--purge]
 #
 # One-line install:
-#   curl -fsSL https://sync.archivum.occuria.com.br/updates/v1/archivum/latest/archivum-install.sh | bash -s install
+#   curl -fsSL https://releases.archivum.occuria.com.br/updates/v1/archivum/latest/archivum-install.sh | bash -s install
 #
 # Releases come from archivum's public update server (no account, no token;
 # $ARCHIVUM_UPDATES_URL overrides it). Every file is checked against the
@@ -33,7 +33,7 @@
 set -euo pipefail
 
 readonly ASSET="archivum-linux-amd64"
-readonly UPDATES_URL="${ARCHIVUM_UPDATES_URL-https://sync.archivum.occuria.com.br/updates/v1/archivum}"
+readonly UPDATES_URL="${ARCHIVUM_UPDATES_URL-https://releases.archivum.occuria.com.br/updates/v1/archivum}"
 
 readonly DATA_HOME="${XDG_DATA_HOME:-$HOME/.local/share}"
 readonly CONFIG_HOME="${XDG_CONFIG_HOME:-$HOME/.config}"

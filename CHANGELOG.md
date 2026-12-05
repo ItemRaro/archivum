@@ -10,6 +10,10 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ## [Unreleased]
 
 ### Added
+- Website `site/` for https://archivum.occuria.com.br: what archivum does,
+  screenshots and the downloads (one-liners + files with SHA-256 read live
+  from the update server, your OS first), English and Portuguese, same
+  look as the app. Plain HTML/CSS/JS; `site/build.sh` puts it together.
 - Retention in days (opt-in): `archivum config retention-days N` /
   Settings > Backups > *Keep for (days)* deletes backups older than N
   days, but the keep counts become the minimum, so the newest backups of
@@ -20,7 +24,7 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   queue run. Both are off by default and travel with the Cloudsync shared
   settings.
 - Windows installer `install.ps1` (per user, no admin):
-  `irm https://sync.archivum.occuria.com.br/updates/v1/archivum/latest/archivum-install.ps1 | iex`
+  `irm https://releases.archivum.occuria.com.br/updates/v1/archivum/latest/archivum-install.ps1 | iex`
   installs `archivum.exe` into `%LOCALAPPDATA%\Programs\archivum` (size +
   SHA-256 checked), a Start menu entry, the folder in the user `PATH` and
   an entry in Settings > Apps; running it again updates. `-Uninstall`
@@ -37,6 +41,11 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   updates* isn't announced again.
 
 ### Changed
+- The update server moved to its own address,
+  `https://releases.archivum.occuria.com.br/updates/v1/archivum`
+  (installers, in-app update check and docs). Cloudsync stays on
+  `sync.archivum.occuria.com.br`. Installs of 0.6.0-beta still ask the old
+  address, which keeps answering.
 - `install.sh` needs no GitLab token any more: releases come only from the
   public update server, and the one-line install works without a clone
   (`curl -fsSL .../latest/archivum-install.sh | bash`). `--token` is

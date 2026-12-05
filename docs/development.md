@@ -26,6 +26,7 @@ docs/                  English docs; docs/pt-BR/ holds the Portuguese ones
 install.sh, install.ps1  the Linux and Windows installers (public update server, no token)
 build.sh, run.sh       build / build-and-run from a clone
 scripts/               dev image, Xvfb window runs, installer tests, icons
+site/                  the website archivum.occuria.com.br (plain HTML/CSS/JS); site/build.sh → dist/site
 ```
 
 Rules the code follows:

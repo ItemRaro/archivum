@@ -511,7 +511,7 @@ With no command, opens the desktop window. Details in
 ### `archivum update [check] [--json] | install`
 
 Asks archivum's public update server
-(`https://sync.archivum.occuria.com.br/updates/v1/archivum`, no account or
+(`https://releases.archivum.occuria.com.br/updates/v1/archivum`, no account or
 token; `ARCHIVUM_UPDATES_URL` picks another one, empty = off) for the newest
 release and compares it with this version. `--json` prints the answer for
 scripts (`current`, `latest`, `newer`, `can_apply`, `error`).

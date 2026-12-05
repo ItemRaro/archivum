@@ -97,7 +97,7 @@ shellcheck:
   tags: [docker, linux, amd64, shellscript]
   cache: []
   script:
-    - shellcheck install.sh build.sh run.sh scripts/*.sh
+    - shellcheck install.sh build.sh run.sh scripts/*.sh site/build.sh
 
 # install.ps1 (Windows installer): PSScriptAnalyzer + its tests against a
 # fake update server, with PowerShell 7 on Linux (the Windows-only steps

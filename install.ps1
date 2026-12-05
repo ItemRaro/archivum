@@ -4,7 +4,7 @@
 
 .DESCRIPTION
     One-line install (PowerShell):
-        irm https://sync.archivum.occuria.com.br/updates/v1/archivum/latest/archivum-install.ps1 | iex
+        irm https://releases.archivum.occuria.com.br/updates/v1/archivum/latest/archivum-install.ps1 | iex
 
     The same line updates an existing install. With options:
         & ([scriptblock]::Create((irm <url above>))) -Uninstall
@@ -55,7 +55,7 @@ if ($PSVersionTable.PSEdition -eq "Desktop") {
 
 $Asset = "archivum-windows-amd64.exe"
 # ($env:X = "" deletes X in PowerShell, so "off" turns the server off.)
-$UpdatesUrl = if ($env:ARCHIVUM_UPDATES_URL -eq "off") { "" } elseif ($env:ARCHIVUM_UPDATES_URL) { $env:ARCHIVUM_UPDATES_URL } else { "https://sync.archivum.occuria.com.br/updates/v1/archivum" }
+$UpdatesUrl = if ($env:ARCHIVUM_UPDATES_URL -eq "off") { "" } elseif ($env:ARCHIVUM_UPDATES_URL) { $env:ARCHIVUM_UPDATES_URL } else { "https://releases.archivum.occuria.com.br/updates/v1/archivum" }
 $OnWindows = [System.Environment]::OSVersion.Platform -eq "Win32NT"
 $InstallDir = if ($env:ARCHIVUM_INSTALL_DIR) { $env:ARCHIVUM_INSTALL_DIR } else { Join-Path $env:LOCALAPPDATA "Programs\archivum" }
 $Exe = Join-Path $InstallDir "archivum.exe"

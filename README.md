@@ -37,13 +37,13 @@ Status: **0.6.0-beta**. See the [changelog](CHANGELOG.md) and the
 **Linux** (x86-64):
 
 ```sh
-curl -fsSL https://sync.archivum.occuria.com.br/updates/v1/archivum/latest/archivum-install.sh | bash
+curl -fsSL https://releases.archivum.occuria.com.br/updates/v1/archivum/latest/archivum-install.sh | bash
 ```
 
 **Windows** 10/11 (PowerShell):
 
 ```powershell
-irm https://sync.archivum.occuria.com.br/updates/v1/archivum/latest/archivum-install.ps1 | iex
+irm https://releases.archivum.occuria.com.br/updates/v1/archivum/latest/archivum-install.ps1 | iex
 ```
 
 Both install for your user only, without admin rights, from archivum's
