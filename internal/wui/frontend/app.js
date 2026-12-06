@@ -439,6 +439,9 @@ function addonCard(a, extra, installed = false) {
       a.author ? el("div", {}, t("addon_author", a.author)) : null,
       el("div", {}, t("addon_folders_list", a.folders.join(", "))),
       a.curseId ? el("div", {}, t("addon_curse_id", a.curseId)) : null,
+      a.source ? el("div.muted", {}, a.source.kind === "curseforge"
+        ? t("addon_source_cf", a.source.fileId, a.source.installed)
+        : t("addon_source_zip", a.source.file, a.source.installed)) : null,
       el("div.row", {},
         btn(a.curseId ? t("addons_get") : t("addons_search"), async () => output(await call("OpenURL", a.link))),
         el("button.btn", { type: "button", disabled: true, title: t("soon") }, t("update") + " (" + t("soon") + ")"),
@@ -520,6 +523,7 @@ async function addonsInstall() {
   if (games.length === 0) return head;
   const zip = el("input.grow.mono", { type: "text", spellcheck: "false", placeholder: t("zip_placeholder") });
   const fromDesktop = S.pendingLink; // keep the raw link visible in the output
+  const fetched = { path: "", link: "" }; // the downloaded zip remembers its link
   const go = async () => {
     const link = zip.value.trim();
     if (/^(https?:\/\/|curseforge:)/i.test(link)) {
@@ -530,8 +534,11 @@ async function addonsInstall() {
       output({ out: [pre, f.out].filter(Boolean).join("\n"), err: f.err });
       if (f.err) return;
       zip.value = f.path;
+      fetched.path = f.path;
+      fetched.link = link;
     }
-    const plan = await call("InstallZip", S.addonsGame, zip.value, true);
+    const source = zip.value === fetched.path ? fetched.link : "";
+    const plan = await call("InstallZip", S.addonsGame, zip.value, true, source);
     if (plan.err) { output(plan); return; }
     // the CLI's "Dry run: nothing changed." line is noise in a confirm dialog;
     // its "Addon: <title>" line becomes the dialog's heading
@@ -546,7 +553,7 @@ async function addonsInstall() {
     body.push(el("p", {}, queue ? t("queue_ask", S.addonsGame) : t("install_ask", S.addonsGame)), el("pre.plan", {}, preview));
     if (g && !g.runCheck) body.push(el("p.warn-text", {}, t("cant_check_running")));
     if (!(await ask(t("install_title"), body, queue ? t("queue_confirm") : t("install_confirm")))) return;
-    output(queue ? await call("QueueZip", S.addonsGame, zip.value) : await call("InstallZip", S.addonsGame, zip.value, false));
+    output(queue ? await call("QueueZip", S.addonsGame, zip.value, source) : await call("InstallZip", S.addonsGame, zip.value, false, source));
     refreshBadges();
   };
   if (S.pendingLink) {

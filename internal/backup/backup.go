@@ -2,6 +2,7 @@
 package backup
 
 import (
+	"bytes"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -9,7 +10,6 @@ import (
 	"os"
 	"path"
 	"path/filepath"
-	"reflect"
 	"regexp"
 	"sort"
 	"strconv"
@@ -148,6 +148,40 @@ func (s *Service) AddonManifestPath() string {
 // WTF/archivum/addons.json, so every snapshot (and later every sync)
 // carries the list of addons this configuration expects.
 func (s *Service) RefreshAddonManifest() ([]addons.Addon, error) {
+	return s.writeAddonManifest(nil, addons.Source{})
+}
+
+// RecordInstall notes in addons.json that archivum just installed folders
+// from src (zip name, CurseForge link, checksum), then refreshes the list
+// like RefreshAddonManifest.
+func (s *Service) RecordInstall(folders []string, src addons.Source) error {
+	if len(folders) == 0 {
+		return nil
+	}
+	if src.Installed.IsZero() {
+		src.Installed = s.now().UTC().Truncate(time.Second)
+	}
+	_, err := s.writeAddonManifest(folders, src)
+	return err
+}
+
+// ApplySources fills list (a fresh addons.Scan) with the install records
+// of addons.json, read-only (see addons.CarrySources).
+func (s *Service) ApplySources(list []addons.Addon) {
+	var prev addonFile
+	if old, err := os.ReadFile(s.AddonManifestPath()); err == nil && json.Unmarshal(old, &prev) == nil && prev.Flavor == s.Inst.Flavor {
+		addons.CarrySources(list, prev.Addons)
+	}
+}
+
+// addonFile is the content of WTF/archivum/addons.json.
+type addonFile struct {
+	Generated time.Time      `json:"generated"`
+	Flavor    string         `json:"flavor"`
+	Addons    []addons.Addon `json:"addons"`
+}
+
+func (s *Service) writeAddonManifest(installed []string, src addons.Source) ([]addons.Addon, error) {
 	list, err := addons.Scan(s.Inst.AddOnsDir())
 	if err != nil {
 		return nil, err
@@ -156,20 +190,23 @@ func (s *Service) RefreshAddonManifest() ([]addons.Addon, error) {
 		list = []addons.Addon{}
 	}
 	p := s.AddonManifestPath()
-	type file struct {
-		Generated time.Time      `json:"generated"`
-		Flavor    string         `json:"flavor"`
-		Addons    []addons.Addon `json:"addons"`
+	var prev addonFile
+	havePrev := false
+	if old, err := os.ReadFile(p); err == nil && json.Unmarshal(old, &prev) == nil && prev.Flavor == s.Inst.Flavor {
+		havePrev = true
+		addons.CarrySources(list, prev.Addons)
+	}
+	if len(installed) > 0 {
+		addons.SetSource(list, installed, src)
 	}
 	// Only rewrite when the addon set changed, so an untouched WTF stays
 	// byte-identical (no false "changed" for backups or sync).
-	if old, err := os.ReadFile(p); err == nil {
-		var prev file
-		if json.Unmarshal(old, &prev) == nil && prev.Flavor == s.Inst.Flavor && reflect.DeepEqual(prev.Addons, list) {
-			return list, nil
-		}
+	// Compared as saved (JSON): fields kept out of the file (Deps) must not
+	// count, or every backup would rewrite it.
+	if havePrev && sameJSON(prev.Addons, list) {
+		return list, nil
 	}
-	data, err := json.MarshalIndent(file{s.now().UTC(), s.Inst.Flavor, list}, "", "  ")
+	data, err := json.MarshalIndent(addonFile{s.now().UTC(), s.Inst.Flavor, list}, "", "  ")
 	if err != nil {
 		return nil, err
 	}
@@ -181,6 +218,13 @@ func (s *Service) RefreshAddonManifest() ([]addons.Addon, error) {
 		return nil, err
 	}
 	return list, os.Rename(tmp, p)
+}
+
+// sameJSON compares two addon lists the way they are saved.
+func sameJSON(a, b []addons.Addon) bool {
+	x, err1 := json.Marshal(a)
+	y, err2 := json.Marshal(b)
+	return err1 == nil && err2 == nil && bytes.Equal(x, y)
 }
 
 // ErrUnchanged is returned by Create when WTF is identical to an existing

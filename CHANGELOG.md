@@ -9,6 +9,25 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+- The addon list (`WTF/archivum/addons.json`) records how archivum
+  installed each addon: from a zip or a CurseForge link, the zip name, its
+  SHA-256, the CurseForge addon and file IDs and the install time
+  (`archivum addons install`, the window's Install page and the install
+  queue). The addon's card in the window shows it. Addons updated by hand
+  or by another tool lose the record. `archivum addons install --source
+  <link>` tells archivum where an already downloaded zip came from.
+
+### Changed
+- Installing or removing addons alone now counts as a change for
+  `archivum backup` ("Nothing changed" was shown before, so the newest
+  backup could carry an old addon list). Sync still recognizes WTF states
+  recorded by older versions.
+
+### Fixed
+- The addon list was rewritten at every backup when an addon declared
+  dependencies, although nothing had changed.
+
 ## [0.7.0-beta] - 2026-12-05
 
 ### Added

@@ -119,13 +119,22 @@ CurseForge project ID (`## X-Curse-Project-ID`, when the author provides it).
   archivum compares this list with what is installed and warns about addons
   that are missing or older than when the backup was made. See
   [restoring](restore.md#checking-addons).
-- The file is only rewritten when the set of addons changes. An untouched
-  WTF stays byte-identical, so "nothing changed" detection keeps working.
+- Addons archivum installs itself (`archivum addons install`, the window's
+  Addons > Install page, the install queue) also get a `source` record: how
+  they were installed (`zip` or `curseforge`), the zip name, its SHA-256,
+  the CurseForge download link with addon and file IDs (when installed from
+  a link) and the install time. The window shows it on the addon's card. A
+  record stays only while the folder keeps the version archivum installed:
+  an addon updated by hand or by another tool loses it.
+- The file is only rewritten when the set of addons (or a record) changes.
+  An untouched WTF stays byte-identical, so "nothing changed" detection
+  keeps working.
 
 ## "Nothing changed"
 
-`archivum backup` computes a hash of WTF (every file's path and content,
-except `archivum/`). If it matches the newest backup, nothing is saved:
+`archivum backup` computes a hash of WTF (every file's path and content;
+of archivum's own folder only `archivum/addons.json` counts, so installing
+or removing addons alone is a change). If it matches the newest backup, nothing is saved:
 
 ```
 Nothing changed since the last backup (forever_2026-...). Use --force to save another copy.

@@ -420,7 +420,13 @@ confirm (or with `--yes`), and the old ones are **moved** to
 `Interface/archivum-trash/<time>/`, not deleted (only `config trash-days`
 empties old trash folders). `--dry-run` only shows
 what would be installed. Refused while the game is running, unless you
-add `--queue` (see below). WTF is never touched.
+add `--queue` (see below). In WTF only archivum's addon list
+(`WTF/archivum/addons.json`) changes: it records where each installed
+folder came from (zip name and SHA-256, CurseForge link and IDs, time; see
+[backups](backups.md#the-addon-list-inside-wtf)). Saved addon settings are
+never touched. `--source <link>` names the download link of a zip you
+already downloaded (the window passes it after downloading a link); it must
+be a link archivum accepts, as above.
 
 ### `archivum curseforge-links [status | on | off]`
 

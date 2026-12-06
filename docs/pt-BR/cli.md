@@ -435,7 +435,13 @@ que você confirma (ou com `--yes`), e as antigas são **movidas** para
 `Interface/archivum-trash/<hora>/`, não apagadas (só o `config trash-days`
 esvazia pastas antigas da lixeira). `--dry-run` só mostra o
 que seria instalado. Recusado com o jogo aberto, a não ser com `--queue`
-(veja abaixo). A WTF nunca é tocada.
+(veja abaixo). Na WTF só muda a lista de addons do archivum
+(`WTF/archivum/addons.json`): ela registra de onde veio cada pasta
+instalada (nome e SHA-256 do zip, link e IDs do CurseForge, hora; veja
+[backups](backups.md#a-lista-de-addons-dentro-da-wtf)). As configurações
+salvas dos addons nunca são tocadas. `--source <link>` informa o link de
+download de um zip que você já baixou (a janela passa isso depois de baixar
+um link); precisa ser um link que o archivum aceita, como acima.
 
 ### `archivum curseforge-links [status | on | off]`
 

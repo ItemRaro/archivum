@@ -249,6 +249,8 @@ var catalog = map[string]text{
 	"addon_author":            {"Author: %s", "Autor: %s"},
 	"addon_folders_list":      {"Folders: %s", "Pastas: %s"},
 	"addon_curse_id":          {"CurseForge id: %d", "Id no CurseForge: %d"},
+	"addon_source_cf":         {"Installed by archivum from CurseForge (file %d) on %s", "Instalado pelo archivum do CurseForge (arquivo %d) em %s"},
+	"addon_source_zip":        {"Installed by archivum from %s on %s", "Instalado pelo archivum a partir de %s em %s"},
 	"uninstall":               {"Uninstall", "Desinstalar"},
 	"update":                  {"Update", "Atualizar"},
 	"side_general":            {"General", "Geral"},

@@ -6,12 +6,15 @@ import (
 	"flag"
 	"fmt"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"time"
 
 	"github.com/ItemRaro/archivum/internal/addondl"
 	"github.com/ItemRaro/archivum/internal/addoninst"
 	"github.com/ItemRaro/archivum/internal/addonqueue"
+	"github.com/ItemRaro/archivum/internal/addons"
+	"github.com/ItemRaro/archivum/internal/backup"
 	"github.com/ItemRaro/archivum/internal/config"
 	"github.com/ItemRaro/archivum/internal/proc"
 )
@@ -36,19 +39,27 @@ func (a *app) addonsInstall(args []string) (err error) {
 	yes := fs.Bool("yes", false, "replace installed folders without asking")
 	dry := fs.Bool("dry-run", false, "only check the zip and show what would change")
 	queue := fs.Bool("queue", false, "queue the install for when the game closes")
+	source := fs.String("source", "", "download link the zip came from (recorded in the addon list)")
 	pos, err := parse(fs, args)
 	if err != nil {
 		return err
 	}
 	if len(pos) != 1 {
-		return errors.New("usage: archivum addons install [-g game] <file.zip | link> [--yes] [--dry-run] [--queue]")
+		return errors.New("usage: archivum addons install [-g game] <file.zip | link> [--yes] [--dry-run] [--queue] [--source link]")
 	}
 	s, err := a.service(*game)
 	if err != nil {
 		return err
 	}
 	zipPath := pos[0]
+	link := strings.TrimSpace(*source)
+	if link != "" {
+		if _, err := addonDownloader.Parse(link); err != nil {
+			return fmt.Errorf("--source: %w", err)
+		}
+	}
 	if addondl.IsURL(zipPath) {
+		link = strings.TrimSpace(zipPath)
 		dl, err := a.download(zipPath)
 		if err != nil {
 			return err
@@ -97,12 +108,16 @@ func (a *app) addonsInstall(args []string) (err error) {
 		return errors.New("aborted")
 	}
 	if *queue {
-		it, _, err := addonQueue().Add(s.Inst.Name, zipPath, dir, len(p.Replace) > 0, addoninst.DefaultLimits)
+		it, _, err := addonQueue().AddLink(s.Inst.Name, zipPath, link, dir, len(p.Replace) > 0, addoninst.DefaultLimits)
 		if err != nil {
 			return err
 		}
 		a.printf("Queued %s (id %s): installed when the game closes (after the game-exit backup), or with `archivum addons queue --run`.\n", it.Name, it.ID)
 		return nil
+	}
+	sum, err := addonqueue.FileSHA256(zipPath)
+	if err != nil {
+		return err
 	}
 	_, res, err := addoninst.Install(zipPath, dir, true, addoninst.DefaultLimits)
 	if err != nil {
@@ -112,8 +127,36 @@ func (a *app) addonsInstall(args []string) (err error) {
 	if res.Trash != "" {
 		a.printf("Old folders moved to: %s\n", res.Trash)
 	}
+	a.recordInstall(s, res.Installed, installSource(filepath.Base(zipPath), link, sum))
 	a.pruneTrash(dir)
 	return nil
+}
+
+// installSource describes an installed zip for addons.json. link is where
+// it was downloaded from ("" = a file the user picked); a link archivum
+// doesn't accept is left out.
+func installSource(name, link, sum string) addons.Source {
+	src := addons.Source{Kind: addons.SourceZip, File: name, SHA256: sum}
+	if link == "" {
+		return src
+	}
+	l, err := addonDownloader.Parse(link)
+	if err != nil {
+		return src
+	}
+	src.Kind = addons.SourceCurseForge
+	src.Link = l.URL.String()
+	src.ModID, _ = strconv.Atoi(l.ModID)
+	src.FileID, _ = strconv.Atoi(l.File)
+	return src
+}
+
+// recordInstall notes the install in WTF/archivum/addons.json. The addon
+// is already in place, so a failure here is only a warning.
+func (a *app) recordInstall(s *backup.Service, folders []string, src addons.Source) {
+	if err := s.RecordInstall(folders, src); err != nil {
+		a.printf("warning: installed, but could not record it in the addon list: %v\n", err)
+	}
 }
 
 // addonDownloader fetches pasted links (tests swap it for a local server).
@@ -246,6 +289,7 @@ func (a *app) addonsQueue(args []string) error {
 			if o.Trash != "" {
 				a.printf("  old folders moved to: %s\n", o.Trash)
 			}
+			a.recordInstall(s, o.Installed, installSource(o.Item.Name, o.Item.Link, o.Item.SHA256))
 		}
 		a.printf("Install queue: installed %d, failed %d.\n", len(outs)-failed, failed)
 		if len(outs) > failed && !stop() {

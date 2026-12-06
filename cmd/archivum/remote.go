@@ -275,7 +275,7 @@ func (a *app) push(args []string) error {
 	// The pushed backup is this PC's sync base only if WTF still holds
 	// exactly what it contains.
 	if m, err := backup.ReadManifest(e.Path); err == nil {
-		if h, err := wtf.Hash(s.Inst.WTFDir()); err == nil && h == m.WTFHash {
+		if wtf.Matches(s.Inst.WTFDir(), m.WTFHash) {
 			return a.recordBase(s, key)
 		}
 	}

@@ -50,7 +50,7 @@ func (a *app) syncCmd(args []string) error {
 		return err
 	}
 	base, hasBase := st.Get(s.Inst.Flavor)
-	local, err := wtf.SyncHash(s.Inst.WTFDir())
+	local, legacy, err := wtf.SyncHashes(s.Inst.WTFDir())
 	if err != nil {
 		return err
 	}
@@ -58,7 +58,9 @@ func (a *app) syncCmd(args []string) error {
 	if len(objs) > 0 {
 		newest = &objs[len(objs)-1]
 	}
-	localChanged := !hasBase || local != base.SyncHash
+	// legacy: a base recorded by archivum 0.7 or older (no addon list in
+	// the hash) still counts as unchanged.
+	localChanged := !hasBase || (local != base.SyncHash && legacy != base.SyncHash)
 	remoteChanged := newest != nil && (!hasBase || newest.Key != base.Key)
 
 	switch {

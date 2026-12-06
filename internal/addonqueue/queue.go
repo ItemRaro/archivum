@@ -42,6 +42,7 @@ type Item struct {
 	Folders []string  `json:"folders"` // addon folders in the zip
 	Replace bool      `json:"replace"` // the user allowed replacing folders
 	Added   time.Time `json:"added"`
+	Link    string    `json:"link,omitempty"`  // download link the zip came from
 	Error   string    `json:"error,omitempty"` // last failed attempt
 }
 
@@ -139,6 +140,15 @@ func newID() (string, error) {
 // without it a zip that would replace something is refused with
 // ErrNeedsReplace (the plan is returned so the caller can ask).
 func (q Queue) Add(game, zipPath, addonsDir string, replace bool, lim addoninst.Limits) (Item, addoninst.Plan, error) {
+	return q.AddLink(game, zipPath, "", addonsDir, replace, lim)
+}
+
+// AddLink is Add for a zip downloaded from link (kept with the item, so
+// the install can record where the addon came from).
+func (q Queue) AddLink(game, zipPath, link, addonsDir string, replace bool, lim addoninst.Limits) (Item, addoninst.Plan, error) {
+	if len(link) > 2048 {
+		return Item{}, addoninst.Plan{}, errors.New("download link too long")
+	}
 	p, err := addoninst.Inspect(zipPath, addonsDir, lim)
 	if err != nil {
 		return Item{}, p, err
@@ -168,7 +178,7 @@ func (q Queue) Add(game, zipPath, addonsDir string, replace bool, lim addoninst.
 	if _, err := addoninst.Inspect(q.zipPath(id), addonsDir, lim); err != nil {
 		return Item{}, p, errors.Join(fmt.Errorf("queued copy: %w", err), os.Remove(q.zipPath(id)))
 	}
-	it := Item{ID: id, Game: game, Name: filepath.Base(zipPath), SHA256: sum, Size: size,
+	it := Item{ID: id, Game: game, Name: filepath.Base(zipPath), SHA256: sum, Size: size, Link: link,
 		Folders: p.Folders, Replace: replace, Added: time.Now().UTC().Truncate(time.Second)}
 	if err := q.save(append(items, it)); err != nil {
 		return Item{}, p, errors.Join(err, os.Remove(q.zipPath(id)))
@@ -305,6 +315,9 @@ func (q Queue) install(it Item, addonsDir string, lim addoninst.Limits) ([]strin
 	sort.Strings(res.Installed)
 	return res.Installed, res.Trash, nil
 }
+
+// FileSHA256 is the hex SHA-256 of a file.
+func FileSHA256(name string) (string, error) { return fileSHA256(name) }
 
 func fileSHA256(name string) (sum string, err error) {
 	f, err := os.Open(name)

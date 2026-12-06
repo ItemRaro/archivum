@@ -122,14 +122,23 @@ do projeto na CurseForge (`## X-Curse-Project-ID`, quando o autor informa).
   archivum compara essa lista com o que está instalado e avisa sobre addons
   que faltam ou que estão mais antigos do que quando o backup foi feito. Veja
   [restauração](restore.md#verificando-os-addons).
-- O arquivo só é regravado quando o conjunto de addons muda. Uma WTF que não
-  foi mexida continua idêntica byte a byte, e a detecção de "nada mudou"
-  continua funcionando.
+- Os addons que o próprio archivum instala (`archivum addons install`, a
+  página Addons > Instalar da janela, a fila de instalação) ganham também um
+  registro `source`: como foram instalados (`zip` ou `curseforge`), o nome
+  do zip, o SHA-256 dele, o link de download do CurseForge com os IDs do
+  addon e do arquivo (quando instalado por link) e a hora da instalação. A
+  janela mostra isso no cartão do addon. O registro só fica enquanto a pasta
+  mantém a versão que o archivum instalou: um addon atualizado à mão ou por
+  outra ferramenta perde o registro.
+- O arquivo só é regravado quando o conjunto de addons (ou um registro)
+  muda. Uma WTF que não foi mexida continua idêntica byte a byte, e a
+  detecção de "nada mudou" continua funcionando.
 
 ## "Nada mudou"
 
 O `archivum backup` calcula um hash da WTF (caminho e conteúdo de cada
-arquivo, exceto `archivum/`). Se ele bate com o do backup mais novo, nada é
+arquivo; da pasta do próprio archivum só conta o `archivum/addons.json`,
+então instalar ou remover addons já é uma mudança). Se ele bate com o do backup mais novo, nada é
 salvo:
 
 ```

@@ -21,6 +21,9 @@ type Addon struct {
 	Author    string `json:"author,omitempty"`
 	Interface string `json:"interface,omitempty"`
 	CurseID   int    `json:"curse_id,omitempty"`
+	// Source = how archivum installed it (nil = not by archivum, or
+	// changed since). Only in addons.json, never read from a .toc.
+	Source *Source `json:"source,omitempty"`
 	// Deps are the required dependencies (## Dependencies / RequiredDeps /
 	// Dep...). Not saved in addons.json, so its content stays the same.
 	Deps []string `json:"-"`
