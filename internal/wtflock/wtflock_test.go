@@ -127,7 +127,7 @@ func TestStaleLocks(t *testing.T) {
 
 func TestNoWTF(t *testing.T) {
 	// Backups never carry the lock and restores keep it (unmanaged file).
-	if wtf.IsGameFile("archivum/" + Name) {
+	if wtf.IsGameFile(wtf.LockFile) || filepath.Base(wtf.LockFile) != Name {
 		t.Fatal("the lock file counts as a game file")
 	}
 	w := filepath.Join(t.TempDir(), "WTF")

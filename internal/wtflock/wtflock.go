@@ -25,8 +25,9 @@ import (
 	"github.com/ItemRaro/archivum/internal/wtf"
 )
 
-// Name is the lock file inside WTF/archivum. Its extension is not a game
-// file type (wtf.IsGameFile), so backups never carry it and restores keep it.
+// Name is the lock file inside WTF/archivum (wtf.LockFile). Its extension
+// is not a game file type (wtf.IsGameFile), so backups never carry it and
+// restores keep it.
 const Name = "archivum.lock"
 
 // MaxAge: a lock older than this is stale even if its pid is alive (the
@@ -51,7 +52,7 @@ func (e BusyError) Error() string {
 
 // Path is the lock file of a WTF folder.
 func Path(wtfDir string) string {
-	return filepath.Join(wtf.Resolve(wtfDir), wtf.ManifestDir, Name)
+	return filepath.Join(wtf.Resolve(wtfDir), filepath.FromSlash(wtf.LockFile))
 }
 
 // Lock is a held lock.

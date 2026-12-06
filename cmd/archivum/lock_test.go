@@ -74,6 +74,10 @@ func TestWTFLock(t *testing.T) {
 	if !strings.Contains(out, "no longer running") {
 		t.Fatalf("no stale note:\n%s", out)
 	}
+	// The backup's own lock is not reported as a left-out file.
+	if strings.Contains(out, "archivum.lock") || strings.Contains(cli(t, "show"), "archivum.lock") {
+		t.Fatalf("backup lists its own lock:\n%s", out)
+	}
 	if _, err := os.Stat(lockFile); !os.IsNotExist(err) {
 		t.Fatal("stale lock not cleaned")
 	}
