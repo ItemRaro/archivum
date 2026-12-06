@@ -17,6 +17,12 @@ e o projeto usa [Versionamento Semântico](https://semver.org/lang/pt-BR/spec/v2
   fila de instalação). O cartão do addon na janela mostra isso. Addons
   atualizados à mão ou por outra ferramenta perdem o registro. `archivum
   addons install --source <link>` informa de onde veio um zip já baixado.
+- Um archivum por vez em cada jogo: backup, restauração, restauração de
+  amigo, sincronização e instalar/desinstalar/fila de addons seguram
+  `WTF/archivum/archivum.lock`, então a rotina de saída do jogo do app da
+  bandeja e um comando no terminal nunca gravam no mesmo jogo ao mesmo
+  tempo (o segundo para com uma mensagem clara). Uma trava deixada por um
+  archivum que travou é assumida com um aviso.
 
 ### Alterado
 - Instalar ou remover addons, sozinho, agora conta como mudança para o

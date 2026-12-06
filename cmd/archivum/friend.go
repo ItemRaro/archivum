@@ -21,7 +21,7 @@ import (
 // their Config.wtf, --characters the folders of characters that exist here
 // with the same realm + name. Nothing else here is changed or removed; a
 // safety backup comes first (archivum restore undo).
-func (a *app) restoreFriend(args []string) error {
+func (a *app) restoreFriend(args []string) (err error) {
 	fs := flag.NewFlagSet("restore-friend", flag.ContinueOnError)
 	game := fs.String("g", "", "game name")
 	conf := fs.Bool("config", false, "also their Config.wtf (graphics, sound, ...)")
@@ -71,6 +71,11 @@ func (a *app) restoreFriend(args []string) error {
 	if !*yes && !a.confirm("Apply these files? A safety backup of the current WTF is taken first. [y/N] ") {
 		return errors.New("aborted")
 	}
+	unlock, err := a.lockGame(s, "friend restore")
+	if err != nil {
+		return err
+	}
+	defer unlock(&err)
 	opt.DryRun = false
 	res, err := s.RestoreFriend(file, opt)
 	if err != nil {

@@ -86,6 +86,17 @@ the game first; the tray app takes a game-exit backup by itself when the
 game closes. Older backups beyond the retention limits are pruned
 afterwards.
 
+**One archivum at a time.** Every command that writes the game's settings
+or addons (`backup`, `restore`, `restore-friend`, `sync`, `addons
+install`/`uninstall`, `addons queue --run`) holds a lock file,
+`WTF/archivum/archivum.lock` (process id, PC name, operation, start time).
+If another archivum -- the tray app's game-exit routine, say -- is already
+working on the same game, the command stops with "another archivum is
+working on this game (...); try again when it is done" and changes
+nothing. A lock left by an archivum that crashed is taken over with a note
+(its process is gone, or it is older than 6 hours). Backups never carry
+the lock file.
+
 ### `archivum list`
 
 Lists the backups, newest first, numbered, with local date, kind (`manual` or

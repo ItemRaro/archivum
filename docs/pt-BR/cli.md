@@ -90,6 +90,17 @@ feche o jogo antes; o app da bandeja faz sozinho um backup de saída quando o
 jogo fecha. Depois, os backups antigos que passarem dos limites de retenção
 são apagados.
 
+**Um archivum por vez.** Todo comando que grava as configurações ou os
+addons do jogo (`backup`, `restore`, `restore-friend`, `sync`, `addons
+install`/`uninstall`, `addons queue --run`) segura um arquivo de trava,
+`WTF/archivum/archivum.lock` (id do processo, nome do PC, operação, hora de
+início). Se outro archivum -- por exemplo, a rotina de saída do jogo do app
+da bandeja -- já estiver mexendo no mesmo jogo, o comando para com "another
+archivum is working on this game (...); try again when it is done" e não
+muda nada. Uma trava deixada por um archivum que travou é assumida com um
+aviso (o processo dele não existe mais, ou ela tem mais de 6 horas). Os
+backups nunca levam o arquivo de trava.
+
 ### `archivum list`
 
 Lista os backups, do mais novo para o mais antigo, numerados, com data local,

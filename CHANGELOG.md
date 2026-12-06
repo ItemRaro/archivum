@@ -17,6 +17,11 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   queue). The addon's card in the window shows it. Addons updated by hand
   or by another tool lose the record. `archivum addons install --source
   <link>` tells archivum where an already downloaded zip came from.
+- One archivum at a time per game: backup, restore, friend restore, sync
+  and addon install/uninstall/queue hold `WTF/archivum/archivum.lock`, so
+  the tray app's game-exit routine and a command in a terminal never write
+  the same game at once (the second one stops with a clear message). A
+  lock left by a crashed archivum is taken over with a note.
 
 ### Changed
 - Installing or removing addons alone now counts as a change for

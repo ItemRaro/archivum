@@ -119,6 +119,11 @@ func (a *app) addonsInstall(args []string) (err error) {
 	if err != nil {
 		return err
 	}
+	unlock, err := a.lockGame(s, "addon install")
+	if err != nil {
+		return err
+	}
+	defer unlock(&err)
 	_, res, err := addoninst.Install(zipPath, dir, true, addoninst.DefaultLimits)
 	if err != nil {
 		return err
@@ -207,7 +212,7 @@ func (a *app) addonsDownload(args []string) error {
 }
 
 // addonsUninstall: archivum addons uninstall [-g game] <folder>... [--yes]
-func (a *app) addonsUninstall(args []string) error {
+func (a *app) addonsUninstall(args []string) (err error) {
 	fs := flag.NewFlagSet("addons uninstall", flag.ContinueOnError)
 	game := fs.String("g", "", "game name")
 	yes := fs.Bool("yes", false, "don't ask")
@@ -229,6 +234,11 @@ func (a *app) addonsUninstall(args []string) error {
 		strings.Join(pos, ", "), addoninst.TrashName)) {
 		return errors.New("aborted")
 	}
+	unlock, err := a.lockGame(s, "addon uninstall")
+	if err != nil {
+		return err
+	}
+	defer unlock(&err)
 	res, err := addoninst.Uninstall(s.Inst.AddOnsDir(), pos)
 	if len(res.Moved) > 0 {
 		a.printf("Moved to %s: %s\n", res.Trash, strings.Join(res.Moved, ", "))
@@ -245,7 +255,7 @@ func addonQueue() addonqueue.Queue {
 }
 
 // addonsQueue: archivum addons queue [-g game] [--remove id...] [--run]
-func (a *app) addonsQueue(args []string) error {
+func (a *app) addonsQueue(args []string) (err error) {
 	fs := flag.NewFlagSet("addons queue", flag.ContinueOnError)
 	game := fs.String("g", "", "game name")
 	remove := fs.Bool("remove", false, "remove the given queued installs (ids)")
@@ -276,6 +286,11 @@ func (a *app) addonsQueue(args []string) error {
 		if err := a.gameClosed(s.Inst.Exe); err != nil {
 			return err
 		}
+		unlock, lerr := a.lockGame(s, "addon queue")
+		if lerr != nil {
+			return lerr
+		}
+		defer unlock(&err) // the named result: the block's err below shadows it
 		stop := func() bool { r, _, _ := proc.Running(s.Inst.Exe); return r }
 		outs, err := q.Run(s.Inst.Name, s.Inst.AddOnsDir(), addoninst.DefaultLimits, stop)
 		failed := 0
