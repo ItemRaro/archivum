@@ -432,18 +432,28 @@ async function addonsHeader() {
 function addonCard(a, extra, installed = false) {
   const key = a.name + "|" + a.folders.join(",");
   const name = a.folders.length > 1 ? a.name + "  " + t("addons_folders", a.folders.length) : a.name;
-  const card = el("details.card.small", { open: S.addonOpen.has(key) },
-    el("summary", {}, el("div.card-main", {}, el("div.card-title", {}, name),
-      el("div.muted", {}, extra || a.installed || a.expected || "-"))),
+  const src = a.source;
+  const icon = /^data:image\/png;base64,/.test(a.icon || "") ? a.icon : "img/addon.svg";
+  const page = (src && src.page) || a.link;
+  const card = el("details.card.small.addon", { open: S.addonOpen.has(key) },
+    el("summary", {},
+      el("img.addon-icon", { src: icon, alt: "" }),
+      el("div.card-main", {}, el("div.card-title", {}, name),
+        el("div.muted", {}, extra || a.installed || a.expected || "-"),
+        a.notes ? el("div.addon-notes", {}, a.notes) : null)),
     el("div.card-body", {},
+      a.notes ? el("p.addon-desc", {}, a.notes) : null,
+      a.installed || a.expected ? el("div", {}, t("addon_version", a.installed || a.expected)) : null,
       a.author ? el("div", {}, t("addon_author", a.author)) : null,
-      el("div", {}, t("addon_folders_list", a.folders.join(", "))),
-      a.curseId ? el("div", {}, t("addon_curse_id", a.curseId)) : null,
-      a.source ? el("div.muted", {}, a.source.kind === "curseforge"
-        ? t("addon_source_cf", a.source.fileId, a.source.installed)
-        : t("addon_source_zip", a.source.file, a.source.installed)) : null,
+      src ? el("div", {}, src.kind === "curseforge"
+        ? t("addon_source_cf", src.fileId, src.installed)
+        : t("addon_source_zip", src.file, src.installed)) : null,
+      src && src.installedFor ? el("div", {}, t("addon_installed_for", src.installedFor)) : null,
+      src && src.updated ? el("div", {}, t("addon_file_updated", src.fileName || "-", src.updated)) : null,
+      src && src.gameVersions.length ? el("div.muted", {}, t("addon_made_for", src.gameVersions.join(", "))) : null,
+      el("div.muted", {}, t("addon_folders_list", a.folders.join(", "))),
       el("div.row", {},
-        btn(a.curseId ? t("addons_get") : t("addons_search"), async () => output(await call("OpenURL", a.link))),
+        btn(a.curseId || (src && src.page) ? t("addons_get") : t("addons_search"), async () => output(await call("OpenURL", page))),
         el("button.btn", { type: "button", disabled: true, title: t("soon") }, t("update") + " (" + t("soon") + ")"),
         installed ? btn(t("uninstall"), async () => {
           const body = [el("p", {}, t("uninstall_ask", a.name)), el("pre.plan", {}, a.folders.join("\n"))];

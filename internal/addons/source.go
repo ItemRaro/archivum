@@ -22,6 +22,18 @@ type Source struct {
 	FileID    int       `json:"file_id,omitempty"` // CurseForge file id
 	SHA256    string    `json:"sha256,omitempty"`  // of the installed zip
 	Installed time.Time `json:"installed"`
+	// What CurseForge tells about the file (empty when it couldn't be
+	// read): file name, its date, the game versions it is made for.
+	FileName     string   `json:"file_name,omitempty"`
+	Updated      string   `json:"updated,omitempty"` // RFC 3339, UTC
+	GameVersions []string `json:"game_versions,omitempty"`
+	// InstalledFor is the game it went into: "<flavor> <build>".
+	InstalledFor string `json:"installed_for,omitempty"`
+	// Page is the CurseForge page (by project id). Image and Summary come
+	// with the CurseForge API (not used yet); the fields keep their place.
+	Page    string `json:"page,omitempty"`
+	Image   string `json:"image,omitempty"`
+	Summary string `json:"summary,omitempty"`
 }
 
 // Same reports whether two records describe the same install (the time

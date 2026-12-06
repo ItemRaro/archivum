@@ -10,6 +10,17 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ## [Unreleased]
 
 ### Added
+- Addon database: `WTF/archivum/addons.json` also keeps each addon's
+  description and icon from its `.toc`, and for CurseForge installs what
+  CurseForge says about the file (name, date, game versions it is made
+  for), the game it was installed into and the CurseForge page. The addon
+  cards show the addon's icon, description, version, install and file
+  dates and the game versions.
+- Addons are installed for the game version in use: a CurseForge file
+  made for another game version (e.g. a Classic Era file for WoW Forever)
+  is refused before it is downloaded, with the reason; `addons install
+  --any-version` overrides it. When CurseForge can't be asked, or for a zip
+  you picked, the install goes on and says the version wasn't checked.
 - The addon list (`WTF/archivum/addons.json`) records how archivum
   installed each addon: from a zip or a CurseForge link, the zip name, its
   SHA-256, the CurseForge addon and file IDs and the install time

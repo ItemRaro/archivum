@@ -11,6 +11,7 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"unicode/utf8"
 )
 
 // Addon is one folder under Interface/AddOns.
@@ -21,6 +22,11 @@ type Addon struct {
 	Author    string `json:"author,omitempty"`
 	Interface string `json:"interface,omitempty"`
 	CurseID   int    `json:"curse_id,omitempty"`
+	// Notes is the .toc description (## Notes), cleaned of UI escapes.
+	Notes string `json:"notes,omitempty"`
+	// Icon is the .toc ## IconTexture path as written (game path, e.g.
+	// Interface\AddOns\X\logo); see IconFile.
+	Icon string `json:"icon,omitempty"`
 	// Source = how archivum installed it (nil = not by archivum, or
 	// changed since). Only in addons.json, never read from a .toc.
 	Source *Source `json:"source,omitempty"`
@@ -139,6 +145,10 @@ func ParseTOC(r io.Reader) (Addon, error) {
 			a.Author = CleanTitle(val)
 		case "interface":
 			a.Interface = val
+		case "notes":
+			a.Notes = truncate(CleanTitle(val), 500)
+		case "icontexture":
+			a.Icon = val
 		case "x-curse-project-id":
 			if n, err := strconv.Atoi(val); err == nil {
 				a.CurseID = n
@@ -156,4 +166,15 @@ func ParseTOC(r io.Reader) (Addon, error) {
 		}
 	}
 	return a, sc.Err()
+}
+
+// truncate cuts s to at most n bytes without splitting a character.
+func truncate(s string, n int) string {
+	if len(s) <= n {
+		return s
+	}
+	for n > 0 && !utf8.RuneStart(s[n]) {
+		n--
+	}
+	return s[:n]
 }

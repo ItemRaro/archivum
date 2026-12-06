@@ -10,6 +10,18 @@ e o projeto usa [Versionamento Semântico](https://semver.org/lang/pt-BR/spec/v2
 ## [Unreleased]
 
 ### Adicionado
+- Banco de dados dos addons: o `WTF/archivum/addons.json` guarda também a
+  descrição e o ícone de cada addon (do `.toc`) e, para instalações do
+  CurseForge, o que o CurseForge diz do arquivo (nome, data, versões do
+  jogo para as quais foi feito), o jogo em que foi instalado e a página no
+  CurseForge. Os cartões de addon mostram o ícone, a descrição, a versão,
+  as datas de instalação e do arquivo e as versões do jogo.
+- Os addons são instalados para a versão do jogo em uso: um arquivo do
+  CurseForge feito para outra versão (por exemplo, um do Classic Era para
+  o WoW Forever) é recusado antes de baixar, com o motivo; `addons install
+  --any-version` passa por cima. Quando não dá para perguntar ao
+  CurseForge, ou para um zip que você escolheu, a instalação continua e
+  avisa que a versão não foi conferida.
 - A lista de addons (`WTF/archivum/addons.json`) registra como o archivum
   instalou cada addon: por zip ou por link do CurseForge, o nome do zip, o
   SHA-256 dele, os IDs do addon e do arquivo no CurseForge e a hora da

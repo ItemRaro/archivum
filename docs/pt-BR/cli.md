@@ -404,7 +404,7 @@ quando é diferente).
 archivum addons --compare latest
 ```
 
-### `archivum addons install [-g jogo] <arquivo.zip | link> [--yes] [--dry-run] [--queue]`
+### `archivum addons install [-g jogo] <arquivo.zip | link> [--yes] [--dry-run] [--queue] [--any-version]`
 
 Instala um addon a partir de um `.zip` que você baixou, ou direto de um link
 de download do CurseForge:
@@ -453,6 +453,24 @@ instalada (nome e SHA-256 do zip, link e IDs do CurseForge, hora; veja
 salvas dos addons nunca são tocadas. `--source <link>` informa o link de
 download de um zip que você já baixou (a janela passa isso depois de baixar
 um link); precisa ser um link que o archivum aceita, como acima.
+
+**Versão do jogo.** Os addons são instalados para o jogo em que vão entrar:
+um arquivo feito para o WoW Forever no `_forever_`, um do Retail no
+`_retail_`, e assim por diante. Para um link do CurseForge, o archivum
+primeiro pergunta ao CurseForge para quais versões do jogo o arquivo foi
+feito (sem chave de API) e recusa, antes de baixar, um arquivo cujas versões
+não incluem o `major.minor` do jogo (WoW Forever `1.60.x`, Classic Era
+`1.15.x`, Retail `12.x`...):
+
+```
+error: Details-71.zip is made for WoW 1.15.9, not for this game (forever 1.60.1.71139); pick the file for your game version, or add --any-version to install it anyway
+```
+
+`--any-version` instala assim mesmo. Quando não dá para perguntar ao
+CurseForge (sem internet, ou o site mudou) e para zips que você mesmo
+escolheu, o archivum não consegue conferir: instala e avisa. Nome, data e
+versões do jogo do arquivo ficam na lista de addons, junto com o jogo para
+o qual ele foi instalado.
 
 ### `archivum curseforge-links [status | on | off]`
 

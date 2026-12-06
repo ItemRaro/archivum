@@ -119,15 +119,14 @@ func parse(raw string, allowed func(string) bool) (Link, error) {
 		return Link{}, err
 	}
 	host := strings.ToLower(u.Hostname())
+	if m := apiPath.FindStringSubmatch(u.Path); m != nil {
+		return Link{URL: u, ModID: m[1], File: m[2]}, nil
+	}
 	if strings.HasSuffix(host, "curseforge.com") {
 		if installPath.MatchString(u.Path) {
 			return Link{}, ErrInstallPage
 		}
-		m := apiPath.FindStringSubmatch(u.Path)
-		if m == nil {
-			return Link{}, ErrNotDownload
-		}
-		return Link{URL: u, ModID: m[1], File: m[2]}, nil
+		return Link{}, ErrNotDownload
 	}
 	if !strings.HasSuffix(strings.ToLower(u.Path), ".zip") {
 		return Link{}, ErrNotDownload

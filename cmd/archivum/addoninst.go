@@ -15,7 +15,9 @@ import (
 	"github.com/ItemRaro/archivum/internal/addonqueue"
 	"github.com/ItemRaro/archivum/internal/addons"
 	"github.com/ItemRaro/archivum/internal/backup"
+	"github.com/ItemRaro/archivum/internal/cffile"
 	"github.com/ItemRaro/archivum/internal/config"
+	"github.com/ItemRaro/archivum/internal/gameinstall"
 	"github.com/ItemRaro/archivum/internal/proc"
 )
 
@@ -40,12 +42,13 @@ func (a *app) addonsInstall(args []string) (err error) {
 	dry := fs.Bool("dry-run", false, "only check the zip and show what would change")
 	queue := fs.Bool("queue", false, "queue the install for when the game closes")
 	source := fs.String("source", "", "download link the zip came from (recorded in the addon list)")
+	anyVersion := fs.Bool("any-version", false, "install even when CurseForge says the file is for another game version")
 	pos, err := parse(fs, args)
 	if err != nil {
 		return err
 	}
 	if len(pos) != 1 {
-		return errors.New("usage: archivum addons install [-g game] <file.zip | link> [--yes] [--dry-run] [--queue] [--source link]")
+		return errors.New("usage: archivum addons install [-g game] <file.zip | link> [--yes] [--dry-run] [--queue] [--source link] [--any-version]")
 	}
 	s, err := a.service(*game)
 	if err != nil {
@@ -60,6 +63,26 @@ func (a *app) addonsInstall(args []string) (err error) {
 	}
 	if addondl.IsURL(zipPath) {
 		link = strings.TrimSpace(zipPath)
+	}
+	// What CurseForge says about the file; a file made for another game
+	// version is refused before it is even downloaded.
+	build := gameBuild(s)
+	info, haveInfo := a.curseForgeFile(link)
+	if haveInfo {
+		a.printf("CurseForge file: %s, updated %s, for WoW %s\n", dash(info.FileName),
+			info.Updated.Local().Format("2006-01-02"), dash(strings.Join(info.GameVersions, ", ")))
+		if ok, known := cffile.Compatible(info.GameVersions, build); known && !ok {
+			msg := fmt.Sprintf("%s is made for WoW %s, not for this game (%s %s)",
+				dash(info.FileName), strings.Join(info.GameVersions, ", "), s.Inst.Flavor, build)
+			if !*anyVersion {
+				return errors.New(msg + "; pick the file for your game version, or add --any-version to install it anyway")
+			}
+			a.printf("warning: %s; installing anyway (--any-version)\n", msg)
+		}
+	} else if link != "" {
+		a.println("note: couldn't check which game version this file is for.")
+	}
+	if addondl.IsURL(zipPath) {
 		dl, err := a.download(zipPath)
 		if err != nil {
 			return err
@@ -132,7 +155,9 @@ func (a *app) addonsInstall(args []string) (err error) {
 	if res.Trash != "" {
 		a.printf("Old folders moved to: %s\n", res.Trash)
 	}
-	a.recordInstall(s, res.Installed, installSource(filepath.Base(zipPath), link, sum))
+	src := installSource(filepath.Base(zipPath), link, sum)
+	addFileInfo(&src, info, haveInfo, s.Inst.Flavor, build)
+	a.recordInstall(s, res.Installed, src)
 	a.pruneTrash(dir)
 	return nil
 }
@@ -154,6 +179,57 @@ func installSource(name, link, sum string) addons.Source {
 	src.ModID, _ = strconv.Atoi(l.ModID)
 	src.FileID, _ = strconv.Atoi(l.File)
 	return src
+}
+
+// cfFiles reads CurseForge file details (tests point it at a local server).
+var cfFiles = cffile.Client{}
+
+// curseForgeFile asks CurseForge about the file behind a download link.
+// Any failure (not a CurseForge link, offline, the undocumented endpoint
+// changed) just means "unknown".
+func (a *app) curseForgeFile(link string) (cffile.Info, bool) {
+	if link == "" {
+		return cffile.Info{}, false
+	}
+	l, err := addonDownloader.Parse(link)
+	if err != nil || l.ModID == "" || l.File == "" {
+		return cffile.Info{}, false
+	}
+	mod, _ := strconv.Atoi(l.ModID)
+	file, _ := strconv.Atoi(l.File)
+	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+	defer cancel()
+	info, err := cfFiles.File(ctx, mod, file)
+	if err != nil {
+		a.printf("note: CurseForge file details unavailable (%v)\n", err)
+		return cffile.Info{}, false
+	}
+	return info, true
+}
+
+// addFileInfo puts what CurseForge said and the game it went into on src.
+func addFileInfo(src *addons.Source, info cffile.Info, ok bool, flavor, build string) {
+	src.InstalledFor = strings.TrimSpace(flavor + " " + build)
+	if src.ModID != 0 {
+		src.Page = "https://www.curseforge.com/projects/" + strconv.Itoa(src.ModID)
+	}
+	if !ok {
+		return
+	}
+	src.FileName = info.FileName
+	if !info.Updated.IsZero() {
+		src.Updated = info.Updated.UTC().Format(time.RFC3339)
+	}
+	src.GameVersions = info.GameVersions
+}
+
+// gameBuild is the game's build now (.build.info), or the one seen when
+// it was registered.
+func gameBuild(s *backup.Service) string {
+	if in, err := gameinstall.Detect(s.Inst.Exe, s.Inst.Flavor); err == nil && in.Version != "" {
+		return in.Version
+	}
+	return s.Inst.Version
 }
 
 // recordInstall notes the install in WTF/archivum/addons.json. The addon
@@ -304,7 +380,10 @@ func (a *app) addonsQueue(args []string) (err error) {
 			if o.Trash != "" {
 				a.printf("  old folders moved to: %s\n", o.Trash)
 			}
-			a.recordInstall(s, o.Installed, installSource(o.Item.Name, o.Item.Link, o.Item.SHA256))
+			src := installSource(o.Item.Name, o.Item.Link, o.Item.SHA256)
+			info, ok := a.curseForgeFile(o.Item.Link)
+			addFileInfo(&src, info, ok, s.Inst.Flavor, gameBuild(s))
+			a.recordInstall(s, o.Installed, src)
 		}
 		a.printf("Install queue: installed %d, failed %d.\n", len(outs)-failed, failed)
 		if len(outs) > failed && !stop() {

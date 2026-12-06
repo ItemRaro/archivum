@@ -112,8 +112,11 @@ em qualquer sistema, sem ferramentas extras.
 ## A lista de addons dentro da WTF
 
 A cada backup, o archivum lê `Interface/AddOns/*/*.toc` e grava
-`WTF/archivum/addons.json`: pasta, título, versão, versão da interface e ID
-do projeto na CurseForge (`## X-Curse-Project-ID`, quando o autor informa).
+`WTF/archivum/addons.json`: pasta, título, versão, autor, versão da
+interface, descrição (`## Notes`), ícone (`## IconTexture`) e ID do projeto
+na CurseForge (`## X-Curse-Project-ID`, quando o autor informa). É um
+pequeno banco de dados dos seus addons: os cartões de addon da janela saem
+dele.
 
 - O jogo ignora essa pasta.
 - Como a lista fica dentro da WTF, ela vai junto em todo backup e, no futuro,
@@ -126,8 +129,13 @@ do projeto na CurseForge (`## X-Curse-Project-ID`, quando o autor informa).
   página Addons > Instalar da janela, a fila de instalação) ganham também um
   registro `source`: como foram instalados (`zip` ou `curseforge`), o nome
   do zip, o SHA-256 dele, o link de download do CurseForge com os IDs do
-  addon e do arquivo (quando instalado por link) e a hora da instalação. A
-  janela mostra isso no cartão do addon. O registro só fica enquanto a pasta
+  addon e do arquivo (quando instalado por link) e a hora da instalação.
+  Para links do CurseForge guarda também o que o CurseForge diz do arquivo
+  (`file_name`, `updated` = a data do arquivo, `game_versions` para as quais
+  foi feito), o jogo em que foi instalado (`installed_for`, por exemplo
+  `forever 1.60.1.71139`) e a `page` do addon no CurseForge. `image` e
+  `summary` ficam vazios até o archivum usar a API do CurseForge. A janela
+  mostra tudo isso no cartão do addon. O registro só fica enquanto a pasta
   mantém a versão que o archivum instalou: um addon atualizado à mão ou por
   outra ferramenta perde o registro.
 - O arquivo só é regravado quando o conjunto de addons (ou um registro)

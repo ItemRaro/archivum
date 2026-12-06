@@ -85,8 +85,11 @@ With more than one game, pick the game at the top.
 - **Manage**: the installed addons, one card per addon (addons made of many
   folders, like DBM or EllesmereUI, are shown once: folders sharing a
   CurseForge id, or named after a main folder by the same author). A card
-  shows title, version, author, folders, the CurseForge id with a button to
-  its CurseForge page, and **Uninstall**: the folders are moved to
+  shows the addon's own icon (its `.tga` icon; a generic one otherwise),
+  title, version and description; open it for the author, how and when
+  archivum installed it, the game it was installed for, the CurseForge
+  file's date and the game versions it is made for, the folders, a button
+  to its CurseForge page, and **Uninstall**: the folders are moved to
   `Interface/archivum-trash`
   (undo = move them back); the addon's saved settings in WTF stay.
 - **Differences**: compares the addons of a backup (the newest is
