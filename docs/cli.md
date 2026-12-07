@@ -450,10 +450,23 @@ versions don't include the game's own `major.minor` (WoW Forever
 error: Details-71.zip is made for WoW 1.15.9, not for this game (forever 1.60.1.71139); pick the file for your game version, or add --any-version to install it anyway
 ```
 
-`--any-version` installs it anyway. When CurseForge can't be asked
-(offline, or the site changed) and for zips you picked yourself, archivum
-can't check: it installs and says so. The file's name, date and game
-versions are saved in the addon list, with the game it was installed for.
+`--any-version` installs it anyway. When CurseForge can't say (offline,
+the site changed, or a zip you picked yourself), archivum reads the
+addon's own `.toc` files instead: every `.toc` of a folder the game could
+load (`Name.toc`, `Name_Vanilla.toc`, ...) lists `## Interface` numbers,
+and a folder needs at least one for the game's `major.minor` (WoW Forever
+1.60 = `160xx`, Retail 12.0 = `1200xx`). Otherwise the zip is refused the
+same way:
+
+```
+error: the .toc of ClassicOnly (interface 11508) is made for another game version, not for this game (forever 1.60.1.71139); get the version for your game, or add --any-version to install it anyway
+```
+
+A zip whose `.toc` files list no interface can't be checked: archivum
+installs it and says so. The file's name, date and game versions (from
+CurseForge) are saved in the addon list, with the game it was installed
+for. In the window, a refused addon opens a dialog that explains why, with
+an **Install anyway** button.
 
 ### `archivum curseforge-links [status | on | off]`
 

@@ -19,9 +19,12 @@ e o projeto usa [Versionamento Semântico](https://semver.org/lang/pt-BR/spec/v2
 - Os addons são instalados para a versão do jogo em uso: um arquivo do
   CurseForge feito para outra versão (por exemplo, um do Classic Era para
   o WoW Forever) é recusado antes de baixar, com o motivo; `addons install
-  --any-version` passa por cima. Quando não dá para perguntar ao
-  CurseForge, ou para um zip que você escolheu, a instalação continua e
-  avisa que a versão não foi conferida.
+  --any-version` passa por cima. Quando o CurseForge não tem como dizer,
+  ou para um zip que você escolheu, quem decide são os `.toc` do próprio
+  addon (números `## Interface`; basta um `.toc` da pasta para este jogo),
+  com a mesma recusa; um zip cujos `.toc` não listam interface é instalado
+  com um aviso. Na janela, um addon recusado abre uma caixa com o motivo e
+  o botão **Instalar mesmo assim**.
 - A lista de addons (`WTF/archivum/addons.json`) registra como o archivum
   instalou cada addon: por zip ou por link do CurseForge, o nome do zip, o
   SHA-256 dele, os IDs do addon e do arquivo no CurseForge e a hora da

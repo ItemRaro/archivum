@@ -76,7 +76,7 @@ func TestAddonsInstallLink(t *testing.T) {
 	if err != nil || len(games) != 1 {
 		t.Fatal(games, err)
 	}
-	if r := a.InstallZip(games[0].Name, f.Path, false, ""); r.Err != "" || !strings.Contains(r.Out, "Old folders moved to") {
+	if r := a.InstallZip(games[0].Name, f.Path, false, "", false); r.Err != "" || !strings.Contains(r.Out, "Old folders moved to") {
 		t.Fatalf("install fetched: %+v", r)
 	}
 	if f := a.FetchAddon("https://www.curseforge.com/wow/addons/x/install/1"); f.Err == "" || f.Path != "" {

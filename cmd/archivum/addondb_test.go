@@ -3,6 +3,7 @@ package main
 import (
 	"bytes"
 	"encoding/json"
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -11,6 +12,7 @@ import (
 	"testing"
 
 	"github.com/ItemRaro/archivum/internal/addondl"
+	"github.com/ItemRaro/archivum/internal/addons"
 	"github.com/ItemRaro/archivum/internal/cffile"
 	"github.com/ItemRaro/archivum/internal/testutil"
 	"github.com/ItemRaro/archivum/internal/wui"
@@ -60,6 +62,9 @@ func TestAddonInstallGameVersion(t *testing.T) {
 	err := run([]string{"addons", "install", srv.URL + "/api/v1/mods/7/files/71/download", "--yes"}, &buf, strings.NewReader(""))
 	if err == nil || !strings.Contains(err.Error(), "made for WoW 1.15.9, not for this game (forever 1.60.1.71139)") {
 		t.Fatalf("Classic Era file: err %v\n%s", err, buf.String())
+	}
+	if ve := (*addons.GameVersionError)(nil); !errors.As(err, &ve) {
+		t.Fatalf("Classic Era file: %T is not a GameVersionError", err)
 	}
 	if downloads != 0 {
 		t.Fatal("refused file was downloaded")
@@ -135,6 +140,68 @@ func TestAddonInstallGameVersion(t *testing.T) {
 		g.Source.InstalledFor != "forever 1.60.1.71139" || g.Source.Updated == "" || g.Source.Page != "https://www.curseforge.com/projects/7" ||
 		strings.Join(g.Source.GameVersions, ",") != "1.60.1,12.1.5" {
 		t.Fatalf("card: %+v", g)
+	}
+}
+
+// TestAddonInstallTOCVersion: without CurseForge details the addon's own
+// .toc (## Interface, every .toc of the folder) decides: made for another
+// game version = refused (the window gets OtherVersion and may insist),
+// no interface at all = installed with a note.
+func TestAddonInstallTOCVersion(t *testing.T) {
+	t.Setenv("ARCHIVUM_CONFIG", filepath.Join(t.TempDir(), "config.json"))
+	exe := testutil.Game(t) // WoW Forever, build 1.60.1.71139 = interface 160xx
+	cli(t, "add", exe)
+	addonsDir := filepath.Join(filepath.Dir(exe), "Interface", "AddOns")
+	old := writeZip(t, map[string]string{
+		"Old/Old.toc":               "## Title: Old\n## Interface: 11508\r\n",
+		"Old/Old_Vanilla.toc":       "## Interface: 11508, 20506\n",
+		"OldOptions/OldOptions.toc": "## Interface: 16001\n",
+	})
+	var buf bytes.Buffer
+	err := run([]string{"addons", "install", old, "--yes"}, &buf, strings.NewReader(""))
+	var ve *addons.GameVersionError
+	if !errors.As(err, &ve) || !strings.Contains(err.Error(), "the .toc of Old (interface 11508, 20506) is made for another game version, not for this game (forever 1.60.1.71139)") {
+		t.Fatalf("old zip: err %v\n%s", err, buf.String())
+	}
+	if _, err := os.Stat(filepath.Join(addonsDir, "Old")); err == nil {
+		t.Fatal("refused zip installed")
+	}
+	if _, err := os.Stat(filepath.Join(addonsDir, "OldOptions")); err == nil {
+		t.Fatal("part of a refused zip installed")
+	}
+
+	// the window: preview refused with OtherVersion, "install anyway" works
+	app := wui.New(wui.Backend{Run: cliRun, LoadConfig: loadConfig, Version: "test",
+		Running: func(string) (bool, int, bool) { return false, 0, true }})
+	if r := app.InstallZip("forever", old, true, "", false); !r.OtherVersion || r.Err == "" {
+		t.Fatalf("window preview: %+v", r)
+	}
+	if r := app.InstallZip("forever", old, true, "", true); r.Err != "" || r.OtherVersion || !strings.Contains(r.Out, "installing anyway (--any-version)") {
+		t.Fatalf("window preview, anyway: %+v", r)
+	}
+	if r := app.InstallZip("forever", old, false, "", true); r.Err != "" || !strings.Contains(r.Out, "Installed: Old, OldOptions") {
+		t.Fatalf("window install anyway: %+v", r)
+	}
+	// other errors are not version refusals
+	if r := app.InstallZip("forever", filepath.Join(t.TempDir(), "none.zip"), true, "", false); r.Err == "" || r.OtherVersion {
+		t.Fatalf("missing zip: %+v", r)
+	}
+
+	// one .toc for this game is enough (multi-flavor addons)
+	multi := writeZip(t, map[string]string{
+		"Multi/Multi.toc":          "## Interface: 120001\n",
+		"Multi/Multi_Vanilla.toc":  "## Interface: 11508\n",
+		"Multi/Multi_Mainline.toc": "## Interface: 120000, 16001\n",
+	})
+	out := cli(t, "addons", "install", multi, "--yes")
+	if !strings.Contains(out, "Installed: Multi") || strings.Contains(out, "note:") || strings.Contains(out, "warning:") {
+		t.Fatalf("multi-flavor zip:\n%s", out)
+	}
+	// no interface at all: can't be checked, installed with a note
+	bare := writeZip(t, map[string]string{"Bare/Bare.toc": "## Title: Bare\n"})
+	out = cli(t, "addons", "install", bare, "--yes")
+	if !strings.Contains(out, "note: couldn't check which game version this addon is made for.") || !strings.Contains(out, "Installed: Bare") {
+		t.Fatalf("zip without interface:\n%s", out)
 	}
 }
 

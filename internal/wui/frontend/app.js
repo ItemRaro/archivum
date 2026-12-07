@@ -548,7 +548,17 @@ async function addonsInstall() {
       fetched.link = link;
     }
     const source = zip.value === fetched.path ? fetched.link : "";
-    const plan = await call("InstallZip", S.addonsGame, zip.value, true, source);
+    let anyVersion = false;
+    let plan = await call("InstallZip", S.addonsGame, zip.value, true, source, false);
+    if (plan.err && plan.otherVersion) {
+      // made for another game version: say why, install only if the user insists
+      if (!(await ask(t("version_title"), [el("p", {}, t("version_ask")), el("pre.plan", {}, plan.err.split("; ")[0])], t("install_anyway"), true))) {
+        output(plan);
+        return;
+      }
+      anyVersion = true;
+      plan = await call("InstallZip", S.addonsGame, zip.value, true, source, true);
+    }
     if (plan.err) { output(plan); return; }
     // the CLI's "Dry run: nothing changed." line is noise in a confirm dialog;
     // its "Addon: <title>" line becomes the dialog's heading
@@ -563,7 +573,7 @@ async function addonsInstall() {
     body.push(el("p", {}, queue ? t("queue_ask", S.addonsGame) : t("install_ask", S.addonsGame)), el("pre.plan", {}, preview));
     if (g && !g.runCheck) body.push(el("p.warn-text", {}, t("cant_check_running")));
     if (!(await ask(t("install_title"), body, queue ? t("queue_confirm") : t("install_confirm")))) return;
-    output(queue ? await call("QueueZip", S.addonsGame, zip.value, source) : await call("InstallZip", S.addonsGame, zip.value, false, source));
+    output(queue ? await call("QueueZip", S.addonsGame, zip.value, source, anyVersion) : await call("InstallZip", S.addonsGame, zip.value, false, source, anyVersion));
     refreshBadges();
   };
   if (S.pendingLink) {

@@ -154,7 +154,9 @@ func curseLink(g AddonGroup) string {
 // InstallZip checks (preview=true: dry run, writes nothing) or installs an
 // addon .zip into the game's AddOns. The page asks before the real install;
 // replaced folders are moved to Interface/archivum-trash by the CLI.
-func (a *App) InstallZip(game, zipPath string, preview bool, source string) Result {
+// anyVersion installs an addon made for another game version (the page
+// asks first; Result.OtherVersion marks that refusal).
+func (a *App) InstallZip(game, zipPath string, preview bool, source string, anyVersion bool) Result {
 	svc, err := a.service(game)
 	if err != nil {
 		return result("", err)
@@ -172,7 +174,15 @@ func (a *App) InstallZip(game, zipPath string, preview bool, source string) Resu
 		}
 		args = append(args, "--yes")
 	}
-	return result(a.b.Run(withSource(args, source)...))
+	return result(a.b.Run(withVersion(withSource(args, source), anyVersion)...))
+}
+
+// withVersion adds --any-version when the user chose to install anyway.
+func withVersion(args []string, anyVersion bool) []string {
+	if anyVersion {
+		return append(args, "--any-version")
+	}
+	return args
 }
 
 // withSource adds the link a downloaded zip came from (recorded in the
@@ -224,7 +234,7 @@ func (a *App) FetchAddon(link string) Fetched {
 // QueueZip puts a checked zip into the install queue (the page asked the
 // user first, replace confirmation included). Allowed while the game runs:
 // nothing is written into AddOns until the game closes.
-func (a *App) QueueZip(game, zipPath, source string) Result {
+func (a *App) QueueZip(game, zipPath, source string, anyVersion bool) Result {
 	svc, err := a.service(game)
 	if err != nil {
 		return result("", err)
@@ -233,7 +243,7 @@ func (a *App) QueueZip(game, zipPath, source string) Result {
 	if p == "" {
 		return Result{Err: a.t("zip_empty")}
 	}
-	return result(a.b.Run(withSource([]string{"addons", "install", "-g", svc.Inst.Name, p, "--queue", "--yes"}, source)...))
+	return result(a.b.Run(withVersion(withSource([]string{"addons", "install", "-g", svc.Inst.Name, p, "--queue", "--yes"}, source), anyVersion)...))
 }
 
 // Queue lists the game's queued installs (read-only).

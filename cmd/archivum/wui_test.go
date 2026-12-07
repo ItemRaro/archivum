@@ -160,28 +160,28 @@ func TestWailsAddonInstall(t *testing.T) {
 	dir := filepath.Join(filepath.Dir(exe), "Interface", "AddOns")
 	z := writeZip(t, map[string]string{"Grid/Grid.toc": "## Title: Grid\n## Version: 7\n", "Grid/g.lua": "G=1"})
 
-	if r := a.InstallZip(name, " ", true, ""); r.Err == "" {
+	if r := a.InstallZip(name, " ", true, "", false); r.Err == "" {
 		t.Fatal("empty path accepted")
 	}
-	if r := a.InstallZip(name, z, true, ""); r.Err != "" || !strings.Contains(r.Out, "Grid") || !strings.Contains(r.Out, "Dry run") {
+	if r := a.InstallZip(name, z, true, "", false); r.Err != "" || !strings.Contains(r.Out, "Grid") || !strings.Contains(r.Out, "Dry run") {
 		t.Fatalf("preview: %+v", r)
 	}
 	if _, err := os.Stat(filepath.Join(dir, "Grid")); !os.IsNotExist(err) {
 		t.Fatal("preview installed")
 	}
 	running = true
-	if r := a.InstallZip(name, z, false, ""); !strings.Contains(r.Err, "4242") {
+	if r := a.InstallZip(name, z, false, "", false); !strings.Contains(r.Err, "4242") {
 		t.Fatalf("install while running: %+v", r)
 	}
 	running = false
-	if r := a.InstallZip(name, z, false, ""); r.Err != "" {
+	if r := a.InstallZip(name, z, false, "", false); r.Err != "" {
 		t.Fatalf("install: %+v", r)
 	}
 	if _, err := os.Stat(filepath.Join(dir, "Grid", "g.lua")); err != nil {
 		t.Fatal("not installed:", err)
 	}
 	evil := writeZip(t, map[string]string{"Grid/Grid.toc": "x", "../evil/evil.toc": "x"})
-	if r := a.InstallZip(name, evil, true, ""); r.Err == "" {
+	if r := a.InstallZip(name, evil, true, "", false); r.Err == "" {
 		t.Fatalf("hostile zip accepted: %+v", r)
 	}
 	running = true
@@ -229,7 +229,7 @@ func TestWailsAddonQueue(t *testing.T) {
 	z1 := writeZip(t, map[string]string{"Grid/Grid.toc": "## Version: 7\n"})
 	z2 := writeZip(t, map[string]string{"Bag/Bag.toc": "## Version: 1\n"})
 	for _, z := range []string{z1, z2} {
-		if r := a.QueueZip(name, z, ""); r.Err != "" || !strings.Contains(r.Out, "Queued") {
+		if r := a.QueueZip(name, z, "", false); r.Err != "" || !strings.Contains(r.Out, "Queued") {
 			t.Fatalf("queue: %+v", r)
 		}
 	}
@@ -304,7 +304,7 @@ func TestWailsAddonAlerts(t *testing.T) {
 
 	zip := writeZip(t, map[string]string{"Queued/Queued.toc": "## Version: 1\n"})
 	running = true
-	if r := a.QueueZip(name, zip, ""); r.Err != "" {
+	if r := a.QueueZip(name, zip, "", false); r.Err != "" {
 		t.Fatalf("queue: %+v", r)
 	}
 	check("queued install", true, wui.GameAlerts{Queue: 1})

@@ -110,6 +110,9 @@ Com mais de um jogo, escolha o jogo no topo.
   **Conferir e instalar...** confere o zip antes (nenhum caminho fora de
   AddOns, nenhum link, limites de tamanho, toda pasta com seu `.toc`) e
   mostra o que vai instalar ou substituir antes de gravar qualquer coisa.
+  Um addon feito para outra versão do jogo (segundo o CurseForge ou o
+  próprio `.toc`) abre uma caixa com o motivo; **Instalar mesmo assim**
+  segue em frente.
 - **Fila**: instalações pedidas com o jogo aberto. Quando o jogo fecha, o
   archivum faz primeiro o backup de saída do jogo (seu caminho de volta),
   depois instala a fila, conferindo cada zip de novo. **Tirar da fila**

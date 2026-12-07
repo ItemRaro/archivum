@@ -466,11 +466,23 @@ não incluem o `major.minor` do jogo (WoW Forever `1.60.x`, Classic Era
 error: Details-71.zip is made for WoW 1.15.9, not for this game (forever 1.60.1.71139); pick the file for your game version, or add --any-version to install it anyway
 ```
 
-`--any-version` instala assim mesmo. Quando não dá para perguntar ao
-CurseForge (sem internet, ou o site mudou) e para zips que você mesmo
-escolheu, o archivum não consegue conferir: instala e avisa. Nome, data e
-versões do jogo do arquivo ficam na lista de addons, junto com o jogo para
-o qual ele foi instalado.
+`--any-version` instala assim mesmo. Quando o CurseForge não tem como dizer
+(sem internet, o site mudou, ou um zip que você mesmo escolheu), o archivum
+lê os próprios arquivos `.toc` do addon: cada `.toc` de uma pasta que o
+jogo pode carregar (`Nome.toc`, `Nome_Vanilla.toc`, ...) lista números
+`## Interface`, e a pasta precisa ter pelo menos um do `major.minor` do
+jogo (WoW Forever 1.60 = `160xx`, Retail 12.0 = `1200xx`). Senão o zip é
+recusado do mesmo jeito:
+
+```
+error: the .toc of ClassicOnly (interface 11508) is made for another game version, not for this game (forever 1.60.1.71139); get the version for your game, or add --any-version to install it anyway
+```
+
+Um zip cujos `.toc` não listam nenhuma interface não tem como ser
+conferido: o archivum instala e avisa. Nome, data e versões do jogo do
+arquivo (do CurseForge) ficam na lista de addons, junto com o jogo para o
+qual ele foi instalado. Na janela, um addon recusado abre uma caixa que
+explica o motivo, com o botão **Instalar mesmo assim**.
 
 ### `archivum curseforge-links [status | on | off]`
 

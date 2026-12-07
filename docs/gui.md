@@ -103,7 +103,9 @@ With more than one game, pick the game at the top.
   (`https://www.curseforge.com/api/v1/mods/<id>/files/<id>/download`).
   **Check and install...** checks the zip first (no paths outside AddOns, no
   links, size limits, every folder has its `.toc`) and shows what it will
-  install or replace before anything is written.
+  install or replace before anything is written. An addon made for another
+  game version (by CurseForge or by its own `.toc`) opens a dialog with the
+  reason; **Install anyway** goes on.
 - **Queue**: installs asked for while the game was running. When the game
   closes, archivum makes the game-exit backup first (your way back), then
   installs the queue, checking each zip again. **Remove from queue** drops

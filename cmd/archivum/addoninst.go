@@ -68,19 +68,20 @@ func (a *app) addonsInstall(args []string) (err error) {
 	// version is refused before it is even downloaded.
 	build := gameBuild(s)
 	info, haveInfo := a.curseForgeFile(link)
+	cfChecked := false
 	if haveInfo {
 		a.printf("CurseForge file: %s, updated %s, for WoW %s\n", dash(info.FileName),
 			info.Updated.Local().Format("2006-01-02"), dash(strings.Join(info.GameVersions, ", ")))
-		if ok, known := cffile.Compatible(info.GameVersions, build); known && !ok {
+		ok, known := cffile.Compatible(info.GameVersions, build)
+		cfChecked = known
+		if known && !ok {
 			msg := fmt.Sprintf("%s is made for WoW %s, not for this game (%s %s)",
 				dash(info.FileName), strings.Join(info.GameVersions, ", "), s.Inst.Flavor, build)
 			if !*anyVersion {
-				return errors.New(msg + "; pick the file for your game version, or add --any-version to install it anyway")
+				return &addons.GameVersionError{Msg: msg + "; pick the file for your game version, or add --any-version to install it anyway"}
 			}
 			a.printf("warning: %s; installing anyway (--any-version)\n", msg)
 		}
-	} else if link != "" {
-		a.println("note: couldn't check which game version this file is for.")
 	}
 	if addondl.IsURL(zipPath) {
 		dl, err := a.download(zipPath)
@@ -102,6 +103,22 @@ func (a *app) addonsInstall(args []string) (err error) {
 	}
 	a.printf("Addon: %s\n", dash(p.Title()))
 	a.printf("%s: %d addon folder(s), %d files, %s\n", filepath.Base(zipPath), len(p.Folders), p.Files, humanBytes(p.Size))
+	if !cfChecked {
+		// no word from CurseForge: the addon's own .toc says which game
+		// version it is made for (## Interface)
+		other, known := tocVersionCheck(p, build)
+		switch {
+		case len(other) > 0:
+			msg := fmt.Sprintf("the .toc of %s is made for another game version, not for this game (%s %s)",
+				strings.Join(other, ", "), s.Inst.Flavor, build)
+			if !*anyVersion {
+				return &addons.GameVersionError{Msg: msg + "; get the version for your game, or add --any-version to install it anyway"}
+			}
+			a.printf("warning: %s; installing anyway (--any-version)\n", msg)
+		case !known:
+			a.println("note: couldn't check which game version this addon is made for.")
+		}
+	}
 	replace := map[string]bool{}
 	for _, r := range p.Replace {
 		replace[strings.ToLower(r)] = true
@@ -183,6 +200,26 @@ func installSource(name, link, sum string) addons.Source {
 
 // cfFiles reads CurseForge file details (tests point it at a local server).
 var cfFiles = cffile.Client{}
+
+// tocVersionCheck compares each folder's .toc interface numbers with the
+// game's build. other names the folders made for another game version
+// ("Foo (interface 11508)"); known is false when no folder says.
+func tocVersionCheck(p addoninst.Plan, build string) (other []string, known bool) {
+	for i, f := range p.Folders {
+		if i >= len(p.Interfaces) {
+			break
+		}
+		ok, k := addons.InterfaceFits(p.Interfaces[i], build)
+		if !k {
+			continue
+		}
+		known = true
+		if !ok {
+			other = append(other, fmt.Sprintf("%s (interface %s)", f, strings.Join(addons.InterfaceList(p.Interfaces[i]), ", ")))
+		}
+	}
+	return other, known
+}
 
 // curseForgeFile asks CurseForge about the file behind a download link.
 // Any failure (not a CurseForge link, offline, the undocumented endpoint

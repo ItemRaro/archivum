@@ -54,9 +54,13 @@ type Plan struct {
 	Folders []string       // top-level addon folders in the zip, sorted
 	Addons  []addons.Addon // their .toc data (same order as Folders)
 	Replace []string       // folders that already exist in AddOns
-	Files   int            // regular files in the zip
-	Size    int64          // their uncompressed size
-	entries map[string]*zip.File
+	// Interfaces holds, per folder (same order as Folders), the
+	// "## Interface" values of every .toc the game could load from it
+	// (<Folder>.toc and <Folder>_<flavor>.toc files).
+	Interfaces [][]string
+	Files      int   // regular files in the zip
+	Size       int64 // their uncompressed size
+	entries    map[string]*zip.File
 }
 
 // ErrExists is returned by Install when folders would be replaced and the
@@ -234,6 +238,17 @@ func inspect(zr *zip.Reader, addonsDir string, lim Limits) (Plan, error) {
 		}
 		a.Folder = t
 		p.Addons = append(p.Addons, a)
+		var ifaces []string
+		for _, f := range tocsIn(p.entries, t) {
+			ta, err := readTOC(f)
+			if err != nil {
+				return Plan{}, fmt.Errorf("%s: %w", f.Name, err)
+			}
+			if ta.Interface != "" {
+				ifaces = append(ifaces, ta.Interface)
+			}
+		}
+		p.Interfaces = append(p.Interfaces, ifaces)
 		if name, ok := existing[strings.ToLower(t)]; ok {
 			p.Replace = append(p.Replace, name)
 		}
@@ -244,7 +259,23 @@ func inspect(zr *zip.Reader, addonsDir string, lim Limits) (Plan, error) {
 // tocIn finds <Folder>.toc or <Folder>_<x>.toc / <Folder>-<x>.toc directly
 // inside the top folder (same rule as addons.Scan).
 func tocIn(entries map[string]*zip.File, folder string) *zip.File {
+	tocs := tocsIn(entries, folder)
+	if len(tocs) == 0 {
+		return nil
+	}
+	return tocs[0]
+}
+
+// maxTOCs caps how many .toc files of one folder are read (real addons
+// ship one per game flavor, under ten).
+const maxTOCs = 32
+
+// tocsIn lists the folder's .toc files the game may load: <Folder>.toc
+// first, then <Folder>_<x>.toc / <Folder>-<x>.toc sorted by name (at most
+// maxTOCs).
+func tocsIn(entries map[string]*zip.File, folder string) []*zip.File {
 	low := strings.ToLower(folder)
+	var exact *zip.File
 	var cands []string
 	for n, f := range entries {
 		if f == nil || path.Dir(n) != low || path.Ext(n) != ".toc" {
@@ -252,17 +283,25 @@ func tocIn(entries map[string]*zip.File, folder string) *zip.File {
 		}
 		base := strings.TrimSuffix(path.Base(n), ".toc")
 		if base == low {
-			return f
+			exact = f
+			continue
 		}
 		if len(base) > len(low) && base[:len(low)] == low && (base[len(low)] == '_' || base[len(low)] == '-') {
 			cands = append(cands, n)
 		}
 	}
-	if len(cands) == 0 {
-		return nil
-	}
 	sort.Strings(cands)
-	return entries[cands[0]]
+	var out []*zip.File
+	if exact != nil {
+		out = append(out, exact)
+	}
+	for _, n := range cands {
+		if len(out) == maxTOCs {
+			break
+		}
+		out = append(out, entries[n])
+	}
+	return out
 }
 
 // readTOC parses a .toc from the zip (capped at 1 MB) via addons.ParseTOC.
