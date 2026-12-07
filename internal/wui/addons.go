@@ -5,6 +5,7 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/ItemRaro/archivum/internal/addons"
 	"github.com/ItemRaro/archivum/internal/backup"
@@ -20,6 +21,51 @@ type AddonGroup struct {
 	Author    string   `json:"author"`
 	CurseID   int      `json:"curseId"`
 	Link      string   `json:"link"` // CurseForge page, or a search by name
+	// Source = how archivum installed it (nil = not installed by archivum).
+	Source *AddonSource `json:"source,omitempty"`
+	Notes  string       `json:"notes"` // .toc description
+	// Icon is the addon's .toc icon as a data: URL ("" = none readable).
+	Icon     string `json:"icon"`
+	iconPath string // .toc ## IconTexture of the main folder
+}
+
+// AddonSource is addons.Source for the page (local date).
+type AddonSource struct {
+	Kind         string   `json:"kind"` // zip | curseforge
+	File         string   `json:"file"`
+	FileID       int      `json:"fileId"`
+	Installed    string   `json:"installed"` // local time
+	FileName     string   `json:"fileName"`
+	Updated      string   `json:"updated"` // CurseForge file date, local
+	GameVersions []string `json:"gameVersions"`
+	InstalledFor string   `json:"installedFor"` // "<flavor> <build>"
+	Page         string   `json:"page"`
+	Image        string   `json:"image"`
+	Summary      string   `json:"summary"`
+}
+
+func addonSource(s *addons.Source) *AddonSource {
+	if s == nil {
+		return nil
+	}
+	out := &AddonSource{Kind: s.Kind, File: s.File, FileID: s.FileID, FileName: s.FileName,
+		GameVersions: s.GameVersions, InstalledFor: s.InstalledFor, Page: s.Page, Image: s.Image, Summary: s.Summary}
+	if out.GameVersions == nil {
+		out.GameVersions = []string{}
+	}
+	if !s.Installed.IsZero() {
+		out.Installed = s.Installed.Local().Format("2006-01-02 15:04")
+	}
+	if t, err := time.Parse(time.RFC3339, s.Updated); err == nil {
+		out.Updated = t.Local().Format("2006-01-02")
+	}
+	if !strings.HasPrefix(out.Page, "https://www.curseforge.com/") {
+		out.Page = ""
+	}
+	if !strings.HasPrefix(out.Image, "https://") {
+		out.Image = ""
+	}
+	return out
 }
 
 // groupAddons merges the folders of one addon (addons.GroupKeys: same
@@ -57,9 +103,16 @@ func groupAddons(list []addons.Addon, installed func(addons.Addon) string, ctx [
 		if x.g.CurseID == 0 {
 			x.g.CurseID = a.CurseID
 		}
+		if x.g.Source == nil && a.Source != nil {
+			x.g.Source = addonSource(a.Source)
+			if x.g.CurseID == 0 {
+				x.g.CurseID = a.Source.ModID // installed from a CurseForge link
+			}
+		}
 		if x.main == "" || len(a.Folder) < len(x.main) {
 			x.main = a.Folder
 			x.g.Name, x.g.Expected, x.g.Author = displayName(a), a.Version, a.Author
+			x.g.Notes, x.g.iconPath = a.Notes, a.Icon
 			if installed != nil {
 				x.g.Installed = installed(a)
 			}
@@ -101,7 +154,9 @@ func curseLink(g AddonGroup) string {
 // InstallZip checks (preview=true: dry run, writes nothing) or installs an
 // addon .zip into the game's AddOns. The page asks before the real install;
 // replaced folders are moved to Interface/archivum-trash by the CLI.
-func (a *App) InstallZip(game, zipPath string, preview bool) Result {
+// anyVersion installs an addon made for another game version (the page
+// asks first; Result.OtherVersion marks that refusal).
+func (a *App) InstallZip(game, zipPath string, preview bool, source string, anyVersion bool) Result {
 	svc, err := a.service(game)
 	if err != nil {
 		return result("", err)
@@ -119,7 +174,24 @@ func (a *App) InstallZip(game, zipPath string, preview bool) Result {
 		}
 		args = append(args, "--yes")
 	}
-	return result(a.b.Run(args...))
+	return result(a.b.Run(withVersion(withSource(args, source), anyVersion)...))
+}
+
+// withVersion adds --any-version when the user chose to install anyway.
+func withVersion(args []string, anyVersion bool) []string {
+	if anyVersion {
+		return append(args, "--any-version")
+	}
+	return args
+}
+
+// withSource adds the link a downloaded zip came from (recorded in the
+// addon list); "" = a file the user picked.
+func withSource(args []string, source string) []string {
+	if s := strings.TrimSpace(source); s != "" {
+		return append(args, "--source", s)
+	}
+	return args
 }
 
 // QueueItem is one queued install for the Addons > Queue page.
@@ -162,7 +234,7 @@ func (a *App) FetchAddon(link string) Fetched {
 // QueueZip puts a checked zip into the install queue (the page asked the
 // user first, replace confirmation included). Allowed while the game runs:
 // nothing is written into AddOns until the game closes.
-func (a *App) QueueZip(game, zipPath string) Result {
+func (a *App) QueueZip(game, zipPath, source string, anyVersion bool) Result {
 	svc, err := a.service(game)
 	if err != nil {
 		return result("", err)
@@ -171,7 +243,7 @@ func (a *App) QueueZip(game, zipPath string) Result {
 	if p == "" {
 		return Result{Err: a.t("zip_empty")}
 	}
-	return result(a.b.Run("addons", "install", "-g", svc.Inst.Name, p, "--queue", "--yes"))
+	return result(a.b.Run(withVersion(withSource([]string{"addons", "install", "-g", svc.Inst.Name, p, "--queue", "--yes"}, source), anyVersion)...))
 }
 
 // Queue lists the game's queued installs (read-only).
@@ -253,12 +325,14 @@ func (a *App) Addons(game, file string) (AddonsView, error) {
 	if err != nil {
 		return v, err
 	}
+	svc.ApplySources(installed)
 	have := map[string]string{}
 	for _, in := range installed {
 		have[strings.ToLower(in.Folder)] = in.Version
 	}
 	installedVer := func(x addons.Addon) string { return have[strings.ToLower(x.Folder)] }
 	v.Installed = groupAddons(installed, installedVer, nil)
+	a.addonIcons(v.Dir, v.Installed)
 
 	entries, err := svc.List()
 	if err != nil {
@@ -303,6 +377,9 @@ func (a *App) Addons(game, file string) (AddonsView, error) {
 	v.Update = groupAddons(update, installedVer, m.Addons)
 	v.OK = groupAddons(ok, installedVer, m.Addons)
 	v.Extra = groupAddons(extra, installedVer, installed)
+	for _, l := range [][]AddonGroup{v.Update, v.OK, v.Extra} {
+		a.addonIcons(v.Dir, l)
+	}
 	return v, nil
 }
 

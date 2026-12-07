@@ -378,7 +378,7 @@ game, before or after restoring:
 archivum addons --compare latest
 ```
 
-### `archivum addons install [-g game] <file.zip | link> [--yes] [--dry-run] [--queue]`
+### `archivum addons install [-g game] <file.zip | link> [--yes] [--dry-run] [--queue] [--any-version]`
 
 Installs an addon from a `.zip` you downloaded, or straight from a
 CurseForge download link:
@@ -420,7 +420,52 @@ confirm (or with `--yes`), and the old ones are **moved** to
 `Interface/archivum-trash/<time>/`, not deleted (only `config trash-days`
 empties old trash folders). `--dry-run` only shows
 what would be installed. Refused while the game is running, unless you
-add `--queue` (see below). WTF is never touched.
+add `--queue` (see below). In WTF only archivum's addon list
+(`WTF/archivum/addons.json`) changes: it records where each installed
+folder came from (zip name and SHA-256, CurseForge link and IDs, time; see
+[backups](backups.md#the-addon-list-inside-wtf)). Saved addon settings are
+never touched. `--source <link>` names the download link of a zip you
+already downloaded (the window passes it after downloading a link); it must
+be a link archivum accepts, as above.
+
+**Game version.** Addons are installed for the game they go into: a file
+made for WoW Forever into `_forever_`, a Retail file into `_retail_`, and
+so on. For a CurseForge link archivum first asks CurseForge which game
+versions the file is made for (no API key needed) and refuses a file whose
+versions don't include the game's own `major.minor` (WoW Forever
+`1.60.x`, Classic Era `1.15.x`, Retail `12.x`...). Such a file is never
+installed without asking: in a terminal archivum warns and asks, before
+downloading it:
+
+```
+warning: Details-71.zip is made for WoW 1.15.9, not for this game (forever 1.60.1.71139); it may not work or may cause errors.
+Install it anyway? [y/N]
+```
+
+`y` installs it; anything else (or Enter) installs nothing. Without a
+terminal (scripts) and with `--dry-run` there is no question; it is refused:
+
+```
+error: Details-71.zip is made for WoW 1.15.9, not for this game (forever 1.60.1.71139); pick the file for your game version, or add --any-version to install it anyway
+```
+
+`--any-version` installs it anyway without asking. When CurseForge can't say (offline,
+the site changed, or a zip you picked yourself), archivum reads the
+addon's own `.toc` files instead: every `.toc` of a folder the game could
+load (`Name.toc`, `Name_Vanilla.toc`, ...) lists `## Interface` numbers,
+and a folder needs at least one for the game's `major.minor` (WoW Forever
+1.60 = `160xx`, Retail 12.0 = `1200xx`). Otherwise archivum asks the same
+way, or refuses without a terminal:
+
+```
+error: the .toc of ClassicOnly (interface 11508) is made for another game version, not for this game (forever 1.60.1.71139); get the version for your game, or add --any-version to install it anyway
+```
+
+A zip whose `.toc` files list no interface can't be checked: archivum
+installs it and says so. The file's name, date and game versions (from
+CurseForge) are saved in the addon list, with the game it was installed
+for. In the window, such an addon opens a warning that explains why, with
+an **Install anyway** button.
 
 ### `archivum curseforge-links [status | on | off]`
 

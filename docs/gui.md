@@ -85,8 +85,12 @@ With more than one game, pick the game at the top.
 - **Manage**: the installed addons, one card per addon (addons made of many
   folders, like DBM or EllesmereUI, are shown once: folders sharing a
   CurseForge id, or named after a main folder by the same author). A card
-  shows title, version, author, folders, the CurseForge id with a button to
-  its CurseForge page, and **Uninstall**: the folders are moved to
+  shows the addon's own icon (its `.tga`, `.png` or `.jpg` icon; a generic one otherwise, e.g. for
+  `.blp` or game icons),
+  title, version and description; open it for the author, how and when
+  archivum installed it, the game it was installed for, the CurseForge
+  file's date and the game versions it is made for, the folders, a button
+  to its CurseForge page, and **Uninstall**: the folders are moved to
   `Interface/archivum-trash`
   (undo = move them back); the addon's saved settings in WTF stay.
 - **Differences**: compares the addons of a backup (the newest is
@@ -100,7 +104,9 @@ With more than one game, pick the game at the top.
   (`https://www.curseforge.com/api/v1/mods/<id>/files/<id>/download`).
   **Check and install...** checks the zip first (no paths outside AddOns, no
   links, size limits, every folder has its `.toc`) and shows what it will
-  install or replace before anything is written.
+  install or replace before anything is written. An addon made for another
+  game version (by CurseForge or by its own `.toc`) opens a dialog with the
+  reason; **Install anyway** goes on.
 - **Queue**: installs asked for while the game was running. When the game
   closes, archivum makes the game-exit backup first (your way back), then
   installs the queue, checking each zip again. **Remove from queue** drops

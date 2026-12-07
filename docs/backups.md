@@ -109,8 +109,10 @@ without extra tools.
 ## The addon list inside WTF
 
 At every backup archivum scans `Interface/AddOns/*/*.toc` and writes
-`WTF/archivum/addons.json`: folder, title, version, interface version and
-CurseForge project ID (`## X-Curse-Project-ID`, when the author provides it).
+`WTF/archivum/addons.json`: folder, title, version, author, interface
+version, description (`## Notes`), icon (`## IconTexture`) and CurseForge
+project ID (`## X-Curse-Project-ID`, when the author provides it). It is a
+small database of your addons: the window's addon cards are drawn from it.
 
 - The game ignores this folder.
 - Because the list is inside WTF, it travels with every backup and, later,
@@ -119,13 +121,27 @@ CurseForge project ID (`## X-Curse-Project-ID`, when the author provides it).
   archivum compares this list with what is installed and warns about addons
   that are missing or older than when the backup was made. See
   [restoring](restore.md#checking-addons).
-- The file is only rewritten when the set of addons changes. An untouched
-  WTF stays byte-identical, so "nothing changed" detection keeps working.
+- Addons archivum installs itself (`archivum addons install`, the window's
+  Addons > Install page, the install queue) also get a `source` record: how
+  they were installed (`zip` or `curseforge`), the zip name, its SHA-256,
+  the CurseForge download link with addon and file IDs (when installed from
+  a link) and the install time. For CurseForge links it also keeps what
+  CurseForge says about the file (`file_name`, `updated` = the file's date,
+  `game_versions` it is made for), the game it was installed into
+  (`installed_for`, e.g. `forever 1.60.1.71139`) and the addon's CurseForge
+  `page`. `image` and `summary` stay empty until archivum uses the
+  CurseForge API. The window shows all of it on the addon's card. A
+  record stays only while the folder keeps the version archivum installed:
+  an addon updated by hand or by another tool loses it.
+- The file is only rewritten when the set of addons (or a record) changes.
+  An untouched WTF stays byte-identical, so "nothing changed" detection
+  keeps working.
 
 ## "Nothing changed"
 
-`archivum backup` computes a hash of WTF (every file's path and content,
-except `archivum/`). If it matches the newest backup, nothing is saved:
+`archivum backup` computes a hash of WTF (every file's path and content;
+of archivum's own folder only `archivum/addons.json` counts, so installing
+or removing addons alone is a change). If it matches the newest backup, nothing is saved:
 
 ```
 Nothing changed since the last backup (forever_2026-...). Use --force to save another copy.

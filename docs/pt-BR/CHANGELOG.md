@@ -9,6 +9,44 @@ e o projeto usa [Versionamento Semântico](https://semver.org/lang/pt-BR/spec/v2
 
 ## [Unreleased]
 
+## [0.8.0-beta] - 2026-12-07
+
+### Adicionado
+- Banco de dados dos addons: o `WTF/archivum/addons.json` guarda também a
+  descrição e o ícone de cada addon (do `.toc`) e, para instalações do
+  CurseForge, o que o CurseForge diz do arquivo (nome, data, versões do
+  jogo para as quais foi feito), o jogo em que foi instalado e a página no
+  CurseForge. Os cartões de addon mostram o ícone (`.tga`, `.png` ou `.jpg`), a descrição, a versão,
+  as datas de instalação e do arquivo e as versões do jogo.
+- Os addons são instalados para a versão do jogo em uso: um arquivo do
+  CurseForge feito para outra versão (por exemplo, um do Classic Era para
+  o WoW Forever) não é instalado sem perguntar: no terminal o archivum
+  avisa e pergunta "Install it anyway?" (antes de baixar), em scripts é
+  recusado com o motivo; `addons install --any-version` instala mesmo
+  assim. Quando o CurseForge não tem como dizer,
+  ou para um zip que você escolheu, quem decide são os `.toc` do próprio
+  addon (números `## Interface`; basta um `.toc` da pasta para este jogo),
+  com a mesma pergunta/recusa; um zip cujos `.toc` não listam interface é instalado
+  com um aviso. Na janela, um addon assim abre um aviso com o motivo e o
+  botão **Instalar mesmo assim**.
+- A lista de addons (`WTF/archivum/addons.json`) registra como o archivum
+  instalou cada addon: por zip ou por link do CurseForge, o nome do zip, o
+  SHA-256 dele, os IDs do addon e do arquivo no CurseForge e a hora da
+  instalação (`archivum addons install`, a página Instalar da janela e a
+  fila de instalação). O cartão do addon na janela mostra isso. Addons
+  atualizados à mão ou por outra ferramenta perdem o registro. `archivum
+  addons install --source <link>` informa de onde veio um zip já baixado.
+
+### Alterado
+- Instalar ou remover addons, sozinho, agora conta como mudança para o
+  `archivum backup` (antes aparecia "nada mudou", e o backup mais novo podia
+  levar uma lista de addons antiga). A sincronização continua reconhecendo
+  estados da WTF registrados por versões anteriores.
+
+### Corrigido
+- A lista de addons era regravada a cada backup quando algum addon
+  declarava dependências, mesmo sem nada ter mudado.
+
 ## [0.7.0-beta] - 2026-12-05
 
 ### Adicionado
@@ -580,5 +618,6 @@ Primeira versão: backup e restauração locais da pasta WTF.
 - Documentação em inglês e português, e CI que gera binários estáticos para
   Linux (amd64, arm64) e Windows.
 
-[Unreleased]: https://github.com/ItemRaro/archivum/compare/v0.7.0-beta...main
+[Unreleased]: https://github.com/ItemRaro/archivum/compare/v0.8.0-beta...main
+[0.8.0-beta]: https://github.com/ItemRaro/archivum/releases/tag/v0.8.0-beta
 [0.7.0-beta]: https://github.com/ItemRaro/archivum/releases/tag/v0.7.0-beta

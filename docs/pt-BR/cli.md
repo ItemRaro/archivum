@@ -393,7 +393,7 @@ quando é diferente).
 archivum addons --compare latest
 ```
 
-### `archivum addons install [-g jogo] <arquivo.zip | link> [--yes] [--dry-run] [--queue]`
+### `archivum addons install [-g jogo] <arquivo.zip | link> [--yes] [--dry-run] [--queue] [--any-version]`
 
 Instala um addon a partir de um `.zip` que você baixou, ou direto de um link
 de download do CurseForge:
@@ -435,7 +435,52 @@ que você confirma (ou com `--yes`), e as antigas são **movidas** para
 `Interface/archivum-trash/<hora>/`, não apagadas (só o `config trash-days`
 esvazia pastas antigas da lixeira). `--dry-run` só mostra o
 que seria instalado. Recusado com o jogo aberto, a não ser com `--queue`
-(veja abaixo). A WTF nunca é tocada.
+(veja abaixo). Na WTF só muda a lista de addons do archivum
+(`WTF/archivum/addons.json`): ela registra de onde veio cada pasta
+instalada (nome e SHA-256 do zip, link e IDs do CurseForge, hora; veja
+[backups](backups.md#a-lista-de-addons-dentro-da-wtf)). As configurações
+salvas dos addons nunca são tocadas. `--source <link>` informa o link de
+download de um zip que você já baixou (a janela passa isso depois de baixar
+um link); precisa ser um link que o archivum aceita, como acima.
+
+**Versão do jogo.** Os addons são instalados para o jogo em que vão entrar:
+um arquivo feito para o WoW Forever no `_forever_`, um do Retail no
+`_retail_`, e assim por diante. Para um link do CurseForge, o archivum
+primeiro pergunta ao CurseForge para quais versões do jogo o arquivo foi
+feito (sem chave de API) e recusa, antes de baixar, um arquivo cujas versões
+não incluem o `major.minor` do jogo (WoW Forever `1.60.x`, Classic Era
+`1.15.x`, Retail `12.x`...). Um arquivo assim nunca é instalado sem
+perguntar: no terminal o archivum avisa e pergunta, antes de baixar:
+
+```
+warning: Details-71.zip is made for WoW 1.15.9, not for this game (forever 1.60.1.71139); it may not work or may cause errors.
+Install it anyway? [y/N]
+```
+
+`y` instala; qualquer outra coisa (ou Enter) não instala nada. Sem terminal
+(scripts) e com `--dry-run` não há pergunta; ele é recusado:
+
+```
+error: Details-71.zip is made for WoW 1.15.9, not for this game (forever 1.60.1.71139); pick the file for your game version, or add --any-version to install it anyway
+```
+
+`--any-version` instala mesmo assim, sem perguntar. Quando o CurseForge não tem como dizer
+(sem internet, o site mudou, ou um zip que você mesmo escolheu), o archivum
+lê os próprios arquivos `.toc` do addon: cada `.toc` de uma pasta que o
+jogo pode carregar (`Nome.toc`, `Nome_Vanilla.toc`, ...) lista números
+`## Interface`, e a pasta precisa ter pelo menos um do `major.minor` do
+jogo (WoW Forever 1.60 = `160xx`, Retail 12.0 = `1200xx`). Senão o archivum
+pergunta do mesmo jeito, ou recusa sem terminal:
+
+```
+error: the .toc of ClassicOnly (interface 11508) is made for another game version, not for this game (forever 1.60.1.71139); get the version for your game, or add --any-version to install it anyway
+```
+
+Um zip cujos `.toc` não listam nenhuma interface não tem como ser
+conferido: o archivum instala e avisa. Nome, data e versões do jogo do
+arquivo (do CurseForge) ficam na lista de addons, junto com o jogo para o
+qual ele foi instalado. Na janela, um addon assim abre um aviso que
+explica o motivo, com o botão **Instalar mesmo assim**.
 
 ### `archivum curseforge-links [status | on | off]`
 

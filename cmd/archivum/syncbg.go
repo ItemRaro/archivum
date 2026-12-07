@@ -102,7 +102,7 @@ func (a *app) syncBackground(ctx context.Context, b remote.Backend, s *backup.Se
 	// holds exactly what it contains (same rule as push).
 	if lastPushed != nil {
 		if m, err := backup.ReadManifest(lastPushed.Path); err == nil {
-			if h, err := wtf.Hash(s.Inst.WTFDir()); err == nil && h == m.WTFHash {
+			if wtf.Matches(s.Inst.WTFDir(), m.WTFHash) {
 				errs = append(errs, a.recordBase(s, remote.Key(s.Inst.Flavor, filepath.Base(lastPushed.Path))))
 			}
 		}

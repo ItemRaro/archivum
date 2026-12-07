@@ -173,34 +173,64 @@ func Resolve(dir string) string {
 	return dir
 }
 
+// AddonList is archivum's addon list inside WTF (WTF/archivum/addons.json).
+// It is the only file of archivum's folder that counts in Hash: installing
+// or removing addons is a change worth a new backup.
+const AddonList = ManifestDir + "/addons.json"
+
 // Hash returns a content hash over every game file (see IsGameFile) under
-// wtfDir except archivum's own folder. Used to detect whether two
+// wtfDir plus archivum's addon list (AddonList); the rest of archivum's
+// folder (lock file, ...) doesn't count. Used to detect whether two
 // snapshots differ.
-func Hash(wtfDir string) (string, error) { return hashFiles(wtfDir, IsGameFile) }
+func Hash(wtfDir string) (string, error) {
+	h, _, err := hashFiles(wtfDir, IsGameFile)
+	return h, err
+}
+
+// Hashes returns Hash and the legacy hash (archivum 0.7 and older: no
+// addon list), so a WTF can still be matched with a sync base or a backup
+// recorded by an older version.
+func Hashes(wtfDir string) (cur, legacy string, err error) {
+	return hashFiles(wtfDir, IsGameFile)
+}
+
+// Matches reports whether wtfDir holds exactly what a backup recorded with
+// hash (current or legacy form).
+func Matches(wtfDir, hash string) bool {
+	cur, legacy, err := Hashes(wtfDir)
+	return err == nil && hash != "" && (hash == cur || hash == legacy)
+}
 
 // SyncHash is Hash without the machine config files (IsMachineConfig).
 // Sync uses it to tell whether the player's settings changed: new graphics
 // settings on one PC are not a reason to sync.
 func SyncHash(wtfDir string) (string, error) {
+	h, _, err := SyncHashes(wtfDir)
+	return h, err
+}
+
+// SyncHashes is SyncHash plus its legacy form (see Hashes).
+func SyncHashes(wtfDir string) (cur, legacy string, err error) {
 	return hashFiles(wtfDir, func(rel string) bool { return IsGameFile(rel) && !IsMachineConfig(rel) })
 }
 
-func hashFiles(wtfDir string, include func(rel string) bool) (string, error) {
+func hashFiles(wtfDir string, include func(rel string) bool) (string, string, error) {
 	wtfDir = Resolve(wtfDir)
-	h := sha256.New()
+	h, old := sha256.New(), sha256.New()
 	err := filepath.WalkDir(wtfDir, func(p string, d fs.DirEntry, err error) error {
 		if err != nil {
 			return err
 		}
 		rel, _ := filepath.Rel(wtfDir, p)
 		rel = filepath.ToSlash(rel)
+		inOwn := strings.HasPrefix(rel, ManifestDir+"/")
 		if d.IsDir() {
-			if rel == ManifestDir {
+			if inOwn {
 				return filepath.SkipDir
 			}
 			return nil
 		}
-		if !d.Type().IsRegular() || !include(rel) {
+		if !d.Type().IsRegular() || !include(rel) || (inOwn && rel != AddonList) {
 			return nil
 		}
 		f, err := os.Open(p)
@@ -208,14 +238,18 @@ func hashFiles(wtfDir string, include func(rel string) bool) (string, error) {
 			return err
 		}
 		// hash.Hash writes never fail; only reading the file can.
-		h.Write([]byte(rel))
-		h.Write([]byte{0})
-		_, err = io.Copy(h, f)
-		h.Write([]byte{0})
+		w := io.Writer(h)
+		if !inOwn {
+			w = io.MultiWriter(h, old)
+		}
+		_, _ = w.Write([]byte(rel))
+		_, _ = w.Write([]byte{0})
+		_, err = io.Copy(w, f)
+		_, _ = w.Write([]byte{0})
 		return errors.Join(err, f.Close())
 	})
 	if err != nil {
-		return "", err
+		return "", "", err
 	}
-	return hex.EncodeToString(h.Sum(nil)), nil
+	return hex.EncodeToString(h.Sum(nil)), hex.EncodeToString(old.Sum(nil)), nil
 }

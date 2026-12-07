@@ -9,6 +9,43 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.8.0-beta] - 2026-12-07
+
+### Added
+- Addon database: `WTF/archivum/addons.json` also keeps each addon's
+  description and icon from its `.toc`, and for CurseForge installs what
+  CurseForge says about the file (name, date, game versions it is made
+  for), the game it was installed into and the CurseForge page. The addon
+  cards show the addon's icon (`.tga`, `.png` or `.jpg`), description, version, install and file
+  dates and the game versions.
+- Addons are installed for the game version in use: a CurseForge file
+  made for another game version (e.g. a Classic Era file for WoW Forever)
+  is not installed without asking: in a terminal archivum warns and asks
+  "Install it anyway?" (before downloading), in scripts it is refused with
+  the reason; `addons install --any-version` installs it anyway. When CurseForge can't say, or for a zip you
+  picked, the addon's own `.toc` files decide (`## Interface` numbers;
+  one `.toc` of a folder for this game is enough), asked/refused the same way;
+  a zip whose `.toc` files list no interface is installed with a note. In
+  the window such an addon opens a warning with the reason and an
+  **Install anyway** button.
+- The addon list (`WTF/archivum/addons.json`) records how archivum
+  installed each addon: from a zip or a CurseForge link, the zip name, its
+  SHA-256, the CurseForge addon and file IDs and the install time
+  (`archivum addons install`, the window's Install page and the install
+  queue). The addon's card in the window shows it. Addons updated by hand
+  or by another tool lose the record. `archivum addons install --source
+  <link>` tells archivum where an already downloaded zip came from.
+
+### Changed
+- Installing or removing addons alone now counts as a change for
+  `archivum backup` ("Nothing changed" was shown before, so the newest
+  backup could carry an old addon list). Sync still recognizes WTF states
+  recorded by older versions.
+
+### Fixed
+- The addon list was rewritten at every backup when an addon declared
+  dependencies, although nothing had changed.
+
 ## [0.7.0-beta] - 2026-12-05
 
 ### Added
@@ -550,5 +587,6 @@ First release: local backup and restore of the WTF folder.
 - Documentation in English and Portuguese, and CI that builds static
   binaries for Linux (amd64, arm64) and Windows.
 
-[Unreleased]: https://github.com/ItemRaro/archivum/compare/v0.7.0-beta...main
+[Unreleased]: https://github.com/ItemRaro/archivum/compare/v0.8.0-beta...main
+[0.8.0-beta]: https://github.com/ItemRaro/archivum/releases/tag/v0.8.0-beta
 [0.7.0-beta]: https://github.com/ItemRaro/archivum/releases/tag/v0.7.0-beta

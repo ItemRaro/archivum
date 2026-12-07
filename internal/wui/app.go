@@ -22,6 +22,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/ItemRaro/archivum/internal/addons"
 	"github.com/ItemRaro/archivum/internal/autosync"
 	"github.com/ItemRaro/archivum/internal/backup"
 	"github.com/ItemRaro/archivum/internal/config"
@@ -161,12 +162,17 @@ func (a *App) t(key string, args ...any) string {
 type Result struct {
 	Out string `json:"out"`
 	Err string `json:"err"`
+	// OtherVersion: the addon was refused because it is made for another
+	// game version; the page may offer to install it anyway.
+	OtherVersion bool `json:"otherVersion,omitempty"`
 }
 
 func result(out string, err error) Result {
 	r := Result{Out: strings.TrimRight(out, "\n")}
 	if err != nil {
 		r.Err = err.Error()
+		var ve *addons.GameVersionError
+		r.OtherVersion = errors.As(err, &ve)
 	}
 	return r
 }
