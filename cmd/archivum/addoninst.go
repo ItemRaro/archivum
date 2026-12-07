@@ -5,6 +5,7 @@ import (
 	"errors"
 	"flag"
 	"fmt"
+	"os"
 	"path/filepath"
 	"strconv"
 	"strings"
@@ -77,10 +78,9 @@ func (a *app) addonsInstall(args []string) (err error) {
 		if known && !ok {
 			msg := fmt.Sprintf("%s is made for WoW %s, not for this game (%s %s)",
 				dash(info.FileName), strings.Join(info.GameVersions, ", "), s.Inst.Flavor, build)
-			if !*anyVersion {
-				return &addons.GameVersionError{Msg: msg + "; pick the file for your game version, or add --any-version to install it anyway"}
+			if err := a.otherVersion(msg, "pick the file for your game version", *anyVersion, *dry); err != nil {
+				return err
 			}
-			a.printf("warning: %s; installing anyway (--any-version)\n", msg)
 		}
 	}
 	if addondl.IsURL(zipPath) {
@@ -111,10 +111,9 @@ func (a *app) addonsInstall(args []string) (err error) {
 		case len(other) > 0:
 			msg := fmt.Sprintf("the .toc of %s is made for another game version, not for this game (%s %s)",
 				strings.Join(other, ", "), s.Inst.Flavor, build)
-			if !*anyVersion {
-				return &addons.GameVersionError{Msg: msg + "; get the version for your game, or add --any-version to install it anyway"}
+			if err := a.otherVersion(msg, "get the version for your game", *anyVersion, *dry); err != nil {
+				return err
 			}
-			a.printf("warning: %s; installing anyway (--any-version)\n", msg)
 		case !known:
 			a.println("note: couldn't check which game version this addon is made for.")
 		}
@@ -159,11 +158,6 @@ func (a *app) addonsInstall(args []string) (err error) {
 	if err != nil {
 		return err
 	}
-	unlock, err := a.lockGame(s, "addon install")
-	if err != nil {
-		return err
-	}
-	defer unlock(&err)
 	_, res, err := addoninst.Install(zipPath, dir, true, addoninst.DefaultLimits)
 	if err != nil {
 		return err
@@ -324,8 +318,42 @@ func (a *app) addonsDownload(args []string) error {
 	return nil
 }
 
+// otherVersion handles an addon made for another game version: --any-version
+// installs it with a warning; in a terminal the user is warned and asked
+// (not for --dry-run, which only reports); otherwise it is refused with an
+// addons.GameVersionError (the window shows it and offers "Install anyway").
+func (a *app) otherVersion(msg, hint string, anyVersion, dry bool) error {
+	if anyVersion {
+		a.printf("warning: %s; installing anyway (--any-version)\n", msg)
+		return nil
+	}
+	if !dry && a.canAsk() {
+		a.printf("warning: %s; it may not work or may cause errors.\n", msg)
+		if a.confirm("Install it anyway? [y/N] ") {
+			a.println("Installing anyway.")
+			return nil
+		}
+		return &addons.GameVersionError{Msg: msg + "; not installed"}
+	}
+	return &addons.GameVersionError{Msg: msg + "; " + hint + ", or add --any-version to install it anyway"}
+}
+
+// canAsk: the input can answer a question -- a terminal, or (tests) a
+// reader with something in it. The window passes an empty reader and asks
+// on its own, so no prompt text ends up in its output.
+func (a *app) canAsk() bool {
+	switch in := a.in.(type) {
+	case *os.File:
+		st, err := in.Stat()
+		return err == nil && st.Mode()&os.ModeCharDevice != 0
+	case interface{ Len() int }:
+		return in.Len() > 0
+	}
+	return false
+}
+
 // addonsUninstall: archivum addons uninstall [-g game] <folder>... [--yes]
-func (a *app) addonsUninstall(args []string) (err error) {
+func (a *app) addonsUninstall(args []string) error {
 	fs := flag.NewFlagSet("addons uninstall", flag.ContinueOnError)
 	game := fs.String("g", "", "game name")
 	yes := fs.Bool("yes", false, "don't ask")
@@ -347,11 +375,6 @@ func (a *app) addonsUninstall(args []string) (err error) {
 		strings.Join(pos, ", "), addoninst.TrashName)) {
 		return errors.New("aborted")
 	}
-	unlock, err := a.lockGame(s, "addon uninstall")
-	if err != nil {
-		return err
-	}
-	defer unlock(&err)
 	res, err := addoninst.Uninstall(s.Inst.AddOnsDir(), pos)
 	if len(res.Moved) > 0 {
 		a.printf("Moved to %s: %s\n", res.Trash, strings.Join(res.Moved, ", "))
@@ -368,7 +391,7 @@ func addonQueue() addonqueue.Queue {
 }
 
 // addonsQueue: archivum addons queue [-g game] [--remove id...] [--run]
-func (a *app) addonsQueue(args []string) (err error) {
+func (a *app) addonsQueue(args []string) error {
 	fs := flag.NewFlagSet("addons queue", flag.ContinueOnError)
 	game := fs.String("g", "", "game name")
 	remove := fs.Bool("remove", false, "remove the given queued installs (ids)")
@@ -399,11 +422,6 @@ func (a *app) addonsQueue(args []string) (err error) {
 		if err := a.gameClosed(s.Inst.Exe); err != nil {
 			return err
 		}
-		unlock, lerr := a.lockGame(s, "addon queue")
-		if lerr != nil {
-			return lerr
-		}
-		defer unlock(&err) // the named result: the block's err below shadows it
 		stop := func() bool { r, _, _ := proc.Running(s.Inst.Exe); return r }
 		outs, err := q.Run(s.Inst.Name, s.Inst.AddOnsDir(), addoninst.DefaultLimits, stop)
 		failed := 0

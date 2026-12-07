@@ -18,12 +18,13 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   dates and the game versions.
 - Addons are installed for the game version in use: a CurseForge file
   made for another game version (e.g. a Classic Era file for WoW Forever)
-  is refused before it is downloaded, with the reason; `addons install
-  --any-version` overrides it. When CurseForge can't say, or for a zip you
+  is not installed without asking: in a terminal archivum warns and asks
+  "Install it anyway?" (before downloading), in scripts it is refused with
+  the reason; `addons install --any-version` installs it anyway. When CurseForge can't say, or for a zip you
   picked, the addon's own `.toc` files decide (`## Interface` numbers;
-  one `.toc` of a folder for this game is enough), refused the same way;
+  one `.toc` of a folder for this game is enough), asked/refused the same way;
   a zip whose `.toc` files list no interface is installed with a note. In
-  the window a refused addon opens a dialog with the reason and an
+  the window such an addon opens a warning with the reason and an
   **Install anyway** button.
 - The addon list (`WTF/archivum/addons.json`) records how archivum
   installed each addon: from a zip or a CurseForge link, the zip name, its
@@ -32,11 +33,6 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   queue). The addon's card in the window shows it. Addons updated by hand
   or by another tool lose the record. `archivum addons install --source
   <link>` tells archivum where an already downloaded zip came from.
-- One archivum at a time per game: backup, restore, friend restore, sync
-  and addon install/uninstall/queue hold `WTF/archivum/archivum.lock`, so
-  the tray app's game-exit routine and a command in a terminal never write
-  the same game at once (the second one stops with a clear message). A
-  lock left by a crashed archivum is taken over with a note.
 
 ### Changed
 - Installing or removing addons alone now counts as a change for

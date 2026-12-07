@@ -18,13 +18,15 @@ e o projeto usa [Versionamento Semântico](https://semver.org/lang/pt-BR/spec/v2
   as datas de instalação e do arquivo e as versões do jogo.
 - Os addons são instalados para a versão do jogo em uso: um arquivo do
   CurseForge feito para outra versão (por exemplo, um do Classic Era para
-  o WoW Forever) é recusado antes de baixar, com o motivo; `addons install
-  --any-version` passa por cima. Quando o CurseForge não tem como dizer,
+  o WoW Forever) não é instalado sem perguntar: no terminal o archivum
+  avisa e pergunta "Install it anyway?" (antes de baixar), em scripts é
+  recusado com o motivo; `addons install --any-version` instala mesmo
+  assim. Quando o CurseForge não tem como dizer,
   ou para um zip que você escolheu, quem decide são os `.toc` do próprio
   addon (números `## Interface`; basta um `.toc` da pasta para este jogo),
-  com a mesma recusa; um zip cujos `.toc` não listam interface é instalado
-  com um aviso. Na janela, um addon recusado abre uma caixa com o motivo e
-  o botão **Instalar mesmo assim**.
+  com a mesma pergunta/recusa; um zip cujos `.toc` não listam interface é instalado
+  com um aviso. Na janela, um addon assim abre um aviso com o motivo e o
+  botão **Instalar mesmo assim**.
 - A lista de addons (`WTF/archivum/addons.json`) registra como o archivum
   instalou cada addon: por zip ou por link do CurseForge, o nome do zip, o
   SHA-256 dele, os IDs do addon e do arquivo no CurseForge e a hora da
@@ -32,12 +34,6 @@ e o projeto usa [Versionamento Semântico](https://semver.org/lang/pt-BR/spec/v2
   fila de instalação). O cartão do addon na janela mostra isso. Addons
   atualizados à mão ou por outra ferramenta perdem o registro. `archivum
   addons install --source <link>` informa de onde veio um zip já baixado.
-- Um archivum por vez em cada jogo: backup, restauração, restauração de
-  amigo, sincronização e instalar/desinstalar/fila de addons seguram
-  `WTF/archivum/archivum.lock`, então a rotina de saída do jogo do app da
-  bandeja e um comando no terminal nunca gravam no mesmo jogo ao mesmo
-  tempo (o segundo para com uma mensagem clara). Uma trava deixada por um
-  archivum que travou é assumida com um aviso.
 
 ### Alterado
 - Instalar ou remover addons, sozinho, agora conta como mudança para o

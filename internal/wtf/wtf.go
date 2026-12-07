@@ -178,11 +178,6 @@ func Resolve(dir string) string {
 // or removing addons is a change worth a new backup.
 const AddonList = ManifestDir + "/addons.json"
 
-// LockFile is archivum's operation lock inside WTF (internal/wtflock). It
-// is not a game file, so backups leave it out -- silently: it exists
-// while every backup runs.
-const LockFile = ManifestDir + "/archivum.lock"
-
 // Hash returns a content hash over every game file (see IsGameFile) under
 // wtfDir plus archivum's addon list (AddonList); the rest of archivum's
 // folder (lock file, ...) doesn't count. Used to detect whether two

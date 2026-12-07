@@ -151,9 +151,6 @@ type app struct {
 	out  io.Writer
 	in   io.Reader
 	werr error
-	// locks are the WTF locks this command holds (lock.go), so a command
-	// that runs another one (sync -> restore) doesn't lock itself out.
-	locks map[string]bool
 }
 
 func run(args []string, out io.Writer, in io.Reader) error {
@@ -381,7 +378,7 @@ func (a *app) forget(args []string) error {
 	return nil
 }
 
-func (a *app) backup(args []string) (err error) {
+func (a *app) backup(args []string) error {
 	fs := flag.NewFlagSet("backup", flag.ContinueOnError)
 	game := fs.String("g", "", "game name")
 	note := fs.String("note", "", "note stored with the backup")
@@ -408,11 +405,6 @@ func (a *app) backup(args []string) (err error) {
 	if *exit {
 		kind = backup.KindExit
 	}
-	unlock, err := a.lockGame(s, "backup")
-	if err != nil {
-		return err
-	}
-	defer unlock(&err)
 	e, m, err := s.Create(kind, *note, *force)
 	var unchanged backup.ErrUnchanged
 	if errors.As(err, &unchanged) {
@@ -541,7 +533,7 @@ func (a *app) show(args []string) error {
 	return nil
 }
 
-func (a *app) restore(args []string) (err error) {
+func (a *app) restore(args []string) error {
 	fs := flag.NewFlagSet("restore", flag.ContinueOnError)
 	game := fs.String("g", "", "game name")
 	char := fs.String("char", "", "restore only this character (Name or Realm/Name)")
@@ -587,11 +579,6 @@ func (a *app) restore(args []string) (err error) {
 	if !*yes && !a.confirm("Restore now? A safety backup of the current WTF is taken first. [y/N] ") {
 		return errors.New("aborted")
 	}
-	unlock, err := a.lockGame(s, "restore")
-	if err != nil {
-		return err
-	}
-	defer unlock(&err)
 	opt.DryRun = false
 	res, err := s.Restore(e, opt)
 	if err != nil {

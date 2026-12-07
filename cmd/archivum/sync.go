@@ -102,12 +102,7 @@ func (a *app) syncCmd(args []string) error {
 
 // syncPush backs up WTF (reusing the newest backup if nothing changed)
 // and pushes it; push records the base.
-func (a *app) syncPush(s *backup.Service) (err error) {
-	unlock, err := a.lockGame(s, "sync")
-	if err != nil {
-		return err
-	}
-	defer unlock(&err)
+func (a *app) syncPush(s *backup.Service) error {
 	e, m, err := s.Create(backup.KindManual, "sync", false)
 	var unchanged backup.ErrUnchanged
 	if errors.As(err, &unchanged) && !backup.Synced(unchanged.Existing.Name.Kind) {

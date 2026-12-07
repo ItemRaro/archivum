@@ -160,7 +160,9 @@ func TestAddonInstallTOCVersion(t *testing.T) {
 	var buf bytes.Buffer
 	err := run([]string{"addons", "install", old, "--yes"}, &buf, strings.NewReader(""))
 	var ve *addons.GameVersionError
-	if !errors.As(err, &ve) || !strings.Contains(err.Error(), "the .toc of Old (interface 11508, 20506) is made for another game version, not for this game (forever 1.60.1.71139)") {
+	// nothing to answer with (scripts, the window): refused, no question
+	if !errors.As(err, &ve) || !strings.Contains(err.Error(), "the .toc of Old (interface 11508, 20506) is made for another game version, not for this game (forever 1.60.1.71139)") ||
+		strings.Contains(buf.String(), "[y/N]") {
 		t.Fatalf("old zip: err %v\n%s", err, buf.String())
 	}
 	if _, err := os.Stat(filepath.Join(addonsDir, "Old")); err == nil {
@@ -168,6 +170,35 @@ func TestAddonInstallTOCVersion(t *testing.T) {
 	}
 	if _, err := os.Stat(filepath.Join(addonsDir, "OldOptions")); err == nil {
 		t.Fatal("part of a refused zip installed")
+	}
+
+	// a terminal: warned and asked; "n" (or Enter) = not installed, "y" =
+	// installed anyway
+	asked := writeZip(t, map[string]string{"Asked/Asked.toc": "## Interface: 11508\n"})
+	for _, tc := range []struct {
+		answer    string
+		installed bool
+	}{{"n\n", false}, {"\n", false}, {"y\n", true}} {
+		buf.Reset()
+		err := run([]string{"addons", "install", asked}, &buf, strings.NewReader(tc.answer))
+		out := buf.String()
+		if !strings.Contains(out, "warning: the .toc of Asked (interface 11508) is made for another game version") ||
+			!strings.Contains(out, "Install it anyway? [y/N]") {
+			t.Fatalf("answer %q: not asked:\n%s", tc.answer, out)
+		}
+		_, serr := os.Stat(filepath.Join(addonsDir, "Asked"))
+		if tc.installed {
+			if err != nil || serr != nil || !strings.Contains(out, "Installing anyway.") || !strings.Contains(out, "Installed: Asked") {
+				t.Fatalf("answer %q: err %v, stat %v\n%s", tc.answer, err, serr, out)
+			}
+		} else if !errors.As(err, &ve) || !strings.HasSuffix(err.Error(), "; not installed") || serr == nil {
+			t.Fatalf("answer %q: err %v, stat %v\n%s", tc.answer, err, serr, out)
+		}
+	}
+	// --dry-run never asks, it only reports
+	buf.Reset()
+	if err := run([]string{"addons", "install", old, "--dry-run"}, &buf, strings.NewReader("y\n")); !errors.As(err, &ve) || strings.Contains(buf.String(), "[y/N]") {
+		t.Fatalf("dry run: err %v\n%s", err, buf.String())
 	}
 
 	// the window: preview refused with OtherVersion, "install anyway" works

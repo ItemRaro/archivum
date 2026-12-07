@@ -90,17 +90,6 @@ feche o jogo antes; o app da bandeja faz sozinho um backup de saída quando o
 jogo fecha. Depois, os backups antigos que passarem dos limites de retenção
 são apagados.
 
-**Um archivum por vez.** Todo comando que grava as configurações ou os
-addons do jogo (`backup`, `restore`, `restore-friend`, `sync`, `addons
-install`/`uninstall`, `addons queue --run`) segura um arquivo de trava,
-`WTF/archivum/archivum.lock` (id do processo, nome do PC, operação, hora de
-início). Se outro archivum -- por exemplo, a rotina de saída do jogo do app
-da bandeja -- já estiver mexendo no mesmo jogo, o comando para com "another
-archivum is working on this game (...); try again when it is done" e não
-muda nada. Uma trava deixada por um archivum que travou é assumida com um
-aviso (o processo dele não existe mais, ou ela tem mais de 6 horas). Os
-backups nunca levam o arquivo de trava.
-
 ### `archivum list`
 
 Lista os backups, do mais novo para o mais antigo, numerados, com data local,
@@ -460,19 +449,28 @@ um arquivo feito para o WoW Forever no `_forever_`, um do Retail no
 primeiro pergunta ao CurseForge para quais versões do jogo o arquivo foi
 feito (sem chave de API) e recusa, antes de baixar, um arquivo cujas versões
 não incluem o `major.minor` do jogo (WoW Forever `1.60.x`, Classic Era
-`1.15.x`, Retail `12.x`...):
+`1.15.x`, Retail `12.x`...). Um arquivo assim nunca é instalado sem
+perguntar: no terminal o archivum avisa e pergunta, antes de baixar:
+
+```
+warning: Details-71.zip is made for WoW 1.15.9, not for this game (forever 1.60.1.71139); it may not work or may cause errors.
+Install it anyway? [y/N]
+```
+
+`y` instala; qualquer outra coisa (ou Enter) não instala nada. Sem terminal
+(scripts) e com `--dry-run` não há pergunta; ele é recusado:
 
 ```
 error: Details-71.zip is made for WoW 1.15.9, not for this game (forever 1.60.1.71139); pick the file for your game version, or add --any-version to install it anyway
 ```
 
-`--any-version` instala assim mesmo. Quando o CurseForge não tem como dizer
+`--any-version` instala mesmo assim, sem perguntar. Quando o CurseForge não tem como dizer
 (sem internet, o site mudou, ou um zip que você mesmo escolheu), o archivum
 lê os próprios arquivos `.toc` do addon: cada `.toc` de uma pasta que o
 jogo pode carregar (`Nome.toc`, `Nome_Vanilla.toc`, ...) lista números
 `## Interface`, e a pasta precisa ter pelo menos um do `major.minor` do
-jogo (WoW Forever 1.60 = `160xx`, Retail 12.0 = `1200xx`). Senão o zip é
-recusado do mesmo jeito:
+jogo (WoW Forever 1.60 = `160xx`, Retail 12.0 = `1200xx`). Senão o archivum
+pergunta do mesmo jeito, ou recusa sem terminal:
 
 ```
 error: the .toc of ClassicOnly (interface 11508) is made for another game version, not for this game (forever 1.60.1.71139); get the version for your game, or add --any-version to install it anyway
@@ -481,7 +479,7 @@ error: the .toc of ClassicOnly (interface 11508) is made for another game versio
 Um zip cujos `.toc` não listam nenhuma interface não tem como ser
 conferido: o archivum instala e avisa. Nome, data e versões do jogo do
 arquivo (do CurseForge) ficam na lista de addons, junto com o jogo para o
-qual ele foi instalado. Na janela, um addon recusado abre uma caixa que
+qual ele foi instalado. Na janela, um addon assim abre um aviso que
 explica o motivo, com o botão **Instalar mesmo assim**.
 
 ### `archivum curseforge-links [status | on | off]`

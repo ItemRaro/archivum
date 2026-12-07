@@ -338,7 +338,7 @@ func countFiles(dir string) (n int, ignored []string, err error) {
 		rel = filepath.ToSlash(rel)
 		if wtf.IsGameFile(rel) {
 			n++
-		} else if rel != wtf.LockFile { // our own lock, held right now
+		} else {
 			ignored = append(ignored, rel)
 		}
 		return nil
