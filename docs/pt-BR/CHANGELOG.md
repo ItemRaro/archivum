@@ -9,6 +9,18 @@ e o projeto usa [Versionamento Semântico](https://semver.org/lang/pt-BR/spec/v2
 
 ## [Unreleased]
 
+## [0.8.1-beta] - 2026-12-07
+
+### Corrigido
+- Addons de várias pastas aparecem como um addon só em mais casos: uma
+  pasta cujo `.toc` diz `## Group: <pasta principal>` (como a própria lista
+  de addons do jogo agrupa) entra nessa pasta principal, e os autores são
+  comparados sem os créditos depois do `;` ("Polestar; walking maps: ..." =
+  "Polestar"). As 23 pastas do Polestar agora são um addon só (4 apareciam
+  separadas). Plugins de outros autores continuam separados. A lista de
+  addons guarda o grupo (`group` no `addons.json`); backups antigos agrupam
+  pelo nome, como antes.
+
 ## [0.8.0-beta] - 2026-12-07
 
 ### Adicionado
@@ -618,6 +630,7 @@ Primeira versão: backup e restauração locais da pasta WTF.
 - Documentação em inglês e português, e CI que gera binários estáticos para
   Linux (amd64, arm64) e Windows.
 
-[Unreleased]: https://github.com/ItemRaro/archivum/compare/v0.8.0-beta...main
+[Unreleased]: https://github.com/ItemRaro/archivum/compare/v0.8.1-beta...main
+[0.8.1-beta]: https://github.com/ItemRaro/archivum/releases/tag/v0.8.1-beta
 [0.8.0-beta]: https://github.com/ItemRaro/archivum/releases/tag/v0.8.0-beta
 [0.7.0-beta]: https://github.com/ItemRaro/archivum/releases/tag/v0.7.0-beta

@@ -110,7 +110,8 @@ without extra tools.
 
 At every backup archivum scans `Interface/AddOns/*/*.toc` and writes
 `WTF/archivum/addons.json`: folder, title, version, author, interface
-version, description (`## Notes`), icon (`## IconTexture`) and CurseForge
+version, description (`## Notes`), icon (`## IconTexture`), group
+(`## Group`, the main folder of a multi-folder addon) and CurseForge
 project ID (`## X-Curse-Project-ID`, when the author provides it). It is a
 small database of your addons: the window's addon cards are drawn from it.
 

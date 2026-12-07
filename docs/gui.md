@@ -83,8 +83,10 @@ the folders of the games you already have, then lists what it found with an
 With more than one game, pick the game at the top.
 
 - **Manage**: the installed addons, one card per addon (addons made of many
-  folders, like DBM or EllesmereUI, are shown once: folders sharing a
-  CurseForge id, or named after a main folder by the same author). A card
+  folders, like DBM, EllesmereUI or Polestar, are shown once: folders
+  sharing a CurseForge id, folders whose `.toc` names a main folder in
+  `## Group` (like the game's own addon list), or named after a main folder
+  by the same author). A card
   shows the addon's own icon (its `.tga`, `.png` or `.jpg` icon; a generic one otherwise, e.g. for
   `.blp` or game icons),
   title, version and description; open it for the author, how and when

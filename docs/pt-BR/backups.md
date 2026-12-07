@@ -113,7 +113,8 @@ em qualquer sistema, sem ferramentas extras.
 
 A cada backup, o archivum lê `Interface/AddOns/*/*.toc` e grava
 `WTF/archivum/addons.json`: pasta, título, versão, autor, versão da
-interface, descrição (`## Notes`), ícone (`## IconTexture`) e ID do projeto
+interface, descrição (`## Notes`), ícone (`## IconTexture`), grupo
+(`## Group`, a pasta principal de um addon de várias pastas) e ID do projeto
 na CurseForge (`## X-Curse-Project-ID`, quando o autor informa). É um
 pequeno banco de dados dos seus addons: os cartões de addon da janela saem
 dele.
