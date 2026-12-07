@@ -3,9 +3,14 @@ package wui
 import (
 	"bytes"
 	"encoding/base64"
+	"fmt"
 	"image"
+	"image/jpeg"
 	"image/png"
+	"io"
 	"os"
+	"path/filepath"
+	"strings"
 
 	"github.com/ItemRaro/archivum/internal/addons"
 	"github.com/ItemRaro/archivum/internal/tga"
@@ -14,7 +19,8 @@ import (
 // iconSide is the size the addon icons are sent at (shown at 36-48 px).
 const iconSide = 64
 
-// addonIcons fills Icon for groups whose .toc names a readable .tga icon
+// addonIcons fills Icon for groups whose .toc names a readable icon
+// (.tga, .png, .jpg)
 // in dir (Interface/AddOns). Decoded once per file state (iconCache).
 func (a *App) addonIcons(dir string, groups []AddonGroup) {
 	for i := range groups {
@@ -41,7 +47,7 @@ func (a *App) addonIcon(path string) string {
 	}
 	url := ""
 	if f, err := os.Open(path); err == nil {
-		img, derr := tga.Decode(f)
+		img, derr := decodeIcon(f, filepath.Ext(path))
 		_ = f.Close()
 		if derr == nil {
 			var buf bytes.Buffer
@@ -54,6 +60,37 @@ func (a *App) addonIcon(path string) string {
 	a.icons[key] = iconCache{mod: st.ModTime().UnixNano(), size: st.Size(), url: url}
 	a.mu.Unlock()
 	return url
+}
+
+// maxIconSide caps PNG/JPEG icons before decoding (an addon's file is
+// untrusted: a tiny file can claim a huge image).
+const maxIconSide = 4096
+
+// decodeIcon reads a .tga, .png or .jpg/.jpeg addon icon.
+func decodeIcon(f io.ReadSeeker, ext string) (image.Image, error) {
+	var cfg func(io.Reader) (image.Config, error)
+	var dec func(io.Reader) (image.Image, error)
+	switch strings.ToLower(ext) {
+	case ".tga":
+		return tga.Decode(f)
+	case ".png":
+		cfg, dec = png.DecodeConfig, png.Decode
+	case ".jpg", ".jpeg":
+		cfg, dec = jpeg.DecodeConfig, jpeg.Decode
+	default:
+		return nil, fmt.Errorf("unsupported icon type %q", ext)
+	}
+	c, err := cfg(f)
+	if err != nil {
+		return nil, err
+	}
+	if c.Width <= 0 || c.Height <= 0 || c.Width > maxIconSide || c.Height > maxIconSide {
+		return nil, fmt.Errorf("icon is %dx%d", c.Width, c.Height)
+	}
+	if _, err := f.Seek(0, io.SeekStart); err != nil {
+		return nil, err
+	}
+	return dec(f)
 }
 
 // shrink scales img down to fit side x side (box average); smaller images

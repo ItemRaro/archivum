@@ -9,9 +9,10 @@ import (
 // IconFile finds the image file of an addon's ## IconTexture inside
 // addonsDir (Interface/AddOns). The .toc names it like the game does:
 // "Interface\AddOns\<Folder>\<path>", backslashes, any case, usually
-// without the extension. Only .tga files are returned (the window can
-// show those; .blp and game icons like Interface\Icons\... can't be
-// read). "" when there is none. Never leaves addonsDir.
+// without the extension (then the first of .tga, .png, .jpg, .jpeg that
+// exists, like the game). Only .tga/.png/.jpg/.jpeg files are returned
+// (the window can show those; .blp and game icons like Interface\Icons\...
+// can't be read). "" when there is none. Never leaves addonsDir.
 func IconFile(addonsDir, icon string) string {
 	parts := strings.FieldsFunc(icon, func(r rune) bool { return r == '\\' || r == '/' })
 	if len(parts) < 4 || !strings.EqualFold(parts[0], "Interface") || !strings.EqualFold(parts[1], "AddOns") {
@@ -24,16 +25,29 @@ func IconFile(addonsDir, icon string) string {
 		}
 	}
 	last := rel[len(rel)-1]
-	ext := strings.ToLower(filepath.Ext(last))
-	if ext != "" && ext != ".tga" && ext != ".blp" {
-		ext = "" // a dot in the name, not an extension
-	}
-	switch ext {
+	switch strings.ToLower(filepath.Ext(last)) {
 	case ".blp":
 		return ""
-	case "":
-		rel[len(rel)-1] = last + ".tga"
+	case ".tga", ".png", ".jpg", ".jpeg":
+		return iconPath(addonsDir, rel)
 	}
+	// no extension (or a dot in the name, not an extension)
+	for _, ext := range IconExts {
+		rel[len(rel)-1] = last + ext
+		if f := iconPath(addonsDir, rel); f != "" {
+			return f
+		}
+	}
+	return ""
+}
+
+// IconExts are the image types IconFile returns, in the order tried for
+// an IconTexture without extension.
+var IconExts = []string{".tga", ".png", ".jpg", ".jpeg"}
+
+// iconPath resolves rel (case-insensitive) to a regular file under
+// addonsDir, no symlinks, at most 8 MiB.
+func iconPath(addonsDir string, rel []string) string {
 	dir := addonsDir
 	for i, p := range rel {
 		name := findFold(dir, p)

@@ -9,12 +9,14 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.8.0-beta] - 2026-12-07
+
 ### Added
 - Addon database: `WTF/archivum/addons.json` also keeps each addon's
   description and icon from its `.toc`, and for CurseForge installs what
   CurseForge says about the file (name, date, game versions it is made
   for), the game it was installed into and the CurseForge page. The addon
-  cards show the addon's icon, description, version, install and file
+  cards show the addon's icon (`.tga`, `.png` or `.jpg`), description, version, install and file
   dates and the game versions.
 - Addons are installed for the game version in use: a CurseForge file
   made for another game version (e.g. a Classic Era file for WoW Forever)
@@ -585,5 +587,6 @@ First release: local backup and restore of the WTF folder.
 - Documentation in English and Portuguese, and CI that builds static
   binaries for Linux (amd64, arm64) and Windows.
 
-[Unreleased]: https://github.com/ItemRaro/archivum/compare/v0.7.0-beta...main
+[Unreleased]: https://github.com/ItemRaro/archivum/compare/v0.8.0-beta...main
+[0.8.0-beta]: https://github.com/ItemRaro/archivum/releases/tag/v0.8.0-beta
 [0.7.0-beta]: https://github.com/ItemRaro/archivum/releases/tag/v0.7.0-beta

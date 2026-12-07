@@ -90,8 +90,8 @@ Com mais de um jogo, escolha o jogo no topo.
   várias pastas, como DBM ou EllesmereUI, aparecem uma vez só: pastas com o
   mesmo id do CurseForge, ou com o nome de uma pasta principal do mesmo
   autor). O
-  cartão mostra o ícone do próprio addon (o ícone `.tga` dele; um genérico
-  quando não tem), título, versão e descrição; aberto, mostra o autor, como
+  cartão mostra o ícone do próprio addon (o ícone `.tga`, `.png` ou `.jpg`
+  dele; um genérico quando não tem ou é `.blp`/ícone do jogo), título, versão e descrição; aberto, mostra o autor, como
   e quando o archivum instalou, o jogo para o qual foi instalado, a data do
   arquivo no CurseForge e as versões do jogo para as quais foi feito, as
   pastas, um botão para a página dele no CurseForge, e **Desinstalar**: as pastas vão

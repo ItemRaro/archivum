@@ -21,15 +21,28 @@ func TestIconFile(t *testing.T) {
 	must(os.WriteFile(filepath.Join(dir, "Polestar", "Media", "UI", "Logo.TGA"), []byte("x"), 0o644))
 	must(os.WriteFile(filepath.Join(dir, "Polestar", "Media", "UI", "only.blp"), []byte("x"), 0o644))
 	must(os.Symlink("/etc/hostname", filepath.Join(dir, "Polestar", "evil.tga")))
+	must(os.MkdirAll(filepath.Join(dir, "Chattynator", "Assets"), 0o755))
+	must(os.WriteFile(filepath.Join(dir, "Chattynator", "Assets", "Logo.png"), []byte("x"), 0o644))
+	must(os.MkdirAll(filepath.Join(dir, "DialogKey", "media"), 0o755))
+	must(os.WriteFile(filepath.Join(dir, "DialogKey", "media", "icon.jpeg"), []byte("x"), 0o644))
+	must(os.WriteFile(filepath.Join(dir, "DialogKey", "media", "both.png"), []byte("x"), 0o644))
+	must(os.WriteFile(filepath.Join(dir, "DialogKey", "media", "both.tga"), []byte("x"), 0o644))
+	must(os.WriteFile(filepath.Join(dir, "DialogKey", "media", "doc.txt"), []byte("x"), 0o644))
 	cases := map[string]string{
-		`Interface\AddOns\Syndicator\Assets\logo.tga`: filepath.Join(dir, "Syndicator", "Assets", "logo.tga"),
-		`Interface\Addons\polestar\media\ui\logo`:     filepath.Join(dir, "Polestar", "Media", "UI", "Logo.TGA"),
-		`Interface\AddOns\Polestar\Media\UI\only`:     "", // .blp only
-		`Interface\Icons\INV_Misc_Book_09`:            "", // game file
-		`Interface\AddOns\..\..\etc\passwd`:           "",
-		`Interface\AddOns\Polestar\evil`:              "", // symlink
-		`Interface\AddOns\Missing\logo`:               "",
-		``:                                            "",
+		`Interface\AddOns\Syndicator\Assets\logo.tga`:   filepath.Join(dir, "Syndicator", "Assets", "logo.tga"),
+		`Interface\Addons\polestar\media\ui\logo`:       filepath.Join(dir, "Polestar", "Media", "UI", "Logo.TGA"),
+		`Interface\AddOns\Polestar\Media\UI\only`:       "", // .blp only
+		`Interface\Icons\INV_Misc_Book_09`:              "", // game file
+		`Interface\AddOns\..\..\etc\passwd`:             "",
+		`Interface\AddOns\Polestar\evil`:                "", // symlink
+		`Interface\AddOns\Missing\logo`:                 "",
+		``:                                              "",
+		`Interface\AddOns\Chattynator\Assets\Logo.png`:  filepath.Join(dir, "Chattynator", "Assets", "Logo.png"),
+		`Interface\AddOns\Chattynator\Assets\Logo`:      filepath.Join(dir, "Chattynator", "Assets", "Logo.png"),
+		`Interface\Addons\DialogKey_Missing\media\icon`: "",
+		`Interface\Addons\DialogKey\media\icon`:         filepath.Join(dir, "DialogKey", "media", "icon.jpeg"),
+		`Interface\Addons\DialogKey\media\both`:         filepath.Join(dir, "DialogKey", "media", "both.tga"), // .tga first
+		`Interface\Addons\DialogKey\media\doc.txt`:      "",
 	}
 	for icon, want := range cases {
 		if got := IconFile(dir, icon); got != want {
