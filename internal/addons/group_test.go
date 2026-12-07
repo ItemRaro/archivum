@@ -1,6 +1,9 @@
 package addons
 
-import "testing"
+import (
+	"strings"
+	"testing"
+)
 
 func TestGroupKeys(t *testing.T) {
 	list := []Addon{
@@ -52,6 +55,71 @@ func TestGroupKeys(t *testing.T) {
 		if got[f] != k {
 			t.Errorf("%s: key %q, want %q", f, got[f], k)
 		}
+	}
+}
+
+// TestGroupKeysGroupLine: the real Polestar layout (WoW Forever): every
+// part says "## Group: Polestar"; some authors carry credits after ";".
+func TestGroupKeysGroupLine(t *testing.T) {
+	list := []Addon{
+		{Folder: "Polestar", Author: "Polestar"},
+		{Folder: "Polestar_Arcade", Author: "Polestar; Freedoom Arcade by petllama; Tetris by beemerwt", Group: "Polestar"},
+		{Folder: "Polestar_Nav_EK", Author: "Polestar; walking maps: Leffe's navigation maps", Group: "Polestar"},
+		{Folder: "Polestar_ptBR", Author: "Polestar", Group: "Polestar"},
+		// Group names a folder whose name doesn't share the prefix
+		{Folder: "CoreThing", Author: "Ann"},
+		{Folder: "Widgets", Author: "Ann", Group: "corething"},
+		// a plugin by someone else joining a group in the game's list stays apart
+		{Folder: "ElvUI", Author: "Elv"},
+		{Folder: "ElvUI_WindTools", Author: "fang2hou", Group: "ElvUI"},
+		// Group of a folder that isn't installed: the name rule decides
+		{Folder: "Lonely", Author: "Bo", Group: "MissingRoot"},
+		{Folder: "LonelyExtra", Author: "Bo", Group: "MissingRoot"},
+		// no author on one side: the Group line is trusted
+		{Folder: "Quiet", Group: "CoreThing"},
+		// Group loop: no hang, each keeps a key
+		{Folder: "LoopA", Author: "C", Group: "LoopB"},
+		{Folder: "LoopB", Author: "C", Group: "LoopA"},
+		// the root's CurseForge ID is shared through Group
+		{Folder: "Rooty", Author: "D", CurseID: 42},
+		{Folder: "Leafy", Author: "D", Group: "Rooty"},
+	}
+	got := GroupKeys(list)
+	want := map[string]string{
+		"polestar":        "f:polestar",
+		"polestar_arcade": "f:polestar",
+		"polestar_nav_ek": "f:polestar",
+		"polestar_ptbr":   "f:polestar",
+		"corething":       "f:corething",
+		"widgets":         "f:corething",
+		"elvui":           "f:elvui",
+		"elvui_windtools": "f:elvui_windtools",
+		"lonely":          "f:lonely",
+		"lonelyextra":     "f:lonely",
+		"quiet":           "f:corething",
+		"rooty":           "c:42",
+		"leafy":           "c:42",
+	}
+	for f, k := range want {
+		if got[f] != k {
+			t.Errorf("%s: key %q, want %q", f, got[f], k)
+		}
+	}
+	if got["loopa"] == "" || got["loopb"] == "" || got["loopa"] != got["loopb"] {
+		t.Errorf("group loop: %q %q", got["loopa"], got["loopb"])
+	}
+	// old backups (no Group saved): credits after ";" still match
+	old := GroupKeys([]Addon{{Folder: "Polestar", Author: "Polestar"},
+		{Folder: "Polestar_Nav", Author: "Polestar; router started from someone"}})
+	if old["polestar_nav"] != "f:polestar" {
+		t.Errorf("name rule with credits: %v", old)
+	}
+}
+
+func TestParseTOCGroup(t *testing.T) {
+	a, err := ParseTOC(strings.NewReader("## Title: Polestar Nav\r\n## Group: |cff0cd29fPolestar|r\r\n"))
+	if err != nil || a.Group != "Polestar" {
+		t.Fatalf("group %q, err %v", a.Group, err)
 	}
 }
 

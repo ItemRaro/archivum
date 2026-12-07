@@ -22,6 +22,9 @@ type Addon struct {
 	Author    string `json:"author,omitempty"`
 	Interface string `json:"interface,omitempty"`
 	CurseID   int    `json:"curse_id,omitempty"`
+	// Group is the .toc ## Group: the folder of the addon this one is a
+	// part of, as the game's addon list groups them (GroupKeys).
+	Group string `json:"group,omitempty"`
 	// Notes is the .toc description (## Notes), cleaned of UI escapes.
 	Notes string `json:"notes,omitempty"`
 	// Icon is the .toc ## IconTexture path as written (game path, e.g.
@@ -147,6 +150,8 @@ func ParseTOC(r io.Reader) (Addon, error) {
 			a.Interface = val
 		case "notes":
 			a.Notes = truncate(CleanTitle(val), 500)
+		case "group":
+			a.Group = CleanTitle(val)
 		case "icontexture":
 			a.Icon = val
 		case "x-curse-project-id":

@@ -87,9 +87,10 @@ cada um com **Esquecer** (só o cadastro sai; o jogo e os backups ficam).
 Com mais de um jogo, escolha o jogo no topo.
 
 - **Gerenciar**: os addons instalados, um cartão por addon (addons de
-  várias pastas, como DBM ou EllesmereUI, aparecem uma vez só: pastas com o
-  mesmo id do CurseForge, ou com o nome de uma pasta principal do mesmo
-  autor). O
+  várias pastas, como DBM, EllesmereUI ou Polestar, aparecem uma vez só:
+  pastas com o mesmo id do CurseForge, pastas cujo `.toc` indica uma pasta
+  principal em `## Group` (como a própria lista de addons do jogo), ou com
+  o nome de uma pasta principal do mesmo autor). O
   cartão mostra o ícone do próprio addon (o ícone `.tga`, `.png` ou `.jpg`
   dele; um genérico quando não tem ou é `.blp`/ícone do jogo), título, versão e descrição; aberto, mostra o autor, como
   e quando o archivum instalou, o jogo para o qual foi instalado, a data do
