@@ -95,6 +95,18 @@ With more than one game, pick the game at the top.
   to its CurseForge page, and **Uninstall**: the folders are moved to
   `Interface/archivum-trash`
   (undo = move them back); the addon's saved settings in WTF stay.
+  **Check for updates** asks CurseForge for the newest release made for
+  this game's version. Each card then says whether the addon is up to date
+  or which update is available (an **Update** tag on the card and a red
+  number on **Manage**); **Update** downloads it, checks it like any
+  install and replaces the old folders (to the trash), or queues it while
+  the game is open. archivum knows an addon's CurseForge project when it
+  installed it from a link or from the addon's `.toc`; for the others the
+  card offers **Link to CurseForge...**: paste the "Project ID" shown on
+  the addon's CurseForge page (or a download link). Answers are kept for
+  6 hours; when archivum can't tell which file you have, the card shows
+  the newest one and still offers **Update**. Same as `archivum addons outdated` / `update` /
+  `link`.
 - **Differences**: compares the addons of a backup (the newest is
   selected) with the installed ones: **Missing**, **To update**,
   **Installed** and **Not in this backup** (these can be uninstalled
@@ -155,7 +167,7 @@ With more than one game, pick the game at the top.
 When the desktop has a tray (KDE, most others; GNOME needs the
 AppIndicator extension), closing the window keeps archivum running there.
 The tray menu has **Show archivum**, **Check for updates** (new backups on
-Cloudsync and a new archivum version), **Pause sync** and **Quit**. A
+Cloudsync, a new archivum version and addon updates), **Pause sync** and **Quit**. A
 second `archivum` started while one runs just shows the existing window.
 
 While it runs in the tray, archivum:

@@ -199,6 +199,7 @@ input.num { width: 120px; }
 .pill { display: inline-block; font-size: 12px; padding: 1px 8px; border-radius: 99px; background: var(--card-hi); color: var(--muted); border: 1px solid var(--line); }
 .pill.ok { background: var(--ok-bg); color: var(--ok); border-color: var(--ok-line); }
 .pill.warn { background: var(--warn-bg); color: var(--warn); border-color: var(--warn-line); }
+.addon-upd { margin-left: 8px; vertical-align: 2px; }
 .empty { text-align: center; padding: 30px; }
 
 /* lists */

@@ -57,13 +57,16 @@ settings there, without copying files by hand. Details in
   retention in days).
 - An install queue while the game runs, installed when it closes (after
   the automatic backup).
+- Update checks without an API key (newest release for the game's
+  version, by archivum's install record, the `.toc` project id or a link
+  you set), one-click/one-command updates, tray notifications.
 - Uninstall (to the trash), and the comparison with a backup: missing,
   outdated and extra addons, grouped by addon (also multi-folder addons
   without CurseForge IDs).
 
 **Still planned** (needs a CurseForge API key from console.curseforge.com):
 
-- `archivum search` and `update`, using the CurseForge API.
+- `archivum search`, and addon images/summaries, using the CurseForge API.
 - `archivum adopt`: recognize the addons you already have, through
   `## X-Curse-Project-ID` in the `.toc`, then CurseForge's fingerprint
   matching.

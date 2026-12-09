@@ -508,6 +508,53 @@ With no options it lists the game's queue (id, time, zip, folders).
 `--remove <id>` drops items (and deletes their copies); `--run` installs
 the queue now (game closed).
 
+### `archivum addons outdated [-g game] [--json] [--refresh] [--offline]`
+
+Asks CurseForge, for every installed addon, which is the newest **release**
+(not beta/alpha) made for this game's version (the same major.minor as the
+game build, e.g. 1.60 for WoW Forever) and compares it with what is
+installed. No API key is needed: archivum uses the public endpoint of the
+CurseForge site, one request per addon, a few at a time. If CurseForge
+doesn't answer, that addon just shows "unknown".
+
+The CurseForge project of an addon comes from, in order: archivum's own
+install record (addons installed from a CurseForge link), the addon's
+`.toc` (`## X-Curse-Project-ID`), or a link you set with `addons link`.
+Addons with none of these show "no CurseForge link".
+
+How it compares: when archivum installed the addon from CurseForge it
+knows the file, so a newer file id = update. Otherwise the `.toc`
+`## Version` is compared with the version in the newest file's name
+(`v1.2.62` vs `DialogKey_Numy-v1.2.63.zip` = update); when that can't be
+told it says "maybe newer".
+
+Answers are kept for 6 hours in archivum's data folder
+(`addon-updates.json`). `--refresh` asks again now; `--offline` uses only
+the kept answers (what the window shows when a page opens). `--json` is
+for scripts.
+
+### `archivum addons update [-g game] <name|folder>... | --all [--yes] [--refresh]`
+
+Updates addons to the newest file found by `outdated`: it is downloaded
+from the CurseForge link and installed exactly like `addons install
+<link>` (zip checks, game-version check, old folders to the trash, the
+install recorded in the addon list, so the next check compares by file).
+While the game runs the updates go to the install queue instead. `--all`
+updates every addon with an update available ("maybe" ones only when named).
+Asks before starting unless `--yes`.
+
+### `archivum addons link [-g game] <folder|name> <project id|link>` / `--remove <folder|name>`
+
+Ties an addon whose files don't name its CurseForge project to one, so
+`outdated` can check it. Give the **Project ID** shown on the addon's
+CurseForge page (in "About this Project"), a
+`https://www.curseforge.com/projects/<id>` link or a CurseForge download
+link. Addon page links (`/wow/addons/<name>`) don't carry the id and are
+refused with that hint; an id without any file on CurseForge is refused
+too. The link is kept in `WTF/archivum/addons.json` (so it travels with
+backups) until `--remove`. Refused while the game runs, like every write
+into WTF.
+
 ### `archivum addons uninstall [-g game] <folder>... [--yes]`
 
 Moves the addon folders to `Interface/archivum-trash/<time>/` (undo = move

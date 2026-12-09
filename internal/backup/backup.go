@@ -148,7 +148,7 @@ func (s *Service) AddonManifestPath() string {
 // WTF/archivum/addons.json, so every snapshot (and later every sync)
 // carries the list of addons this configuration expects.
 func (s *Service) RefreshAddonManifest() ([]addons.Addon, error) {
-	return s.writeAddonManifest(nil, addons.Source{})
+	return s.writeAddonManifest(nil, addons.Source{}, nil)
 }
 
 // RecordInstall notes in addons.json that archivum just installed folders
@@ -161,7 +161,7 @@ func (s *Service) RecordInstall(folders []string, src addons.Source) error {
 	if src.Installed.IsZero() {
 		src.Installed = s.now().UTC().Truncate(time.Second)
 	}
-	_, err := s.writeAddonManifest(folders, src)
+	_, err := s.writeAddonManifest(folders, src, nil)
 	return err
 }
 
@@ -179,9 +179,48 @@ type addonFile struct {
 	Generated time.Time      `json:"generated"`
 	Flavor    string         `json:"flavor"`
 	Addons    []addons.Addon `json:"addons"`
+	// Links ties addon folders (lower case) to a CurseForge project the
+	// user chose, for addons whose .toc has no X-Curse-Project-ID and that
+	// archivum didn't install. Kept until the user removes it.
+	Links map[string]int `json:"links,omitempty"`
 }
 
-func (s *Service) writeAddonManifest(installed []string, src addons.Source) ([]addons.Addon, error) {
+// AddonLinks returns the CurseForge links the user set (folder in lower
+// case -> project id); empty when there are none.
+func (s *Service) AddonLinks() map[string]int {
+	var prev addonFile
+	out := map[string]int{}
+	if old, err := os.ReadFile(s.AddonManifestPath()); err == nil && json.Unmarshal(old, &prev) == nil && prev.Flavor == s.Inst.Flavor {
+		for k, v := range prev.Links {
+			if v > 0 && k != "" {
+				out[strings.ToLower(k)] = v
+			}
+		}
+	}
+	return out
+}
+
+// SetAddonLink ties folder to CurseForge project mod (0 = remove the
+// link) and refreshes addons.json.
+func (s *Service) SetAddonLink(folder string, mod int) error {
+	folder = strings.ToLower(strings.TrimSpace(folder))
+	if folder == "" || strings.ContainsAny(folder, `/\`) {
+		return fmt.Errorf("bad addon folder %q", folder)
+	}
+	if mod < 0 {
+		return fmt.Errorf("bad CurseForge project id %d", mod)
+	}
+	_, err := s.writeAddonManifest(nil, addons.Source{}, func(links map[string]int) {
+		if mod == 0 {
+			delete(links, folder)
+		} else {
+			links[folder] = mod
+		}
+	})
+	return err
+}
+
+func (s *Service) writeAddonManifest(installed []string, src addons.Source, editLinks func(map[string]int)) ([]addons.Addon, error) {
 	list, err := addons.Scan(s.Inst.AddOnsDir())
 	if err != nil {
 		return nil, err
@@ -196,6 +235,18 @@ func (s *Service) writeAddonManifest(installed []string, src addons.Source) ([]a
 		havePrev = true
 		addons.CarrySources(list, prev.Addons)
 	}
+	links := map[string]int{}
+	for k, v := range prev.Links {
+		if v > 0 && k != "" {
+			links[strings.ToLower(k)] = v
+		}
+	}
+	if editLinks != nil {
+		editLinks(links)
+	}
+	if len(links) == 0 {
+		links = nil
+	}
 	if len(installed) > 0 {
 		addons.SetSource(list, installed, src)
 	}
@@ -203,10 +254,10 @@ func (s *Service) writeAddonManifest(installed []string, src addons.Source) ([]a
 	// byte-identical (no false "changed" for backups or sync).
 	// Compared as saved (JSON): fields kept out of the file (Deps) must not
 	// count, or every backup would rewrite it.
-	if havePrev && sameJSON(prev.Addons, list) {
+	if havePrev && sameJSON(prev.Addons, list) && sameLinks(prev.Links, links) {
 		return list, nil
 	}
-	data, err := json.MarshalIndent(addonFile{s.now().UTC(), s.Inst.Flavor, list}, "", "  ")
+	data, err := json.MarshalIndent(addonFile{s.now().UTC(), s.Inst.Flavor, list, links}, "", "  ")
 	if err != nil {
 		return nil, err
 	}
@@ -218,6 +269,18 @@ func (s *Service) writeAddonManifest(installed []string, src addons.Source) ([]a
 		return nil, err
 	}
 	return list, os.Rename(tmp, p)
+}
+
+func sameLinks(a, b map[string]int) bool {
+	if len(a) != len(b) {
+		return false
+	}
+	for k, v := range a {
+		if b[k] != v {
+			return false
+		}
+	}
+	return true
 }
 
 // sameJSON compares two addon lists the way they are saved.

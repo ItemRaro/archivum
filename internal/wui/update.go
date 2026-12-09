@@ -65,6 +65,8 @@ func (a *App) notifyAppUpdate() {
 type UpdateState struct {
 	Checked  time.Time `json:"checked"`  // last daily check (zero = never)
 	Notified string    `json:"notified"` // newest version already announced
+	// AddonsNotified = the addon update count the daily check announced.
+	AddonsNotified int `json:"addons_notified,omitempty"`
 }
 
 // updateStartDelay keeps the first check off the app start.
@@ -129,4 +131,5 @@ func (a *App) dailyUpdateCheck() {
 		st.Notified = u.Latest
 	}
 	a.saveUpdateState(st)
+	a.notifyAddonUpdates(true)
 }

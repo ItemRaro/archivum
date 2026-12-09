@@ -523,6 +523,56 @@ na fila com o motivo. A fila sobrevive a reinícios.
 Sem opções, lista a fila do jogo (id, hora, zip, pastas). `--remove <id>`
 tira itens (e apaga as cópias); `--run` instala a fila agora (jogo fechado).
 
+### `archivum addons outdated [-g jogo] [--json] [--refresh] [--offline]`
+
+Pergunta ao CurseForge, para cada addon instalado, qual é a **versão
+estável** (não beta/alpha) mais nova feita para a versão deste jogo (o
+mesmo major.minor do build do jogo, por exemplo 1.60 no WoW Forever) e
+compara com o que está instalado. Não precisa de chave de API: o archivum
+usa o endpoint público do site do CurseForge, uma consulta por addon,
+algumas por vez. Se o CurseForge não responder, aquele addon só aparece
+como "unknown" (desconhecido).
+
+O projeto do CurseForge de um addon vem, nesta ordem: do registro de
+instalação do próprio archivum (addons instalados por link do
+CurseForge), do `.toc` do addon (`## X-Curse-Project-ID`) ou de um vínculo
+que você define com `addons link`. Addons sem nada disso aparecem como
+"no CurseForge link" (sem vínculo).
+
+Como compara: quando o archivum instalou o addon pelo CurseForge ele sabe
+qual é o arquivo, então um arquivo com id maior = atualização. Senão, o
+`## Version` do `.toc` é comparado com a versão no nome do arquivo mais
+novo (`v1.2.62` contra `DialogKey_Numy-v1.2.63.zip` = atualização); quando
+não dá para saber, diz "maybe newer" (talvez mais nova).
+
+As respostas ficam guardadas por 6 horas na pasta de dados do archivum
+(`addon-updates.json`). `--refresh` pergunta de novo agora; `--offline` usa
+só as respostas guardadas (o que a janela mostra ao abrir uma página).
+`--json` é para scripts.
+
+### `archivum addons update [-g jogo] <nome|pasta>... | --all [--yes] [--refresh]`
+
+Atualiza addons para o arquivo mais novo achado pelo `outdated`: ele é
+baixado pelo link do CurseForge e instalado exatamente como `addons install
+<link>` (conferência do zip, da versão do jogo, pastas antigas para a
+lixeira, instalação registrada na lista de addons, para a próxima consulta
+comparar pelo arquivo). Com o jogo aberto as atualizações vão para a fila
+de instalação. `--all` atualiza todos os addons com atualização disponível
+(os "maybe" só quando citados pelo nome). Pergunta antes de começar, a não
+ser com `--yes`.
+
+### `archivum addons link [-g jogo] <pasta|nome> <project id|link>` / `--remove <pasta|nome>`
+
+Liga um addon cujos arquivos não dizem o projeto do CurseForge a um
+projeto, para o `outdated` conseguir consultá-lo. Use o **Project ID** que
+aparece na página do addon no CurseForge (em "About this Project"), um
+link `https://www.curseforge.com/projects/<id>` ou um link de download do
+CurseForge. Links da página do addon (`/wow/addons/<nome>`) não têm o id e
+são recusados com essa dica; um id sem nenhum arquivo no CurseForge também
+é recusado. O vínculo fica em `WTF/archivum/addons.json` (vai junto com os
+backups) até o `--remove`. Recusado com o jogo aberto, como toda gravação
+no WTF.
+
 ### `archivum addons uninstall [-g jogo] <pasta>... [--yes]`
 
 Move as pastas do addon para `Interface/archivum-trash/<hora>/` (para

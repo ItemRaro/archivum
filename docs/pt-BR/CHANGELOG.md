@@ -9,6 +9,28 @@ e o projeto usa [Versionamento Semântico](https://semver.org/lang/pt-BR/spec/v2
 
 ## [Unreleased]
 
+## [0.9.0-beta] - 2026-12-09
+
+### Adicionado
+- Atualizações de addons pelo CurseForge (sem precisar de chave de API): o
+  archivum pergunta ao CurseForge qual é a versão mais nova feita para a
+  versão do seu jogo e mostra quais addons têm atualização. Ele sabe o
+  projeto do CurseForge de um addon quando o próprio archivum o instalou
+  por link, ou pelo `.toc` do addon (`## X-Curse-Project-ID`); os outros
+  podem ser vinculados à mão (o "Project ID" da página do addon). As
+  respostas ficam guardadas por 6 horas.
+  - Janela: **Addons > Gerenciar** tem **Procurar atualizações**; cada
+    cartão diz se está em dia ou qual atualização existe, com o botão
+    **Atualizar** (baixado e conferido como qualquer instalação; vai para
+    a fila se o jogo estiver aberto) e **Vincular ao CurseForge...** para
+    addons sem projeto. Um número vermelho em **Gerenciar** conta as
+    atualizações.
+  - **Procurar atualizações** da bandeja e a verificação diária também
+    avisam das atualizações de addons (a diária só quando o número muda).
+    Nada é instalado sozinho.
+  - CLI: `archivum addons outdated`, `archivum addons update <nome>|--all`
+    e `archivum addons link <pasta> <project id|link>`.
+
 ## [0.8.1-beta] - 2026-12-07
 
 ### Corrigido
@@ -630,7 +652,8 @@ Primeira versão: backup e restauração locais da pasta WTF.
 - Documentação em inglês e português, e CI que gera binários estáticos para
   Linux (amd64, arm64) e Windows.
 
-[Unreleased]: https://github.com/ItemRaro/archivum/compare/v0.8.1-beta...main
+[Unreleased]: https://github.com/ItemRaro/archivum/compare/v0.9.0-beta...main
+[0.9.0-beta]: https://github.com/ItemRaro/archivum/releases/tag/v0.9.0-beta
 [0.8.1-beta]: https://github.com/ItemRaro/archivum/releases/tag/v0.8.1-beta
 [0.8.0-beta]: https://github.com/ItemRaro/archivum/releases/tag/v0.8.0-beta
 [0.7.0-beta]: https://github.com/ItemRaro/archivum/releases/tag/v0.7.0-beta

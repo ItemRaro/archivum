@@ -42,8 +42,12 @@ func (a *App) newScheduler() *autosync.Scheduler {
 		Running: a.anyGameRunning,
 		Exit:    func(context.Context) { a.gameExited() },
 		Sync:    func(context.Context) { a.autoSyncRun() },
-		Manual:  func(context.Context) { a.notifyCheck(a.backgroundSync(false)); a.notifyAppUpdate() },
-		Daily:   func(context.Context) { a.dailyUpdateCheck() },
+		Manual: func(context.Context) {
+			a.notifyCheck(a.backgroundSync(false))
+			a.notifyAppUpdate()
+			a.notifyAddonUpdates(false)
+		},
+		Daily: func(context.Context) { a.dailyUpdateCheck() },
 	}
 	s.SetDailyNext(a.dailyUpdateNext(time.Now()))
 	if cfg, err := a.b.LoadConfig(); err == nil {
