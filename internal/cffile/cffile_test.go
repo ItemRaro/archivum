@@ -4,6 +4,7 @@ import (
 	"context"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 	"time"
 )
@@ -61,5 +62,46 @@ func TestCompatible(t *testing.T) {
 		if ok != c.ok || kn != c.kn {
 			t.Errorf("Compatible(%v, %q) = %v,%v want %v,%v", c.versions, c.build, ok, kn, c.ok, c.kn)
 		}
+	}
+}
+
+func TestFilesNewest(t *testing.T) {
+	var ua string
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		ua = r.UserAgent()
+		if r.URL.Path != "/api/v1/mods/7/files" || r.URL.Query().Get("sortDescending") != "true" || r.URL.Query().Get("pageSize") != "50" {
+			http.NotFound(w, r)
+			return
+		}
+		// out of order on purpose; one record of another project
+		_, _ = w.Write([]byte(`{"data":[
+			{"id":10,"projectId":7,"displayName":"v1.0","dateCreated":"2026-11-01T00:00:00Z","gameVersions":["1.60.1"],"releaseType":1},
+			{"id":13,"projectId":7,"displayName":"v1.3 beta","dateCreated":"2026-11-04T00:00:00Z","gameVersions":["1.60.1"],"releaseType":2},
+			{"id":12,"projectId":7,"displayName":"v1.2 retail","dateCreated":"2026-11-03T00:00:00Z","gameVersions":["12.1.7"],"releaseType":1},
+			{"id":11,"projectId":7,"displayName":"v1.1","dateCreated":"2026-11-02T00:00:00Z","gameVersions":["1.15.9","1.60.1"],"releaseType":1},
+			{"id":99,"projectId":8,"displayName":"other","dateCreated":"2026-12-01T00:00:00Z","gameVersions":["1.60.1"],"releaseType":1}]}`))
+	}))
+	defer srv.Close()
+	files, err := Client{BaseURL: srv.URL, Version: "9.9.9"}.Files(context.Background(), 7, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(files) != 4 || files[0].FileID != 13 || files[3].FileID != 10 {
+		t.Fatalf("files = %+v (want 4, newest first, other project dropped)", files)
+	}
+	if !strings.HasPrefix(ua, "archivum/9.9.9 ") {
+		t.Errorf("User-Agent %q", ua)
+	}
+	if f, ok := Newest(files, "1.60.1.71139", false); !ok || f.FileID != 11 {
+		t.Errorf("newest release for Forever = %+v %v, want 11 (13 is a beta, 12 retail)", f, ok)
+	}
+	if f, ok := Newest(files, "1.60.1.71139", true); !ok || f.FileID != 13 {
+		t.Errorf("with betas = %+v %v, want 13", f, ok)
+	}
+	if _, ok := Newest(files, "4.4.2.1", false); ok {
+		t.Error("a file for another game version picked")
+	}
+	if u := (Client{}).DownloadURL(7, 11); u != "https://www.curseforge.com/api/v1/mods/7/files/11/download" {
+		t.Error(u)
 	}
 }

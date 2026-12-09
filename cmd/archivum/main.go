@@ -69,6 +69,15 @@ Usage:
                                       replaced/uninstalled folders are moved to
                                       Interface/archivum-trash (emptied only
                                       with config trash-days)
+  archivum addons outdated  [-g game] [--json] [--refresh] [--offline]
+                                      newest CurseForge release for this game
+                                      version of each addon (cached 6 hours)
+  archivum addons update    [-g game] <name|folder>... | --all [--yes]
+                                      download + install it (queued while the
+                                      game runs)
+  archivum addons link      [-g game] <folder|name> <CurseForge project id|link>
+  archivum addons link      [-g game] --remove <folder|name>
+                                      for addons whose .toc has no project id
   archivum config  [copy-dir <path>|off | keep <N> | keep-auto <N> | language en|pt-BR|auto |
                     retention-days <N>|off | trash-days <N>|off | ...]
                                       backups live in a fixed folder; the copy
@@ -882,6 +891,12 @@ func (a *app) addons(args []string) error {
 			return a.addonsUninstall(args[1:])
 		case "queue":
 			return a.addonsQueue(args[1:])
+		case "outdated":
+			return a.addonsOutdated(args[1:])
+		case "update":
+			return a.addonsUpdate(args[1:])
+		case "link":
+			return a.addonsLink(args[1:])
 		}
 	}
 	fs := flag.NewFlagSet("addons", flag.ContinueOnError)

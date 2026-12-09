@@ -435,10 +435,12 @@ function addonCard(a, extra, installed = false) {
   const src = a.source;
   const icon = /^data:image\/png;base64,/.test(a.icon || "") ? a.icon : "img/addon.svg";
   const page = (src && src.page) || a.link;
+  const u = installed ? a.update : null;
   const card = el("details.card.small.addon", { open: S.addonOpen.has(key) },
     el("summary", {},
       el("img.addon-icon", { src: icon, alt: "" }),
-      el("div.card-main", {}, el("div.card-title", {}, name),
+      el("div.card-main", {}, el("div.card-title", {}, name,
+        u && u.status === "update" ? el("span.pill.warn.addon-upd", {}, t("update")) : null),
         el("div.muted", {}, extra || a.installed || a.expected || "-"),
         a.notes ? el("div.addon-notes", {}, a.notes) : null)),
     el("div.card-body", {},
@@ -452,9 +454,10 @@ function addonCard(a, extra, installed = false) {
       src && src.updated ? el("div", {}, t("addon_file_updated", src.fileName || "-", src.updated)) : null,
       src && src.gameVersions.length ? el("div.muted", {}, t("addon_made_for", src.gameVersions.join(", "))) : null,
       el("div.muted", {}, t("addon_folders_list", a.folders.join(", "))),
+      ...updateLines(u),
       el("div.row", {},
         btn(a.curseId || (src && src.page) ? t("addons_get") : t("addons_search"), async () => output(await call("OpenURL", page))),
-        el("button.btn", { type: "button", disabled: true, title: t("soon") }, t("update") + " (" + t("soon") + ")"),
+        ...updateButtons(a, u),
         installed ? btn(t("uninstall"), async () => {
           const body = [el("p", {}, t("uninstall_ask", a.name)), el("pre.plan", {}, a.folders.join("\n"))];
           if (!(await ask(t("uninstall_title"), body, t("uninstall"), true))) return;
@@ -463,6 +466,57 @@ function addonCard(a, extra, installed = false) {
         }, "danger") : null)));
   card.addEventListener("toggle", () => { if (card.open) S.addonOpen.add(key); else S.addonOpen.delete(key); });
   return card;
+}
+
+// updateLines: what the last CurseForge check said about an installed addon.
+function updateLines(u) {
+  if (!u) return [];
+  const when = u.created || "-";
+  let line;
+  switch (u.status) {
+    case "update": line = el("div.warn-text", {}, t("addon_update_available", u.latest, when)); break;
+    case "maybe": line = el("div", {}, t("addon_update_maybe", u.latest, when)); break;
+    case "current": line = el("div.muted", {}, t("addon_up_to_date", u.latest)); break;
+    case "nofile": line = el("div.muted", {}, t("addon_no_file")); break;
+    case "unlinked": line = el("div.muted", {}, t("addon_unlinked")); break;
+    default: line = el("div.muted", {}, u.err ? t("addon_check_failed", u.err) : t("addon_not_checked"));
+  }
+  return u.via === "link" ? [line, el("div.muted", {}, t("addon_linked_by_you", u.modId))] : [line];
+}
+
+// updateButtons: Update (newer or maybe-newer file) and the CurseForge
+// link for addons archivum can't tie to a project by itself.
+function updateButtons(a, u) {
+  if (!u) return [];
+  const out = [];
+  if (u.status === "update" || u.status === "maybe") {
+    out.push(btn(t("update"), async () => {
+      const g = ((await call("Games")) || []).find((x) => x.name === S.addonsGame);
+      const queue = g && g.running;
+      const body = [el("p", {}, queue ? t("addon_update_queue_ask", a.name, u.latest) : t("addon_update_ask", a.name, u.latest))];
+      if (!(await ask(t("addon_update_title"), body, t("update")))) return;
+      output(await call("UpdateAddon", S.addonsGame, u.main));
+      render();
+    }, u.status === "update" ? "primary" : ""));
+  }
+  if (u.status === "unlinked" || u.via === "link") {
+    out.push(btn(t("addon_link"), async () => {
+      const field = el("input.grow.mono", { type: "text", spellcheck: "false", placeholder: "61284" });
+      const body = [el("p", {}, t("addon_link_ask", a.name)), field];
+      setTimeout(() => field.focus(), 0);
+      if (!(await ask(t("addon_link_title"), body, t("addon_link_confirm")))) return;
+      if (!field.value.trim()) return;
+      output(await call("LinkAddon", S.addonsGame, u.main, field.value));
+      render();
+    }));
+  }
+  if (u.via === "link") {
+    out.push(btn(t("addon_unlink"), async () => {
+      output(await call("LinkAddon", S.addonsGame, u.main, ""));
+      render();
+    }));
+  }
+  return out;
 }
 
 // refreshBadges paints the red alerts (no busy overlay: only a hint):
@@ -494,6 +548,7 @@ async function refreshBadges() {
   };
   dot("diff", g.missing + g.extra, t("badge_diff", g.missing + g.extra, g.missing, g.extra));
   dot("queue", g.queue, t("badge_queue", g.queue));
+  dot("manage", g.updates, t("badge_updates", g.updates));
 }
 
 async function addonsDiff() {
@@ -524,7 +579,13 @@ async function addonsManage() {
   const { games, head } = await addonsHeader();
   if (games.length === 0) return head;
   const v = await call("Addons", S.addonsGame, S.addonsBackup);
-  return [...head, el("p.muted.mono", {}, t("addons_dir", v.dir)), el("p.summary", {}, t("installed_count", v.installed.length)),
+  const check = btn(t("addons_check_updates"), async () => {
+    const r = await call("CheckAddonUpdates", S.addonsGame);
+    output(r.err ? { err: r.err } : { out: r.updates + r.maybe > 0 ? t("addons_updates_found", r.updates, r.maybe) : t("addons_updates_none") });
+    render();
+  }, "primary");
+  return [...head, el("p.muted", {}, t("addons_updates_hint")), el("div.row", {}, check),
+    el("p.muted.mono", {}, t("addons_dir", v.dir)), el("p.summary", {}, t("installed_count", v.installed.length)),
     el("div.cards", {}, v.installed.map((a) => addonCard(a, null, true)))];
 }
 

@@ -27,6 +27,8 @@ type AddonGroup struct {
 	// Icon is the addon's .toc icon as a data: URL ("" = none readable).
 	Icon     string `json:"icon"`
 	iconPath string // .toc ## IconTexture of the main folder
+	// Update = the last CurseForge update check (installed list only).
+	Update *AddonUpdate `json:"update,omitempty"`
 }
 
 // AddonSource is addons.Source for the page (local date).
@@ -333,6 +335,7 @@ func (a *App) Addons(game, file string) (AddonsView, error) {
 	installedVer := func(x addons.Addon) string { return have[strings.ToLower(x.Folder)] }
 	v.Installed = groupAddons(installed, installedVer, nil)
 	a.addonIcons(v.Dir, v.Installed)
+	a.attachUpdates(svc.Inst.Name, v.Installed)
 
 	entries, err := svc.List()
 	if err != nil {
@@ -385,7 +388,8 @@ func (a *App) Addons(game, file string) (AddonsView, error) {
 
 // AddonAlerts says whether any game needs a look on the Addons pages:
 // differences with its newest backup (missing or extra addons, grouped like
-// the Differences list) or installs waiting in the queue. The window shows
+// the Differences list), installs waiting in the queue, or addon updates
+// found by the last CurseForge check. The window shows
 // it as a red dot on the Addons tab.
 type AddonAlerts struct {
 	Alert bool                  `json:"alert"`
@@ -397,6 +401,7 @@ type GameAlerts struct {
 	Missing int `json:"missing"`
 	Extra   int `json:"extra"`
 	Queue   int `json:"queue"`
+	Updates int `json:"updates"` // addons with a newer CurseForge file (last check)
 }
 
 // AddonAlerts checks every registered game. A game that can't be compared
@@ -410,14 +415,21 @@ func (a *App) AddonAlerts() (AddonAlerts, error) {
 	}
 	for _, in := range cfg.Installs {
 		var g GameAlerts
-		if v, err := a.Addons(in.Name, ""); err == nil && v.Chosen != "" {
-			g.Missing, g.Extra = len(v.Missing), len(v.Extra)
+		if v, err := a.Addons(in.Name, ""); err == nil {
+			if v.Chosen != "" {
+				g.Missing, g.Extra = len(v.Missing), len(v.Extra)
+			}
+			for _, x := range v.Installed {
+				if x.Update != nil && x.Update.Status == "update" {
+					g.Updates++
+				}
+			}
 		}
 		if q, err := a.Queue(in.Name); err == nil {
 			g.Queue = len(q)
 		}
 		out.Games[in.Name] = g
-		if g.Missing+g.Extra+g.Queue > 0 {
+		if g.Missing+g.Extra+g.Queue+g.Updates > 0 {
 			out.Alert = true
 		}
 	}
