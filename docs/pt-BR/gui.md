@@ -98,6 +98,19 @@ Com mais de um jogo, escolha o jogo no topo.
   pastas, um botão para a página dele no CurseForge, e **Desinstalar**: as pastas vão
   para `Interface/archivum-trash` (desfazer
   = movê-las de volta); as configurações salvas do addon no WTF ficam.
+  **Procurar atualizações** pergunta ao CurseForge qual é a versão mais
+  nova feita para a versão deste jogo. Cada cartão diz então se o addon
+  está em dia ou qual atualização existe (a etiqueta **Atualizar** no
+  cartão e um número vermelho em **Gerenciar**); **Atualizar** baixa,
+  confere como qualquer instalação e substitui as pastas antigas (para a
+  lixeira), ou põe na fila se o jogo estiver aberto. O archivum sabe o
+  projeto do CurseForge de um addon quando ele mesmo o instalou por link
+  ou pelo `.toc` do addon; para os outros o cartão oferece **Vincular ao
+  CurseForge...**: cole o "Project ID" que aparece na página do addon no
+  CurseForge (ou um link de download). As respostas ficam guardadas por 6
+  horas; quando o archivum não sabe qual arquivo você tem, o cartão
+  mostra o mais novo e oferece **Atualizar** mesmo assim. O mesmo que `archivum addons outdated` / `update` /
+  `link`.
 - **Divergências**: compara os addons de um backup (o mais novo vem
   escolhido) com os instalados: **Faltando**, **Para atualizar**,
   **Instalados** e **Fora deste backup** (estes podem ser desinstalados
@@ -162,7 +175,8 @@ Com mais de um jogo, escolha o jogo no topo.
 Quando o ambiente tem bandeja (KDE e a maioria dos outros; o GNOME precisa
 da extensão AppIndicator), fechar a janela deixa o archivum rodando lá. O
 menu da bandeja tem **Mostrar o archivum**, **Procurar atualizações**
-(backups novos no Cloudsync e versão nova do archivum), **Pausar
+(backups novos no Cloudsync, versão nova do archivum e atualizações de
+addons), **Pausar
 sincronização** e **Sair**. Um segundo `archivum` aberto enquanto um já roda
 só mostra a janela existente.
 

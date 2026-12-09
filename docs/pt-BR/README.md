@@ -22,8 +22,9 @@ combinam com ela.
   segundo plano e nunca restaura nada sozinho.
 - **Addons.** Veja o que um backup espera e o que está faltando ou
   desatualizado aqui, instale de um zip ou de um link da CurseForge
-  (também pelo botão **Install** do site), deixe instalações na fila
-  enquanto joga, desinstale para uma lixeira.
+  (também pelo botão **Install** do site), veja e instale atualizações do
+  CurseForge, deixe instalações na fila enquanto joga, desinstale para
+  uma lixeira.
 - **O jogo em primeiro lugar.** Com o jogo aberto, o archivum não mexe na
   WTF nem em AddOns e não faz trabalho em segundo plano; o que ficou na
   fila roda depois que você sai.

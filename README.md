@@ -20,7 +20,8 @@ your other PCs and helps you keep the addons that go with it.
   background and never restores anything on its own.
 - **Addons.** See what a backup expects and what is missing or outdated
   here, install from a zip or a CurseForge link (also the site's
-  **Install** button), queue installs while you play, uninstall to a trash.
+  **Install** button), see and install updates from CurseForge, queue
+  installs while you play, uninstall to a trash.
 - **Game first.** While the game runs, archivum doesn't touch WTF or
   AddOns and does no background work; queued work runs after you quit.
 - Every WoW flavor (Retail, Classic, Classic Era, WoW Forever, PTR/Beta).

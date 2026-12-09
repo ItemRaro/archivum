@@ -9,6 +9,26 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.9.0-beta] - 2026-12-09
+
+### Added
+- Addon updates from CurseForge (no API key needed): archivum asks
+  CurseForge for the newest release made for your game's version and tells
+  you which addons have an update. It knows an addon's CurseForge project
+  when archivum installed it from a link, or from the addon's own `.toc`
+  (`## X-Curse-Project-ID`); other addons can be linked by hand (the
+  "Project ID" from the addon's page). Answers are kept for 6 hours.
+  - Window: **Addons > Manage** has **Check for updates**; each card says
+    whether it is up to date or which update is available, with an
+    **Update** button (downloaded and checked like any install; queued if
+    the game is open) and **Link to CurseForge...** for addons without a
+    project. A red number on **Manage** counts the updates.
+  - The tray's **Check for updates** and the daily check also notify
+    addon updates (the daily one only when the count changes). Nothing is
+    ever installed by itself.
+  - CLI: `archivum addons outdated`, `archivum addons update <name>|--all`
+    and `archivum addons link <folder> <project id|link>`.
+
 ## [0.8.1-beta] - 2026-12-07
 
 ### Fixed
@@ -599,7 +619,8 @@ First release: local backup and restore of the WTF folder.
 - Documentation in English and Portuguese, and CI that builds static
   binaries for Linux (amd64, arm64) and Windows.
 
-[Unreleased]: https://github.com/ItemRaro/archivum/compare/v0.8.1-beta...main
+[Unreleased]: https://github.com/ItemRaro/archivum/compare/v0.9.0-beta...main
+[0.9.0-beta]: https://github.com/ItemRaro/archivum/releases/tag/v0.9.0-beta
 [0.8.1-beta]: https://github.com/ItemRaro/archivum/releases/tag/v0.8.1-beta
 [0.8.0-beta]: https://github.com/ItemRaro/archivum/releases/tag/v0.8.0-beta
 [0.7.0-beta]: https://github.com/ItemRaro/archivum/releases/tag/v0.7.0-beta

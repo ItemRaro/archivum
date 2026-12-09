@@ -61,13 +61,17 @@ configurações de addons lá, sem copiar arquivos na mão. Detalhes em
   você definir uma retenção em dias para ela).
 - Uma fila de instalação enquanto o jogo está aberto, instalada quando ele
   fecha (depois do backup automático).
+- Consulta de atualizações sem chave de API (versão estável mais nova
+  para a versão do jogo, pelo registro de instalação do archivum, pelo id
+  do projeto no `.toc` ou por um vínculo seu), atualizar com um clique ou
+  um comando, avisos na bandeja.
 - Desinstalar (para a lixeira) e a comparação com um backup: addons
   faltando, desatualizados e a mais, agrupados por addon (inclusive addons
   de várias pastas sem id da CurseForge).
 
 **Ainda planejado** (precisa de uma chave de API em console.curseforge.com):
 
-- `archivum search` e `update`, usando a API da CurseForge.
+- `archivum search`, e imagens/resumos dos addons, usando a API da CurseForge.
 - `archivum adopt`: reconhecer os addons que você já tem, pelo
   `## X-Curse-Project-ID` do `.toc` e depois pela comparação de
   fingerprints da CurseForge.
