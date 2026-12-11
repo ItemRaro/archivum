@@ -65,19 +65,28 @@ func TestBackupRefusedWhileGameRuns(t *testing.T) {
 		t.Fatal("WTF/archivum written while the game runs")
 	}
 
-	// Addon installs: refused, unless queued; the queue runs only after
-	// the game is gone.
+	// Addon processes always go to the queue; with the game running it
+	// only runs after the game is gone (install, uninstall alike).
 	addonsDir := filepath.Join(filepath.Dir(exe), "Interface", "AddOns")
 	z := writeZip(t, map[string]string{"Bag/Bag.toc": "## Version: 3\n"})
 	var out bytes.Buffer
-	if err := run([]string{"addons", "install", z, "--yes"}, &out, strings.NewReader("")); err == nil || !strings.Contains(err.Error(), "--queue") {
-		t.Fatalf("install while running: %v", err)
+	if got := cli(t, "addons", "install", z, "--yes"); !strings.Contains(got, "Queued x.zip") || !strings.Contains(got, "the queue runs when it closes") {
+		t.Fatalf("install while running:\n%s", got)
 	}
-	if got := cli(t, "addons", "install", z, "--queue"); !strings.Contains(got, "Queued x.zip") {
+	if got := cli(t, "addons", "install", z, "--yes"); !strings.Contains(got, "Already queued") {
+		t.Fatalf("same zip again:\n%s", got)
+	}
+	if err := os.MkdirAll(filepath.Join(addonsDir, "Old"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if got := cli(t, "addons", "uninstall", "Old", "--yes"); !strings.Contains(got, "Uninstall Old") {
+		t.Fatalf("uninstall while running:\n%s", got)
+	}
+	if got := cli(t, "addons", "queue"); !strings.Contains(got, "Install Bag 3") || !strings.Contains(got, "zip: x.zip") {
 		t.Fatal(got)
 	}
-	if got := cli(t, "addons", "queue"); !strings.Contains(got, "x.zip  Bag") {
-		t.Fatal(got)
+	if _, err := os.Stat(filepath.Join(addonsDir, "Old")); err != nil {
+		t.Fatal("uninstalled while the game runs")
 	}
 	if err := run([]string{"addons", "queue", "--run"}, &out, strings.NewReader("")); err == nil || !strings.Contains(err.Error(), "running") {
 		t.Fatalf("queue --run while running: %v", err)
@@ -87,11 +96,15 @@ func TestBackupRefusedWhileGameRuns(t *testing.T) {
 	}
 	_ = game.Process.Kill()
 	_ = game.Wait()
-	if got := cli(t, "addons", "queue", "--run"); !strings.Contains(got, "Install queue: installed 1, failed 0.") {
+	if got := cli(t, "addons", "queue", "--run"); !strings.Contains(got, "Install queue: installed 2, failed 0.") ||
+		!strings.Contains(got, "1 installed, 1 removed") {
 		t.Fatal(got)
 	}
 	if _, err := os.Stat(filepath.Join(addonsDir, "Bag", "Bag.toc")); err != nil {
 		t.Fatal(err)
+	}
+	if _, err := os.Stat(filepath.Join(addonsDir, "Old")); !os.IsNotExist(err) {
+		t.Fatal("queued uninstall didn't run")
 	}
 	if got := cli(t, "addons", "queue"); !strings.Contains(got, "empty") {
 		t.Fatal(got)

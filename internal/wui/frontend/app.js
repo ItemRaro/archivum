@@ -16,6 +16,8 @@ const S = {
   detection: null,
   pendingLink: "",       // curseforge:// link to put in Addons > Install
   originFilter: {},      // game -> backups shown: "" all, "@here", or a PC name
+  queueTimer: 0,         // Queue page refresh while a run goes on
+  queueWasRunning: false,
 };
 
 // api().Method(args...) calls the bound Go method wui.App.Method through the
@@ -429,7 +431,7 @@ async function addonsHeader() {
   return { games, head };
 }
 
-function addonCard(a, extra, installed = false) {
+function addonCard(a, extra, installed = false, diff = "") {
   const key = a.name + "|" + a.folders.join(",");
   const name = a.folders.length > 1 ? a.name + "  " + t("addons_folders", a.folders.length) : a.name;
   const src = a.source;
@@ -440,12 +442,14 @@ function addonCard(a, extra, installed = false) {
     el("summary", {},
       el("img.addon-icon", { src: icon, alt: "" }),
       el("div.card-main", {}, el("div.card-title", {}, name,
-        u && u.status === "update" ? el("span.pill.warn.addon-upd", {}, t("update")) : null),
+        u && u.status === "update" ? el("span.pill.warn.addon-upd", {}, t("update")) : null,
+        u && u.backupListed && !u.backupSame && u.backupFile ? el("span.pill.addon-upd", {}, t("addon_match")) : null),
         el("div.muted", {}, extra || a.installed || a.expected || "-"),
         a.notes ? el("div.addon-notes", {}, a.notes) : null)),
     el("div.card-body", {},
       a.notes ? el("p.addon-desc", {}, a.notes) : null,
-      a.installed || a.expected ? el("div", {}, t("addon_version", a.installed || a.expected)) : null,
+      u ? el("div", {}, t("addon_installed_ver", u.installed || a.installed || "-"))
+        : (a.installed || a.expected ? el("div", {}, t("addon_version", a.installed || a.expected)) : null),
       a.author ? el("div", {}, t("addon_author", a.author)) : null,
       src ? el("div", {}, src.kind === "curseforge"
         ? t("addon_source_cf", src.fileId, src.installed)
@@ -454,18 +458,40 @@ function addonCard(a, extra, installed = false) {
       src && src.updated ? el("div", {}, t("addon_file_updated", src.fileName || "-", src.updated)) : null,
       src && src.gameVersions.length ? el("div.muted", {}, t("addon_made_for", src.gameVersions.join(", "))) : null,
       el("div.muted", {}, t("addon_folders_list", a.folders.join(", "))),
+      ...backupLines(u),
       ...updateLines(u),
       el("div.row", {},
         btn(a.curseId || (src && src.page) ? t("addons_get") : t("addons_search"), async () => output(await call("OpenURL", page))),
         ...updateButtons(a, u),
+        ...diffButtons(a, diff),
         installed ? btn(t("uninstall"), async () => {
           const body = [el("p", {}, t("uninstall_ask", a.name)), el("pre.plan", {}, a.folders.join("\n"))];
           if (!(await ask(t("uninstall_title"), body, t("uninstall"), true))) return;
-          output(await call("Uninstall", S.addonsGame, a.folders));
-          render();
+          queued(await call("Uninstall", S.addonsGame, a.folders, a.name));
         }, "danger") : null)));
   card.addEventListener("toggle", () => { if (card.open) S.addonOpen.add(key); else S.addonOpen.delete(key); });
   return card;
+}
+
+// queued shows what happened to an addon change: it went to the queue,
+// which runs now (-> the Queue page, live) or when the game closes.
+function queued(r) {
+  if (r.err) { output(r); return; }
+  const note = r.queue === "started" ? t("queue_started") : r.queue === "waiting" ? t("queue_waiting") : "";
+  output({ out: [r.out, note].filter(Boolean).join("\n") });
+  if (r.queue === "started") { S.side.addons = "queue"; S.tab = "addons"; }
+  render();
+}
+
+// backupLines: the installed version (always the AddOns folder's) against
+// the newest backup's.
+function backupLines(u) {
+  if (!u || !u.backup) return [];
+  if (!u.backupListed) return [el("div.muted", {}, t("addon_backup_absent"))];
+  if (u.backupSame) return [el("div.muted", {}, t("addon_backup_same"))];
+  const out = [el("div.warn-text", {}, t("addon_backup_differs", u.backupVersion || "-"))];
+  if (!u.backupFile && !u.needsLink) out.push(el("div.muted", {}, t("addon_backup_nofile")));
+  return out;
 }
 
 // updateLines: what the last CurseForge check said about an installed addon.
@@ -481,34 +507,52 @@ function updateLines(u) {
     case "unlinked": line = el("div.muted", {}, t("addon_unlinked")); break;
     default: line = el("div.muted", {}, u.err ? t("addon_check_failed", u.err) : t("addon_not_checked"));
   }
-  return u.via === "link" ? [line, el("div.muted", {}, t("addon_linked_by_you", u.modId))] : [line];
+  const out = [line];
+  if (u.via === "link") out.push(el("div.muted", {}, t("addon_linked_by_you", u.modId)));
+  if (u.needsLink) out.push(el("p.notice", {}, t("addon_needs_link")));
+  return out;
 }
 
-// updateButtons: Update (newer or maybe-newer file) and the CurseForge
-// link for addons archivum can't tie to a project by itself.
+// linkDialog asks for one addon's CurseForge project; true = linked.
+async function linkDialog(a, main, title) {
+  const field = el("input.grow.mono", { type: "text", spellcheck: "false", placeholder: "61284" });
+  const search = (await call("SearchLink", a.name)) || "";
+  const body = [el("p", {}, t("addon_link_ask", a.name)), field];
+  if (title) body.push(el("p.muted", {}, t("addon_link_skip_hint")));
+  if (search) body.push(el("div.row", {}, btn(t("addon_link_search"), async () => output(await call("OpenURL", search)))));
+  setTimeout(() => field.focus(), 0);
+  if (!(await ask(title || t("addon_link_title"), body, t("addon_link_confirm")))) return null;
+  if (!field.value.trim()) return false;
+  const r = await call("LinkAddon", S.addonsGame, main, field.value);
+  output(r);
+  return !r.err;
+}
+
+// updateButtons: Update (newer or maybe-newer file), Match backup, and the
+// CurseForge link for addons archivum can't tie to a project by itself.
 function updateButtons(a, u) {
   if (!u) return [];
   const out = [];
   if (u.status === "update" || u.status === "maybe") {
     out.push(btn(t("update"), async () => {
       const g = ((await call("Games")) || []).find((x) => x.name === S.addonsGame);
-      const queue = g && g.running;
-      const body = [el("p", {}, queue ? t("addon_update_queue_ask", a.name, u.latest) : t("addon_update_ask", a.name, u.latest))];
+      const body = [el("p", {}, g && g.running ? t("addon_update_queue_ask", a.name, u.latest) : t("addon_update_ask", a.name, u.latest))];
       if (!(await ask(t("addon_update_title"), body, t("update")))) return;
-      output(await call("UpdateAddon", S.addonsGame, u.main));
-      render();
+      queued(await call("UpdateAddon", S.addonsGame, u.main));
     }, u.status === "update" ? "primary" : ""));
   }
-  if (u.status === "unlinked" || u.via === "link") {
-    out.push(btn(t("addon_link"), async () => {
-      const field = el("input.grow.mono", { type: "text", spellcheck: "false", placeholder: "61284" });
-      const body = [el("p", {}, t("addon_link_ask", a.name)), field];
-      setTimeout(() => field.focus(), 0);
-      if (!(await ask(t("addon_link_title"), body, t("addon_link_confirm")))) return;
-      if (!field.value.trim()) return;
-      output(await call("LinkAddon", S.addonsGame, u.main, field.value));
-      render();
+  if (u.backupListed && !u.backupSame && u.backupFile) {
+    out.push(btn(t("addon_match"), async () => {
+      const body = [el("p", {}, t("addon_match_ask", a.name, u.backupFile)),
+        el("pre.plan", {}, (u.installed || "-") + "  ->  " + (u.backupVersion || "-"))];
+      if (!(await ask(t("addon_match_title"), body, t("addon_match")))) return;
+      queued(await call("MatchBackup", S.addonsGame, u.main, ""));
     }));
+  }
+  if (u.status === "unlinked" || u.via === "link" || u.needsLink) {
+    out.push(btn(t("addon_link"), async () => {
+      if (await linkDialog(a, u.main, "")) render();
+    }, u.needsLink ? "primary" : ""));
   }
   if (u.via === "link") {
     out.push(btn(t("addon_unlink"), async () => {
@@ -517,6 +561,18 @@ function updateButtons(a, u) {
     }));
   }
   return out;
+}
+
+// diffButtons: on the Differences page, put the compared backup's version
+// back (missing addons, or installed with another version).
+function diffButtons(a, diff) {
+  if (!diff || !(a.curseId || (a.source && a.source.fileId))) return [];
+  const label = diff === "missing" ? t("addon_match_missing") : t("addon_match");
+  return [btn(label, async () => {
+    const body = [el("p", {}, t("addon_match_missing_ask", a.name, a.expected || "-"))];
+    if (!(await ask(t("addon_match_title"), body, label))) return;
+    queued(await call("MatchBackup", S.addonsGame, a.folders[0], S.addonsBackup));
+  })];
 }
 
 // refreshBadges paints the red alerts (no busy overlay: only a hint):
@@ -564,12 +620,12 @@ async function addonsDiff() {
   out.push(el("p.muted.mono", {}, t("addons_dir", v.dir)));
   if (v.noList) out.push(el("p", {}, t("addons_none_in_backup")));
   out.push(el("p.summary", {}, t("addons_summary", v.missing.length, v.update.length, v.ok.length, v.extra.length)));
-  const section = (title, list, extra, installed) => {
+  const section = (title, list, extra, installed, diff) => {
     if (list.length === 0) return;
-    out.push(el("h3", {}, title), el("div.cards", {}, list.map((a) => addonCard(a, extra && extra(a), installed))));
+    out.push(el("h3", {}, title), el("div.cards", {}, list.map((a) => addonCard(a, extra && extra(a), installed, diff))));
   };
-  section(t("addons_missing", v.missing.length), v.missing, (a) => a.expected || "-");
-  section(t("addons_update", v.update.length), v.update, (a) => t("addons_versions", a.installed || "-", a.expected || "-"));
+  section(t("addons_missing", v.missing.length), v.missing, (a) => a.expected || "-", false, "missing");
+  section(t("addons_update", v.update.length), v.update, (a) => t("addons_versions", a.installed || "-", a.expected || "-"), false, "update");
   section(t("addons_extra", v.extra.length), v.extra, null, true);
   section(t("addons_ok", v.ok.length), v.ok);
   return out;
@@ -579,14 +635,50 @@ async function addonsManage() {
   const { games, head } = await addonsHeader();
   if (games.length === 0) return head;
   const v = await call("Addons", S.addonsGame, S.addonsBackup);
-  const check = btn(t("addons_check_updates"), async () => {
+  const ups = v.installed.filter((a) => a.update && a.update.status === "update");
+  const matches = v.installed.filter((a) => a.update && a.update.backupListed && !a.update.backupSame && a.update.backupFile);
+  const unlinked = v.installed.filter((a) => a.update && a.update.needsLink);
+  const row = el("div.row", {}, btn(t("addons_check_updates"), async () => {
     const r = await call("CheckAddonUpdates", S.addonsGame);
-    output(r.err ? { err: r.err } : { out: r.updates + r.maybe > 0 ? t("addons_updates_found", r.updates, r.maybe) : t("addons_updates_none") });
+    output(r.err ? { err: r.err } : { out: [r.updates + r.maybe > 0 ? t("addons_updates_found", r.updates, r.maybe) : t("addons_updates_none"),
+      t("addons_check_summary", r.differ, r.match, r.needsLink)].join("\n") });
     render();
-  }, "primary");
-  return [...head, el("p.muted", {}, t("addons_updates_hint")), el("div.row", {}, check),
-    el("p.muted.mono", {}, t("addons_dir", v.dir)), el("p.summary", {}, t("installed_count", v.installed.length)),
-    el("div.cards", {}, v.installed.map((a) => addonCard(a, null, true)))];
+  }, ups.length ? "" : "primary"));
+  if (ups.length) {
+    row.append(btn(t("addons_update_all", ups.length), async () => {
+      const body = [el("p", {}, t("addons_update_all_ask", ups.length)),
+        el("pre.plan", {}, ups.map((a) => a.name + "  " + (a.update.installed || "-") + "  ->  " + a.update.latest).join("\n"))];
+      if (!(await ask(t("addons_update_all", ups.length), body, t("update")))) return;
+      queued(await call("UpdateAll", S.addonsGame));
+    }, "primary"));
+  }
+  if (matches.length) {
+    row.append(btn(t("addons_match_all", matches.length), async () => {
+      const body = [el("p", {}, t("addons_match_all_ask", matches[0].update.backup, matches.length)),
+        el("pre.plan", {}, matches.map((a) => a.name + "  " + (a.update.installed || "-") + "  ->  " + (a.update.backupVersion || "-")).join("\n"))];
+      if (!(await ask(t("addons_match_all", matches.length), body, t("addon_match")))) return;
+      queued(await call("MatchBackup", S.addonsGame, "", ""));
+    }));
+  }
+  const out = [...head, el("p.muted", {}, t("addons_updates_hint")), row];
+  if (unlinked.length) {
+    // archivum can't reach these on CurseForge: suggest linking, one by one
+    out.push(el("div.notice-box", {}, el("p", {}, t("addons_needs_link_notice", unlinked.length)),
+      el("pre.plan", {}, unlinked.map((a) => a.name).join("\n")),
+      el("div.row", {}, btn(t("addons_link_now"), async () => {
+        let linked = 0;
+        for (let i = 0; i < unlinked.length; i++) {
+          const a = unlinked[i];
+          const r = await linkDialog(a, a.update.main, t("addon_link_step", i + 1, unlinked.length));
+          if (r === null) break;
+          if (r) linked++;
+        }
+        if (linked) render();
+      }, "primary"))));
+  }
+  out.push(el("p.muted.mono", {}, t("addons_dir", v.dir)), el("p.summary", {}, t("installed_count", v.installed.length)),
+    el("div.cards", {}, v.installed.map((a) => addonCard(a, null, true))));
+  return out;
 }
 
 async function addonsInstall() {
@@ -634,8 +726,7 @@ async function addonsInstall() {
     body.push(el("p", {}, queue ? t("queue_ask", S.addonsGame) : t("install_ask", S.addonsGame)), el("pre.plan", {}, preview));
     if (g && !g.runCheck) body.push(el("p.warn-text", {}, t("cant_check_running")));
     if (!(await ask(t("install_title"), body, queue ? t("queue_confirm") : t("install_confirm")))) return;
-    output(queue ? await call("QueueZip", S.addonsGame, zip.value, source, anyVersion) : await call("InstallZip", S.addonsGame, zip.value, false, source, anyVersion));
-    refreshBadges();
+    queued(await call("InstallZip", S.addonsGame, zip.value, false, source, anyVersion));
   };
   if (S.pendingLink) {
     // a curseforge:// link from the desktop: fill it in and go straight to
@@ -650,32 +741,73 @@ async function addonsInstall() {
       btn(t("install_check"), go, "primary"))];
 }
 
-// addonsQueue: installs waiting for the game to close (Marcus: the game
-// runs -> queue; on exit: backup first, then the queue, then sync).
+// addonsQueue: every addon change waits here (Marcus: game open or not);
+// with the game closed it runs at once and this page follows it live.
 async function addonsQueue() {
   const { games, head } = await addonsHeader();
   if (games.length === 0) return head;
-  const items = (await call("Queue", S.addonsGame)) || [];
+  const st = await api().QueueState(S.addonsGame); // no busy overlay: it is polled
   const out = [...head, el("h1", {}, t("side_queue")), el("p.muted", {}, t("queue_hint"))];
-  if (items.length === 0) { out.push(el("p.muted", {}, t("queue_empty"))); return out; }
-  const g = games.find((x) => x.name === S.addonsGame);
-  const run = btn(t("queue_run"), async () => {
-    output(await call("QueueRun", S.addonsGame));
-    render();
-  }, "primary");
-  if (g && g.running) { run.disabled = true; run.title = t("blocked_addons", g.pid); }
-  out.push(el("div.row", {}, run));
-  out.push(el("div.cards", {}, items.map((it) => el("div.card.small.queue-item", {},
-    el("div.card-main", {}, el("div.card-title", {}, it.name),
-      el("div.muted", {}, it.added + "  ·  " + it.folders.join(", ")),
-      it.replace ? el("div.muted", {}, t("queue_replaces")) : null,
-      it.error ? el("div.warn-text", {}, t("queue_failed", it.error)) : null),
-    el("div.row", {}, btn(t("queue_remove"), async () => {
-      if (!(await ask(t("queue_remove"), [el("p", {}, t("queue_remove_ask", it.name))], t("queue_remove"), true))) return;
-      output(await call("QueueRemove", [it.id]));
+  if (st.running) out.push(el("p.notice", {}, el("span.spinner", { "aria-hidden": "true" }), " ", t("queue_status_running")));
+  else if (st.gameRunning && st.items.length) out.push(el("p.notice", {}, t("queue_status_game", st.pid)));
+  if (st.items.length === 0) out.push(el("p.muted", {}, t("queue_empty")));
+  else {
+    const run = btn(t("queue_run"), async () => {
+      const r = await call("QueueRun", S.addonsGame);
+      if (r.err || r.out) output(r);
       render();
-    }))))));
+    }, "primary");
+    if (st.gameRunning) { run.disabled = true; run.title = t("blocked_addons", st.pid); }
+    if (st.running) run.disabled = true;
+    out.push(el("div.row", {}, run));
+    const kinds = { install: t("qkind_install"), update: t("qkind_update"), backup: t("qkind_backup"), uninstall: t("qkind_uninstall") };
+    out.push(el("div.cards", {}, st.items.map((it) => el("div.card.small.queue-item", {},
+      el("div.card-main", {}, el("div.card-title", {}, it.label,
+        el("span.pill" + (it.state === "running" ? ".warn" : ""), {}, it.state === "running" ? t("queue_state_running") : t("queue_state_waiting"))),
+        el("div.muted", {}, kinds[it.kind] + "  ·  " + it.added),
+        it.folders.length ? el("div.muted", {}, t("queue_folders", it.folders.join(", "))) : null,
+        it.download ? el("div.muted", {}, t("queue_download")) : it.name ? el("div.muted", {}, t("queue_zip", it.name)) : null,
+        it.replace && it.kind === "install" ? el("div.muted", {}, t("queue_replaces")) : null,
+        it.error ? el("div.warn-text", {}, t("queue_failed", it.error)) : null),
+      it.state === "running" ? null : el("div.row", {}, btn(t("queue_remove"), async () => {
+        if (!(await ask(t("queue_remove"), [el("p", {}, t("queue_remove_ask", it.label))], t("queue_remove"), true))) return;
+        output(await call("QueueRemove", [it.id]));
+        render();
+      }))))));
+  }
+  if (st.lastOut || st.lastErr) {
+    out.push(el("h3", {}, t("queue_log", st.lastAt || "-")),
+      el("pre.plan.queue-log" + (st.lastErr ? ".error" : ""), {}, [st.lastOut, st.lastErr ? t("error_prefix") + st.lastErr : ""].filter(Boolean).join("\n")));
+  }
+  if (st.history.length) {
+    out.push(el("h3", {}, t("queue_history")), el("div.cards", {}, st.history.map((h) => el("div.card.small.queue-item", {},
+      el("div.card-main", {}, el("div.card-title", {}, (h.error ? "✗ " : "✓ ") + h.label),
+        el("div.muted", {}, t("queue_rec_took", h.finished, h.seconds.toFixed(1))),
+        h.installed.length ? el("div", {}, t("queue_rec_installed", h.installed.join(", "))) : null,
+        h.moved.length ? el("div.muted", {}, t("queue_rec_moved", h.moved.join(", "))) : null,
+        h.error ? el("div.warn-text", {}, t("queue_rec_failed", h.error)) : null)))));
+  }
+  // a run that just ended: its log goes to the output panel too
+  if (S.queueWasRunning && !st.running && (st.lastOut || st.lastErr)) output({ out: st.lastOut, err: st.lastErr });
+  S.queueWasRunning = st.running;
+  if (st.running || (st.gameRunning && st.items.length)) pollQueue(st.running ? 700 : 3000);
   return out;
+}
+
+// pollQueue refreshes the Queue page while it is shown and something is
+// going on (a run, or waiting for the game to close).
+function pollQueue(ms) {
+  clearTimeout(S.queueTimer);
+  S.queueTimer = setTimeout(async () => {
+    if (S.tab !== "addons" || S.side.addons !== "queue") return;
+    const content = document.getElementById("content");
+    const y = content.scrollTop;
+    try {
+      content.replaceChildren(...[].concat(await addonsQueue()));
+      content.scrollTop = y;
+      refreshBadges();
+    } catch (e) { /* the next render shows errors */ }
+  }, ms);
 }
 
 // ---- Settings --------------------------------------------------------------

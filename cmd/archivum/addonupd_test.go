@@ -139,10 +139,10 @@ func TestAddonUpdates(t *testing.T) {
 		t.Fatal("update without --yes and without a terminal went on")
 	}
 	out = cli(t, "addons", "update", "--all", "--yes")
-	if !strings.Contains(out, "1 done, 0 failed") {
+	if !strings.Contains(out, "1 updated") || !strings.Contains(out, "Details: 1.0 -> 2.0") || !strings.Contains(out, "downloaded addon.zip") {
 		t.Fatalf("update --all:\n%s", out)
 	}
-	if r := app.UpdateAddon("forever", "Details"); r.Err != "" || !strings.Contains(r.Out, "up to date") {
+	if r := app.UpdateAddon("forever", "Details"); r.Err != "" || !strings.Contains(r.Out, "up to date") || r.Queue != "" {
 		t.Fatalf("window update after the update = %+v", r)
 	}
 	if b, _ := os.ReadFile(filepath.Join(addonsDir, "Details", "a.lua")); string(b) != "A=2.0" {
@@ -163,7 +163,7 @@ func TestAddonUpdates(t *testing.T) {
 		t.Errorf("project without files: %v", err)
 	}
 	if err := run([]string{"addons", "link", "Details", "8"}, &buf, strings.NewReader("")); err == nil {
-		t.Error("relinked an addon that knows its project")
+		t.Error("relinked an addon archivum installed from CurseForge")
 	}
 	if r := app.LinkAddon("forever", "polestar", "https://www.curseforge.com/projects/8"); r.Err != "" {
 		t.Fatal(r.Err)

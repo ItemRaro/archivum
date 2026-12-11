@@ -99,23 +99,29 @@ Com mais de um jogo, escolha o jogo no topo.
   para `Interface/archivum-trash` (desfazer
   = movê-las de volta); as configurações salvas do addon no WTF ficam.
   **Procurar atualizações** pergunta ao CurseForge qual é a versão mais
-  nova feita para a versão deste jogo. Cada cartão diz então se o addon
-  está em dia ou qual atualização existe (a etiqueta **Atualizar** no
-  cartão e um número vermelho em **Gerenciar**); **Atualizar** baixa,
-  confere como qualquer instalação e substitui as pastas antigas (para a
-  lixeira), ou põe na fila se o jogo estiver aberto. O archivum sabe o
-  projeto do CurseForge de um addon quando ele mesmo o instalou por link
-  ou pelo `.toc` do addon; para os outros o cartão oferece **Vincular ao
-  CurseForge...**: cole o "Project ID" que aparece na página do addon no
-  CurseForge (ou um link de download). As respostas ficam guardadas por 6
-  horas; quando o archivum não sabe qual arquivo você tem, o cartão
-  mostra o mais novo e oferece **Atualizar** mesmo assim. O mesmo que `archivum addons outdated` / `update` /
-  `link`.
+  nova feita para a versão deste jogo. Cada cartão mostra então três
+  versões: a **instalada** (lida sempre da pasta do addon em `AddOns`), a
+  do seu **backup mais recente** e a mais nova no **CurseForge** (a
+  etiqueta **Atualizar** no cartão e um número vermelho em **Gerenciar**).
+  **Atualizar** põe o arquivo mais novo na fila; **Igualar ao backup** volta
+  para a versão do backup (quando o archivum acha esse arquivo no
+  CurseForge). **Atualizar todos (N)** e **Igualar ao backup (N)**, no topo,
+  fazem isso com todos de uma vez, depois de uma confirmação que lista
+  cada um. O archivum sabe o projeto do CurseForge de um addon quando ele
+  mesmo o instalou por link ou pelo `.toc` do addon; quando não consegue
+  ligar um addon a uma página do CurseForge, o cartão avisa e oferece
+  **Vincular ao CurseForge...**, e uma caixa no topo lista esses addons
+  com **Vincular agora...**, que pergunta um por um (cole o "Project ID"
+  que aparece na página do addon no CurseForge, deixe vazio para pular;
+  **Procurar no CurseForge** abre a busca). As respostas ficam guardadas
+  por 6 horas. O mesmo que `archivum addons outdated` / `update` /
+  `match-backup` / `link`.
 - **Divergências**: compara os addons de um backup (o mais novo vem
   escolhido) com os instalados: **Faltando**, **Para atualizar**,
   **Instalados** e **Fora deste backup** (estes podem ser desinstalados
   ali). Abra o cartão de um addon faltando para ir à página dele no
-  CurseForge (ou a uma busca pelo nome). Use depois de
+  CurseForge (ou a uma busca pelo nome) e **Instalar a versão do backup**;
+  um cartão em **Para atualizar** oferece **Igualar ao backup**. Use depois de
   reinstalar o jogo para ver o que instalar antes de restaurar. O mesmo que
   `archivum addons --compare`.
 - **Instalar**: escolha o `.zip` do addon ou cole um link de download do
@@ -127,10 +133,16 @@ Com mais de um jogo, escolha o jogo no topo.
   Um addon feito para outra versão do jogo (segundo o CurseForge ou o
   próprio `.toc`) abre uma caixa com o motivo; **Instalar mesmo assim**
   segue em frente.
-- **Fila**: instalações pedidas com o jogo aberto. Quando o jogo fecha, o
-  archivum faz primeiro o backup de saída do jogo (seu caminho de volta),
-  depois instala a fila, conferindo cada zip de novo. **Tirar da fila**
-  remove um item; **Instalar agora** só funciona com o jogo fechado.
+- **Fila**: toda mudança de addon (instalar, atualizar, igualar ao
+  backup, desinstalar) passa por aqui primeiro, com o jogo aberto ou não.
+  Com o jogo fechado ela roda na hora e esta página acompanha ao vivo: o
+  que espera, o que está **em andamento**, o **registro da última
+  execução** passo a passo (download, conferência do zip, versões antes e
+  depois, para onde foram as pastas substituídas, tempo gasto) e os itens
+  **concluídos recentemente**. Com o jogo aberto os itens esperam; assim
+  que o jogo fecha o archivum faz o backup de saída (seu caminho de volta)
+  e roda a fila. **Tirar da fila** remove um item; **Executar agora** só
+  funciona com o jogo fechado.
 
 ![janela do archivum: divergências de addons](../img/gui-addons-pt-BR.png)
 
@@ -185,8 +197,9 @@ Enquanto roda na bandeja, o archivum:
 - sincroniza com o Cloudsync a cada intervalo: envia os backups novos e
   baixa os feitos nos seus outros PCs, sem nunca restaurar nada sozinho
   (você recebe uma notificação);
-- quando o jogo fecha: espera o WoW gravar as configurações, faz um backup
-  automático, instala a fila de addons e então sincroniza;
+- quando o jogo fecha: percebe na hora (espera o processo do jogo, sem
+  ficar conferindo enquanto você joga), faz um backup automático, roda a
+  fila de addons e então sincroniza;
 - procura uma versão nova do archivum uma vez por dia e avisa uma vez por
   versão (nunca instala sozinho).
 
@@ -194,5 +207,5 @@ Enquanto roda na bandeja, o archivum:
 
 O jogo vem primeiro: o timer para e nada grava no WTF nem em AddOns.
 Backup, restauração, instalar/desinstalar addons e configurações que gravam
-no jogo são recusados, com o motivo; instalar um addon oferece **Pôr na
-fila** no lugar. A sincronização manual continua funcionando.
+no jogo são recusados, com o motivo; mudanças de addon vão para a fila e
+esperam o jogo fechar. A sincronização manual continua funcionando.

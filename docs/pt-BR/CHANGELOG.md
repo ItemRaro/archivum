@@ -9,6 +9,52 @@ e o projeto usa [Versionamento Semântico](https://semver.org/lang/pt-BR/spec/v2
 
 ## [Unreleased]
 
+## [0.10.0-beta] - 2026-12-11
+
+### Adicionado
+- **Atualizar todos**: Addons > Gerenciar tem **Atualizar todos (N)** (a
+  confirmação lista cada addon com a versão atual e a nova); na linha de
+  comando, `archivum addons update --all` como antes.
+- **Igualar ao backup**: o archivum compara a versão de cada addon também
+  com o seu backup mais recente e pode voltar para a versão do backup em
+  vez de atualizar (o arquivo exato do CurseForge que o backup registrou,
+  ou um arquivo do projeto do addon com essa versão no nome). Os cartões
+  mostram as versões instalada, do backup e do CurseForge, com **Igualar
+  ao backup**; **Igualar ao backup (N)** faz todos; em Divergências, os
+  addons faltando ganham **Instalar a versão do backup**. Linha de
+  comando: `archivum addons match-backup <nome>|--all [--backup ref]` e
+  uma coluna BACKUP em `addons outdated` (`--backup` escolhe o backup).
+- **Sugestão de vínculo**: quando o archivum não consegue ligar um addon a
+  uma página do CurseForge (sem projeto, um id de projeto sem arquivos, ou
+  nenhum arquivo para este jogo), Gerenciar lista esses addons com
+  **Vincular agora...**, que pergunta um por um (com **Procurar no
+  CurseForge**); o `addons outdated` cita os nomes. Um vínculo seu agora
+  também substitui um id de projeto errado vindo de um `.toc`.
+- Página Fila: estado ao vivo (aguardando / em andamento), o registro
+  passo a passo da última execução e os últimos itens concluídos
+  (guardados em `history.json`).
+
+### Alterado
+- **Toda mudança de addon passa pela fila**, com o jogo aberto ou não:
+  instalar, atualizar, atualizar todos, igualar ao backup e desinstalar
+  (janela e linha de comando). Com o jogo fechado a fila roda na hora; com
+  ele aberto, espera o jogo fechar. Atualizações entram na fila como o
+  link do CurseForge e são baixadas na hora de executar, então nada é
+  baixado enquanto você joga. A mesma mudança não entra duas vezes.
+  `--queue` só põe na fila.
+- Saída mais informativa: cada item da fila diz o que faz
+  (`[1/3] Update DialogKey 1.2.62 -> DialogKey-1.2.63`), o download e o
+  tamanho, a conferência do zip, a versão de cada pasta antes e depois,
+  para onde foram as pastas substituídas e quanto tempo levou; uma linha
+  de resumo conta instalados, atualizados, igualados, removidos e falhas.
+- O fechamento do jogo é percebido na hora: o app da bandeja espera o
+  processo do jogo (pidfd no Linux, handle do processo no Windows) em vez
+  de conferir a cada 30 segundos mais uma espera de 10 segundos, então o
+  backup de saída e a fila de addons começam logo depois que o jogo fecha.
+- A versão instalada mostrada e comparada é sempre a da pasta do addon em
+  AddOns; um addon que o archivum instalou do CurseForge mantém o projeto
+  depois de ser mudado à mão (só o arquivo fica desconhecido).
+
 ## [0.9.0-beta] - 2026-12-09
 
 ### Adicionado
@@ -652,7 +698,8 @@ Primeira versão: backup e restauração locais da pasta WTF.
 - Documentação em inglês e português, e CI que gera binários estáticos para
   Linux (amd64, arm64) e Windows.
 
-[Unreleased]: https://github.com/ItemRaro/archivum/compare/v0.9.0-beta...main
+[Unreleased]: https://github.com/ItemRaro/archivum/compare/v0.10.0-beta...main
+[0.10.0-beta]: https://github.com/ItemRaro/archivum/releases/tag/v0.10.0-beta
 [0.9.0-beta]: https://github.com/ItemRaro/archivum/releases/tag/v0.9.0-beta
 [0.8.1-beta]: https://github.com/ItemRaro/archivum/releases/tag/v0.8.1-beta
 [0.8.0-beta]: https://github.com/ItemRaro/archivum/releases/tag/v0.8.0-beta

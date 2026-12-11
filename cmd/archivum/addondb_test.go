@@ -10,6 +10,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/ItemRaro/archivum/internal/addondl"
 	"github.com/ItemRaro/archivum/internal/addons"
@@ -210,7 +211,7 @@ func TestAddonInstallTOCVersion(t *testing.T) {
 	if r := app.InstallZip("forever", old, true, "", true); r.Err != "" || r.OtherVersion || !strings.Contains(r.Out, "installing anyway (--any-version)") {
 		t.Fatalf("window preview, anyway: %+v", r)
 	}
-	if r := app.InstallZip("forever", old, false, "", true); r.Err != "" || !strings.Contains(r.Out, "Installed: Old, OldOptions") {
+	if r := app.InstallZip("forever", old, false, "", true); r.Err != "" || r.Queue != "started" || !strings.Contains(app.QueueWait("forever", time.Minute).Out, "Installed: Old, OldOptions") {
 		t.Fatalf("window install anyway: %+v", r)
 	}
 	// other errors are not version refusals

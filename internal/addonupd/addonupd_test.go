@@ -59,13 +59,15 @@ func TestAddonsLinkOrder(t *testing.T) {
 			Source: &addons.Source{Kind: addons.SourceCurseForge, ModID: 61284, FileID: 99}},
 		{Folder: "Polestar", Version: "0.4"},
 		{Folder: "Zipped", Version: "1", Source: &addons.Source{Kind: addons.SourceZip, File: "z.zip"}},
+		{Folder: "Hand", Version: "2", CurseID: 9}, // archivum installed project 55, then it changed by hand
 	}
-	got := Addons(list, map[string]int{"polestar": 777, "ellesmere": 1, "zipped": 0})
+	got := Addons(list, map[string]int{"polestar": 777, "ellesmere": 1, "zipped": 0}, map[string]int{"hand": 55, "polestar": 3})
 	want := map[string]string{
 		"Details!":    "61284/99/archivum",
-		"EllesmereUI": "5/0/toc", // .toc id beats the user's link
+		"EllesmereUI": "1/0/link", // the user's link beats the .toc id (fixes a wrong one)
 		"Polestar":    "777/0/link",
 		"Zipped":      "0/0/",
+		"Hand":        "55/0/archivum", // archivum's project beats the .toc, the file is unknown
 	}
 	if len(got) != len(want) {
 		t.Fatalf("got %d addons: %+v", len(got), got)
@@ -121,6 +123,17 @@ func TestCheckCache(t *testing.T) {
 	rs := c.Check(context.Background(), list, "1.60.1.71139", false, false)
 	if got := status(rs); got != want || calls.Load() != 4 {
 		t.Fatalf("first check: %s (%d calls)", got, calls.Load())
+	}
+	// B: no file for this game, C: id without files, E: no project ->
+	// suggest a link; D: CurseForge failed (try again), A: fine
+	var needs []string
+	for _, r := range rs {
+		if r.NeedsLink {
+			needs = append(needs, r.Name)
+		}
+	}
+	if strings.Join(needs, ",") != "B,C,E" {
+		t.Errorf("needs link: %v", needs)
 	}
 	if rs[0].Latest == nil || rs[0].Latest.DownloadURL != srv.URL+"/api/v1/mods/1/files/11/download" {
 		t.Errorf("A latest %+v", rs[0].Latest)

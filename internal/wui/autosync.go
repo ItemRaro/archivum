@@ -49,6 +49,9 @@ func (a *App) newScheduler() *autosync.Scheduler {
 		},
 		Daily: func(context.Context) { a.dailyUpdateCheck() },
 	}
+	if a.b.WaitExit != nil {
+		s.WaitExit = a.waitGameExit
+	}
 	s.SetDailyNext(a.dailyUpdateNext(time.Now()))
 	if cfg, err := a.b.LoadConfig(); err == nil {
 		if cfg.SyncInterval > 0 {
@@ -73,6 +76,21 @@ func (a *App) anyGameRunning() bool {
 	return false
 }
 
+// waitGameExit blocks until the running game ends (no polling while it
+// runs): the exit backup and the addon queue then start at once.
+func (a *App) waitGameExit(ctx context.Context) error {
+	cfg, err := a.b.LoadConfig()
+	if err != nil {
+		return err
+	}
+	for _, in := range cfg.Installs {
+		if running, pid, _ := a.b.Running(in.Exe); running {
+			return a.b.WaitExit(ctx, pid)
+		}
+	}
+	return nil // already gone
+}
+
 // gameExited takes the game-exit backup (the rollback point before the
 // addon install queue, which comes later) of every registered game.
 func (a *App) gameExited() {
@@ -90,10 +108,8 @@ func (a *App) gameExited() {
 	}
 }
 
-var reQueue = regexp.MustCompile(`Install queue: installed (\d+), failed (\d+)\.`)
-
-// runQueue installs the game's queued addons (after its game-exit backup)
-// and tells the user how it went. Nothing queued = nothing said.
+// runQueue runs the game's addon queue (after its game-exit backup) and
+// tells the user how it went. Nothing queued = nothing said.
 func (a *App) runQueue(game string) {
 	items, err := addonQueue().For(game)
 	if err != nil {
@@ -103,14 +119,14 @@ func (a *App) runQueue(game string) {
 	if len(items) == 0 {
 		return
 	}
-	out, err := a.b.Run("addons", "queue", "-g", game, "--run")
-	if m := reQueue.FindStringSubmatch(out); m != nil {
-		ok, _ := strconv.Atoi(m[1])
-		bad, _ := strconv.Atoi(m[2])
-		a.notify(a.t("notify_queue_title"), a.t("notify_queue_done", game, ok, bad))
-		return
+	if !a.claimQueue(game) {
+		return // a run started from the window is going on
 	}
-	if err != nil {
+	ok, bad, err := a.queueLoop(game)
+	switch {
+	case ok+bad > 0:
+		a.notify(a.t("notify_queue_title"), a.t("notify_queue_done", game, ok, bad))
+	case err != nil:
 		a.notify(a.t("notify_queue_title"), game+": "+err.Error())
 	}
 }

@@ -41,7 +41,7 @@ func (a *app) addonsInstall(args []string) (err error) {
 	game := fs.String("g", "", "game name")
 	yes := fs.Bool("yes", false, "replace installed folders without asking")
 	dry := fs.Bool("dry-run", false, "only check the zip and show what would change")
-	queue := fs.Bool("queue", false, "queue the install for when the game closes")
+	queue := fs.Bool("queue", false, "only queue it: don't run the queue now (the game-exit run or `addons queue --run` does)")
 	source := fs.String("source", "", "download link the zip came from (recorded in the addon list)")
 	anyVersion := fs.Bool("any-version", false, "install even when CurseForge says the file is for another game version")
 	pos, err := parse(fs, args)
@@ -70,9 +70,10 @@ func (a *app) addonsInstall(args []string) (err error) {
 	build := gameBuild(s)
 	info, haveInfo := a.curseForgeFile(link)
 	cfChecked := false
+	accepted := false // the user chose to install a file for another game version
 	if haveInfo {
 		a.printf("CurseForge file: %s, updated %s, for WoW %s\n", dash(info.FileName),
-			info.Updated.Local().Format("2006-01-02"), dash(strings.Join(info.GameVersions, ", ")))
+			fileDate(info.Updated), dash(strings.Join(info.GameVersions, ", ")))
 		ok, known := cffile.Compatible(info.GameVersions, build)
 		cfChecked = known
 		if known && !ok {
@@ -81,6 +82,7 @@ func (a *app) addonsInstall(args []string) (err error) {
 			if err := a.otherVersion(msg, "pick the file for your game version", *anyVersion, *dry); err != nil {
 				return err
 			}
+			accepted = true
 		}
 	}
 	if addondl.IsURL(zipPath) {
@@ -114,6 +116,7 @@ func (a *app) addonsInstall(args []string) (err error) {
 			if err := a.otherVersion(msg, "get the version for your game", *anyVersion, *dry); err != nil {
 				return err
 			}
+			accepted = true
 		case !known:
 			a.println("note: couldn't check which game version this addon is made for.")
 		}
@@ -133,44 +136,17 @@ func (a *app) addonsInstall(args []string) (err error) {
 		a.println("Dry run: nothing changed.")
 		return nil
 	}
-	if running, _, _ := proc.Running(s.Inst.Exe); running && !*queue {
-		return errors.New("the game is running; quit it first, or add --queue to install it when the game closes")
-	}
-	if !*queue {
-		if err := a.gameClosed(s.Inst.Exe); err != nil {
-			return err
-		}
-	}
 	if len(p.Replace) > 0 && !*yes &&
 		!a.confirm(fmt.Sprintf("Replace %s? The old folders are moved to %s, not deleted. [y/N] ",
 			strings.Join(p.Replace, ", "), addoninst.TrashName)) {
 		return errors.New("aborted")
 	}
-	if *queue {
-		it, _, err := addonQueue().AddLink(s.Inst.Name, zipPath, link, dir, len(p.Replace) > 0, addoninst.DefaultLimits)
-		if err != nil {
-			return err
-		}
-		a.printf("Queued %s (id %s): installed when the game closes (after the game-exit backup), or with `archivum addons queue --run`.\n", it.Name, it.ID)
-		return nil
-	}
-	sum, err := addonqueue.FileSHA256(zipPath)
-	if err != nil {
+	// Every addon change goes through the queue (game open or not).
+	if err := a.enqueue(addonqueue.Spec{Game: s.Inst.Name, Zip: zipPath, Link: link,
+		Replace: len(p.Replace) > 0, AnyVersion: accepted}, dir); err != nil {
 		return err
 	}
-	_, res, err := addoninst.Install(zipPath, dir, true, addoninst.DefaultLimits)
-	if err != nil {
-		return err
-	}
-	a.printf("Installed: %s\n", strings.Join(res.Installed, ", "))
-	if res.Trash != "" {
-		a.printf("Old folders moved to: %s\n", res.Trash)
-	}
-	src := installSource(filepath.Base(zipPath), link, sum)
-	addFileInfo(&src, info, haveInfo, s.Inst.Flavor, build)
-	a.recordInstall(s, res.Installed, src)
-	a.pruneTrash(dir)
-	return nil
+	return a.afterQueue(s, *queue)
 }
 
 // installSource describes an installed zip for addons.json. link is where
@@ -352,37 +328,33 @@ func (a *app) canAsk() bool {
 	return false
 }
 
-// addonsUninstall: archivum addons uninstall [-g game] <folder>... [--yes]
+// addonsUninstall: archivum addons uninstall [-g game] <folder>... [--yes] [--queue]
 func (a *app) addonsUninstall(args []string) error {
 	fs := flag.NewFlagSet("addons uninstall", flag.ContinueOnError)
 	game := fs.String("g", "", "game name")
 	yes := fs.Bool("yes", false, "don't ask")
+	queue := fs.Bool("queue", false, "only queue it: don't run the queue now")
+	title := fs.String("title", "", "addon name shown in the queue")
 	pos, err := parse(fs, args)
 	if err != nil {
 		return err
 	}
 	if len(pos) == 0 {
-		return errors.New("usage: archivum addons uninstall [-g game] <folder>... [--yes]")
+		return errors.New("usage: archivum addons uninstall [-g game] <folder>... [--yes] [--queue]")
 	}
 	s, err := a.service(*game)
 	if err != nil {
-		return err
-	}
-	if err := a.gameClosed(s.Inst.Exe); err != nil {
 		return err
 	}
 	if !*yes && !a.confirm(fmt.Sprintf("Uninstall %s? The folders are moved to %s (undo = move them back); saved settings in WTF stay. [y/N] ",
 		strings.Join(pos, ", "), addoninst.TrashName)) {
 		return errors.New("aborted")
 	}
-	res, err := addoninst.Uninstall(s.Inst.AddOnsDir(), pos)
-	if len(res.Moved) > 0 {
-		a.printf("Moved to %s: %s\n", res.Trash, strings.Join(res.Moved, ", "))
+	if err := a.enqueue(addonqueue.Spec{Game: s.Inst.Name, Kind: addonqueue.KindUninstall, Title: strings.TrimSpace(*title),
+		Folders: pos}, s.Inst.AddOnsDir()); err != nil {
+		return err
 	}
-	if err == nil {
-		a.pruneTrash(s.Inst.AddOnsDir())
-	}
-	return err
+	return a.afterQueue(s, *queue)
 }
 
 // addonQueue is the install queue in archivum's data folder.
@@ -422,47 +394,34 @@ func (a *app) addonsQueue(args []string) error {
 		if err := a.gameClosed(s.Inst.Exe); err != nil {
 			return err
 		}
-		stop := func() bool { r, _, _ := proc.Running(s.Inst.Exe); return r }
-		outs, err := q.Run(s.Inst.Name, s.Inst.AddOnsDir(), addoninst.DefaultLimits, stop)
-		failed := 0
-		for _, o := range outs {
-			if o.Err != nil {
-				failed++
-				a.printf("Failed %s (id %s): %v\n", o.Item.Name, o.Item.ID, o.Err)
-				continue
-			}
-			a.printf("Installed %s: %s\n", o.Item.Name, strings.Join(o.Installed, ", "))
-			if o.Trash != "" {
-				a.printf("  old folders moved to: %s\n", o.Trash)
-			}
-			src := installSource(o.Item.Name, o.Item.Link, o.Item.SHA256)
-			info, ok := a.curseForgeFile(o.Item.Link)
-			addFileInfo(&src, info, ok, s.Inst.Flavor, gameBuild(s))
-			a.recordInstall(s, o.Installed, src)
-		}
-		a.printf("Install queue: installed %d, failed %d.\n", len(outs)-failed, failed)
-		if len(outs) > failed && !stop() {
-			a.pruneTrash(s.Inst.AddOnsDir())
-		}
-		if err == nil && failed > 0 {
-			err = fmt.Errorf("%d queued install(s) failed; they stay in the queue", failed)
-		}
-		return err
+		return a.runQueue(s)
 	}
 	items, err := q.For(s.Inst.Name)
 	if err != nil {
 		return err
 	}
 	if len(items) == 0 {
-		a.println("Install queue is empty.")
+		a.println("The addon queue is empty.")
 		return nil
 	}
 	for _, it := range items {
-		rep := ""
-		if it.Replace {
-			rep = " (replaces installed folders)"
+		state := ""
+		if it.State != "" {
+			state = " [" + it.State + "]"
 		}
-		a.printf("%s  %s  %s  %s%s\n", it.ID, it.Added.Local().Format("2006-01-02 15:04"), it.Name, strings.Join(it.Folders, ", "), rep)
+		a.printf("%s  %s  %s%s\n", it.ID, it.Added.Local().Format("2006-01-02 15:04"), it.Label(), state)
+		if len(it.Folders) > 0 {
+			a.printf("    folders: %s\n", strings.Join(it.Folders, ", "))
+		}
+		switch {
+		case it.Download():
+			a.printf("    downloaded when it runs: %s\n", it.Link)
+		case it.Name != "":
+			a.printf("    zip: %s (%s)\n", it.Name, humanBytes(it.Size))
+		}
+		if it.Replace && it.KindOf() == addonqueue.KindInstall {
+			a.println("    replaces installed folders (confirmed)")
+		}
 		if it.Error != "" {
 			a.printf("    last attempt failed: %s\n", it.Error)
 		}

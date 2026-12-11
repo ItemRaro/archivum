@@ -145,6 +145,12 @@ func displayName(a addons.Addon) string {
 	return a.Folder
 }
 
+// SearchLink is the CurseForge search for an addon name (the page opens it
+// so the user can find the addon's Project ID).
+func (a *App) SearchLink(name string) string {
+	return curseLink(AddonGroup{Name: strings.TrimSpace(name)})
+}
+
 func curseLink(g AddonGroup) string {
 	if g.CurseID != 0 {
 		return "https://www.curseforge.com/projects/" + strconv.Itoa(g.CurseID)
@@ -169,14 +175,11 @@ func (a *App) InstallZip(game, zipPath string, preview bool, source string, anyV
 	}
 	args := []string{"addons", "install", "-g", svc.Inst.Name, p}
 	if preview {
-		args = append(args, "--dry-run")
-	} else {
-		if msg := a.blocked(svc, "blocked_addons"); msg != "" {
-			return Result{Err: msg}
-		}
-		args = append(args, "--yes")
+		return result(a.b.Run(withVersion(withSource(append(args, "--dry-run"), source), anyVersion)...))
 	}
-	return result(a.b.Run(withVersion(withSource(args, source), anyVersion)...))
+	// every addon change goes through the queue: it starts now when the
+	// game is closed, else when it closes
+	return a.enqueue(svc.Inst.Name, withVersion(withSource(append(args, "--yes", "--queue"), source), anyVersion)...)
 }
 
 // withVersion adds --any-version when the user chose to install anyway.
@@ -194,16 +197,6 @@ func withSource(args []string, source string) []string {
 		return append(args, "--source", s)
 	}
 	return args
-}
-
-// QueueItem is one queued install for the Addons > Queue page.
-type QueueItem struct {
-	ID      string   `json:"id"`
-	Name    string   `json:"name"`
-	Added   string   `json:"added"` // local time
-	Folders []string `json:"folders"`
-	Replace bool     `json:"replace"`
-	Error   string   `json:"error"`
 }
 
 // Fetched is a downloaded addon link: the local zip the page then previews
@@ -233,59 +226,16 @@ func (a *App) FetchAddon(link string) Fetched {
 	return f
 }
 
-// QueueZip puts a checked zip into the install queue (the page asked the
-// user first, replace confirmation included). Allowed while the game runs:
-// nothing is written into AddOns until the game closes.
+// QueueZip is InstallZip without the preview (older pages): the zip goes
+// to the queue either way.
 func (a *App) QueueZip(game, zipPath, source string, anyVersion bool) Result {
-	svc, err := a.service(game)
-	if err != nil {
-		return result("", err)
-	}
-	p := strings.TrimSpace(zipPath)
-	if p == "" {
-		return Result{Err: a.t("zip_empty")}
-	}
-	return result(a.b.Run(withVersion(withSource([]string{"addons", "install", "-g", svc.Inst.Name, p, "--queue", "--yes"}, source), anyVersion)...))
+	return a.InstallZip(game, zipPath, false, source, anyVersion)
 }
 
-// Queue lists the game's queued installs (read-only).
-func (a *App) Queue(game string) ([]QueueItem, error) {
-	svc, err := a.service(game)
-	if err != nil {
-		return nil, err
-	}
-	items, err := addonQueue().For(svc.Inst.Name)
-	out := []QueueItem{}
-	for _, it := range items {
-		out = append(out, QueueItem{ID: it.ID, Name: it.Name, Added: it.Added.Local().Format("2006-01-02 15:04"),
-			Folders: it.Folders, Replace: it.Replace, Error: it.Error})
-	}
-	return out, err
-}
-
-// QueueRemove drops queued installs (and their zip copies).
-func (a *App) QueueRemove(ids []string) Result {
-	if len(ids) == 0 {
-		return Result{Err: "no queued installs given"}
-	}
-	return result(a.b.Run(append([]string{"addons", "queue", "--remove", "--"}, ids...)...))
-}
-
-// QueueRun installs the game's queue now (game closed only).
-func (a *App) QueueRun(game string) Result {
-	svc, err := a.service(game)
-	if err != nil {
-		return result("", err)
-	}
-	if msg := a.blocked(svc, "blocked_addons"); msg != "" {
-		return Result{Err: msg}
-	}
-	return result(a.b.Run("addons", "queue", "-g", svc.Inst.Name, "--run"))
-}
-
-// Uninstall moves addon folders to Interface/archivum-trash (undo = move
-// them back). WTF SavedVariables are not touched.
-func (a *App) Uninstall(game string, folders []string) Result {
+// Uninstall queues moving addon folders to Interface/archivum-trash (undo
+// = move them back); it runs now when the game is closed. WTF
+// SavedVariables are not touched.
+func (a *App) Uninstall(game string, folders []string, title string) Result {
 	svc, err := a.service(game)
 	if err != nil {
 		return result("", err)
@@ -293,11 +243,11 @@ func (a *App) Uninstall(game string, folders []string) Result {
 	if len(folders) == 0 {
 		return Result{Err: "no addon folders given"}
 	}
-	if msg := a.blocked(svc, "blocked_addons"); msg != "" {
-		return Result{Err: msg}
+	args := []string{"addons", "uninstall", "-g", svc.Inst.Name, "--yes", "--queue"}
+	if t := strings.TrimSpace(title); t != "" {
+		args = append(args, "--title", t)
 	}
-	args := append([]string{"addons", "uninstall", "-g", svc.Inst.Name, "--yes", "--"}, folders...)
-	return result(a.b.Run(args...))
+	return a.enqueue(svc.Inst.Name, append(append(args, "--"), folders...)...)
 }
 
 // AddonsView compares the addons a backup expects with Interface/AddOns.

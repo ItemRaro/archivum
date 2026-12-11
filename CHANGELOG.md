@@ -9,6 +9,50 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.10.0-beta] - 2026-12-11
+
+### Added
+- **Update all**: Addons > Manage has **Update all (N)** (confirmation
+  lists each addon with its version now and the new one); CLI `archivum
+  addons update --all` as before.
+- **Match the backup**: archivum compares each addon's version with your
+  newest backup too, and can put the backup's version back instead of
+  updating (the exact CurseForge file the backup recorded, or a file of
+  the addon's project with that version in its name). Cards show the
+  installed, backup and CurseForge versions with **Match backup**;
+  **Match the backup (N)** does all; on Differences, missing addons get
+  **Install the backup's version**. CLI: `archivum addons match-backup
+  <name>|--all [--backup ref]`, and a BACKUP column in `addons outdated`
+  (`--backup` picks the backup).
+- **Link suggestions**: when archivum can't tie an addon to a CurseForge
+  page (no project, a project id without files, or no file for this game),
+  Manage lists those addons with **Link now...**, which asks for each one in
+  turn (with **Search on CurseForge**); `addons outdated` names them. A link
+  you set now also replaces a wrong project id from a `.toc`.
+- Queue page: live state (waiting / in progress), the step-by-step log of
+  the last run and the last finished items (kept in `history.json`).
+
+### Changed
+- **Every addon change goes through the queue**, game open or not:
+  install, update, update all, match backup and uninstall (window and
+  CLI). With the game closed the queue runs right away; with it open it
+  waits for the game to close. Updates are queued as their CurseForge link
+  and downloaded when they run, so nothing is downloaded while you play.
+  The same change isn't queued twice. `--queue` only queues.
+- More informative output: each queue item prints what it does
+  (`[1/3] Update DialogKey 1.2.62 -> DialogKey-1.2.63`), the download and
+  its size, the zip check, every folder's version before and after, where
+  replaced folders went and how long it took; a summary line counts
+  installed, updated, matched, removed and failed.
+- The game's exit is seen at once: the tray app waits on the game's
+  process (Linux pidfd, Windows process handle) instead of checking every
+  30 seconds plus a 10-second wait, so the game-exit backup and the addon
+  queue start right after the game closes.
+- The installed version shown and compared is always the one in the
+  addon's folder in AddOns; an addon archivum installed from CurseForge
+  keeps its project after it was changed by hand (only the file is
+  unknown then).
+
 ## [0.9.0-beta] - 2026-12-09
 
 ### Added
@@ -619,7 +663,8 @@ First release: local backup and restore of the WTF folder.
 - Documentation in English and Portuguese, and CI that builds static
   binaries for Linux (amd64, arm64) and Windows.
 
-[Unreleased]: https://github.com/ItemRaro/archivum/compare/v0.9.0-beta...main
+[Unreleased]: https://github.com/ItemRaro/archivum/compare/v0.10.0-beta...main
+[0.10.0-beta]: https://github.com/ItemRaro/archivum/releases/tag/v0.10.0-beta
 [0.9.0-beta]: https://github.com/ItemRaro/archivum/releases/tag/v0.9.0-beta
 [0.8.1-beta]: https://github.com/ItemRaro/archivum/releases/tag/v0.8.1-beta
 [0.8.0-beta]: https://github.com/ItemRaro/archivum/releases/tag/v0.8.0-beta

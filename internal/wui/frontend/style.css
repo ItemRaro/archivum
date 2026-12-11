@@ -253,6 +253,15 @@ dialog h2 { margin-top: 0; text-align: center; }
 .busy[hidden] { display: none; }
 .spinner { width: 28px; height: 28px; border: 3px solid var(--line); border-top-color: var(--accent-hi); border-radius: 50%; animation: spin .8s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
+/* notices: the queue's state, addons to link (theme tokens only) */
+.notice { display: flex; align-items: center; gap: 8px; background: var(--warn-bg); color: var(--text); border: 1px solid var(--warn-line); border-radius: 6px; padding: 8px 12px; margin: 8px 0; }
+.notice .spinner { width: 14px; height: 14px; border-width: 2px; flex: none; }
+.notice-box { background: var(--warn-bg); border: 1px solid var(--warn-line); border-radius: 8px; padding: 10px 14px; margin: 10px 0; }
+.notice-box p { margin: 0 0 8px; }
+.notice-box .plan { max-height: 120px; margin: 0 0 8px; }
+.queue-log { max-height: 40vh; }
+.queue-item .card-title .pill { margin-left: 8px; }
+.addon-upd + .addon-upd { margin-left: 4px; }
 
 @media (max-width: 860px) {
   :root { --side-w: 160px; }
