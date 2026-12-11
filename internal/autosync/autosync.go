@@ -5,9 +5,11 @@
 //   - while the game runs, nothing automatic happens (no sync, no disk or
 //     network work); only the cheap running check is polled, at a low
 //     frequency;
-//   - when the game exits, it waits Settle (WoW writes SavedVariables on
-//     the way out), then runs Exit (game-exit backup, then the addon
-//     install queue) and Sync, in that order;
+//   - when the game exits, it runs Exit (game-exit backup, then the addon
+//     queue) and Sync, in that order. With WaitExit the exit is seen the
+//     moment the process ends (no polling while the game runs) and handled
+//     at once; when only the poll sees it, it waits Settle first (WoW
+//     writes SavedVariables on the way out);
 //   - otherwise Sync runs every Interval unless the user paused it;
 //   - Daily (the app-update check) runs about once a day on an idle poll,
 //     never while the game runs or its exit is being handled.
@@ -61,6 +63,11 @@ type Scheduler struct {
 	// first run is at the time given to SetDailyNext (zero = first poll).
 	Daily      func(ctx context.Context)
 	DailyEvery time.Duration
+	// WaitExit, when set, blocks until the running game has ended (or
+	// ctx ends) and returns nil; the exit is then handled at once, without
+	// the Settle wait (the process is gone, its files are written). An
+	// error means it can't wait: the poll finds the exit as before.
+	WaitExit func(ctx context.Context) error
 
 	mu         sync.Mutex
 	paused     bool
@@ -71,6 +78,7 @@ type Scheduler struct {
 	lastSync   time.Time
 	manual     chan struct{}
 	once       sync.Once
+	instant    bool // the exit was seen by WaitExit: no settle wait
 }
 
 // DefaultDaily is the Daily period when DailyEvery is zero.
@@ -165,7 +173,12 @@ func (s *Scheduler) Step(now time.Time, running bool) Action {
 	}
 	if s.wasRunning {
 		s.wasRunning = false
-		s.exitAt = now.Add(or(s.Settle, DefaultSettle))
+		if s.instant {
+			s.exitAt = now
+		} else {
+			s.exitAt = now.Add(or(s.Settle, DefaultSettle))
+		}
+		s.instant = false
 		return None
 	}
 	if !s.exitAt.IsZero() {
@@ -208,7 +221,9 @@ func (s *Scheduler) Run(ctx context.Context) {
 	s.init()
 	t := time.NewTicker(or(s.Poll, DefaultPoll))
 	defer t.Stop()
-	var settled <-chan time.Time // fires when a seen game exit has settled
+	var settled <-chan time.Time  // fires when a seen game exit has settled
+	exited := make(chan error, 1) // WaitExit's answer
+	waiting := false
 	step := func() {
 		running := s.Running()
 		switch s.Step(time.Now(), running) {
@@ -230,6 +245,10 @@ func (s *Scheduler) Run(ctx context.Context) {
 		if at := s.exitDue(); !at.IsZero() {
 			settled = time.After(time.Until(at))
 		}
+		if running && s.WaitExit != nil && !waiting && ctx.Err() == nil {
+			waiting = true
+			go func() { exited <- s.WaitExit(ctx) }()
+		}
 	}
 	step()
 	for {
@@ -239,6 +258,14 @@ func (s *Scheduler) Run(ctx context.Context) {
 		case <-t.C:
 			step()
 		case <-settled:
+			step()
+		case err := <-exited:
+			waiting = false
+			if err == nil {
+				s.mu.Lock()
+				s.instant = true
+				s.mu.Unlock()
+			}
 			step()
 		case <-s.manual:
 			if s.Manual != nil {

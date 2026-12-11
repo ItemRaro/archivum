@@ -83,11 +83,11 @@ func TestQueueRun(t *testing.T) {
 	}
 
 	// Game reopened before the first item: nothing installed, all kept.
-	outs, err := q.Run("wowf", ad, addoninst.DefaultLimits, func() bool { return true })
+	outs, err := q.Run("wowf", ad, addoninst.DefaultLimits, Hooks{Stop: func() bool { return true }})
 	if err != nil || len(outs) != 0 {
 		t.Fatalf("stopped run: %v %v", outs, err)
 	}
-	outs, err = q.Run("wowf", ad, addoninst.DefaultLimits, nil)
+	outs, err = q.Run("wowf", ad, addoninst.DefaultLimits, Hooks{})
 	if err != nil || len(outs) != 2 || outs[0].Err != nil || outs[1].Err != nil {
 		t.Fatalf("run: %+v %v", outs, err)
 	}
@@ -144,7 +144,7 @@ func TestQueueRecheck(t *testing.T) {
 	if err := os.WriteFile(q.zipPath(tampered.ID), data, 0o600); err != nil {
 		t.Fatal(err)
 	}
-	outs, err := q.Run("wowf", ad, addoninst.DefaultLimits, nil)
+	outs, err := q.Run("wowf", ad, addoninst.DefaultLimits, Hooks{})
 	if err != nil || len(outs) != 2 {
 		t.Fatalf("run: %+v %v", outs, err)
 	}

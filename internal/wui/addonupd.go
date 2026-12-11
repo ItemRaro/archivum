@@ -9,30 +9,53 @@ import (
 // AddonUpdate is what the last CurseForge check said about one addon
 // (`archivum addons outdated --json`).
 type AddonUpdate struct {
-	Status  string `json:"status"` // update | maybe | current | nofile | unlinked | unknown
-	Main    string `json:"main"`   // main folder (for Link/Update)
-	ModID   int    `json:"modId"`
-	Via     string `json:"via"`     // archivum | toc | link
-	Latest  string `json:"latest"`  // newest file for this game (display name)
-	Created string `json:"created"` // its date, local
-	Err     string `json:"err"`
+	Status    string `json:"status"` // update | maybe | current | nofile | unlinked | unknown
+	Main      string `json:"main"`   // main folder (for Link/Update)
+	ModID     int    `json:"modId"`
+	Via       string `json:"via"`       // archivum | toc | link
+	Installed string `json:"installed"` // version in the AddOns folder (.toc), always
+	Latest    string `json:"latest"`    // newest file for this game (display name)
+	Created   string `json:"created"`   // its date, local
+	Err       string `json:"err"`
+	NeedsLink bool   `json:"needsLink"` // can't be tied to CurseForge: suggest linking
+	// The newest backup's version of the addon.
+	Backup        string `json:"backup"`        // backup file ("" = no backup)
+	BackupListed  bool   `json:"backupListed"`  // the backup lists the addon
+	BackupVersion string `json:"backupVersion"` // its version there
+	BackupSame    bool   `json:"backupSame"`    // = the installed version
+	BackupFile    string `json:"backupFile"`    // CurseForge file with that version ("" = not found)
 }
 
 // outdated mirrors the CLI's JSON (cmd/archivum OutdatedReport).
 type outdated struct {
-	Updates int `json:"updates"`
-	Maybe   int `json:"maybe"`
-	Addons  []struct {
-		Main    string   `json:"main"`
-		Folders []string `json:"folders"`
-		ModID   int      `json:"modId"`
-		Via     string   `json:"via"`
-		Status  string   `json:"status"`
-		Err     string   `json:"err"`
-		Latest  *struct {
+	Updates   int    `json:"updates"`
+	Maybe     int    `json:"maybe"`
+	Backup    string `json:"backup"`
+	Differ    int    `json:"differ"`
+	Match     int    `json:"match"`
+	NeedsLink int    `json:"needsLink"`
+	Addons    []struct {
+		Main      string   `json:"main"`
+		Folders   []string `json:"folders"`
+		Version   string   `json:"version"`
+		ModID     int      `json:"modId"`
+		Via       string   `json:"via"`
+		Status    string   `json:"status"`
+		Err       string   `json:"err"`
+		NeedsLink bool     `json:"needsLink"`
+		Latest    *struct {
 			Name    string    `json:"name"`
 			Created time.Time `json:"created"`
 		} `json:"latest"`
+		Backup *struct {
+			Backup  string `json:"backup"`
+			Version string `json:"version"`
+			Listed  bool   `json:"listed"`
+			Same    bool   `json:"same"`
+			File    *struct {
+				Name string `json:"name"`
+			} `json:"file"`
+		} `json:"backup"`
 	} `json:"addons"`
 }
 
@@ -47,7 +70,11 @@ func (a *App) addonUpdates(game string, refresh, offline bool) (outdated, error)
 		args = append(args, "--offline")
 	}
 	var o outdated
-	out, err := a.b.Run(args...)
+	run := a.b.Run
+	if offline && a.ro != nil {
+		run = a.ro // cached answers only: needn't wait for a queue run
+	}
+	out, err := run(args...)
 	if err != nil {
 		return o, err
 	}
@@ -58,7 +85,14 @@ func (a *App) addonUpdates(game string, refresh, offline bool) (outdated, error)
 func (o outdated) byFolder() map[string]*AddonUpdate {
 	m := map[string]*AddonUpdate{}
 	for _, r := range o.Addons {
-		u := &AddonUpdate{Status: r.Status, Main: r.Main, ModID: r.ModID, Via: r.Via, Err: r.Err}
+		u := &AddonUpdate{Status: r.Status, Main: r.Main, ModID: r.ModID, Via: r.Via, Err: r.Err,
+			Installed: r.Version, NeedsLink: r.NeedsLink}
+		if b := r.Backup; b != nil {
+			u.Backup, u.BackupListed, u.BackupVersion, u.BackupSame = b.Backup, b.Listed, b.Version, b.Same
+			if b.File != nil {
+				u.BackupFile = b.File.Name
+			}
+		}
 		if r.Latest != nil {
 			u.Latest = r.Latest.Name
 			if !r.Latest.Created.IsZero() {
@@ -91,9 +125,12 @@ func (a *App) attachUpdates(game string, list []AddonGroup) {
 
 // UpdatesResult answers the page's "Check for updates" button.
 type UpdatesResult struct {
-	Updates int    `json:"updates"`
-	Maybe   int    `json:"maybe"`
-	Err     string `json:"err"`
+	Updates   int    `json:"updates"`
+	Maybe     int    `json:"maybe"`
+	Differ    int    `json:"differ"`    // versions that differ from the newest backup
+	Match     int    `json:"match"`     // ... that can be matched
+	NeedsLink int    `json:"needsLink"` // addons to link to CurseForge
+	Err       string `json:"err"`
 }
 
 // CheckAddonUpdates asks CurseForge now (network; read-only, so allowed
@@ -107,11 +144,11 @@ func (a *App) CheckAddonUpdates(game string) UpdatesResult {
 	if err != nil {
 		return UpdatesResult{Err: err.Error()}
 	}
-	return UpdatesResult{Updates: o.Updates, Maybe: o.Maybe}
+	return UpdatesResult{Updates: o.Updates, Maybe: o.Maybe, Differ: o.Differ, Match: o.Match, NeedsLink: o.NeedsLink}
 }
 
-// UpdateAddon downloads and installs the newest file of one addon (the
-// page asked first). While the game runs it is queued for the game's exit.
+// UpdateAddon queues the newest file of one addon (the page asked
+// first); the queue runs now when the game is closed, else when it closes.
 func (a *App) UpdateAddon(game, folder string) Result {
 	svc, err := a.service(game)
 	if err != nil {
@@ -120,7 +157,37 @@ func (a *App) UpdateAddon(game, folder string) Result {
 	if strings.TrimSpace(folder) == "" {
 		return Result{Err: "no addon given"}
 	}
-	return result(a.b.Run("addons", "update", "-g", svc.Inst.Name, "--yes", "--", folder))
+	return a.enqueue(svc.Inst.Name, "addons", "update", "-g", svc.Inst.Name, "--yes", "--queue", "--", folder)
+}
+
+// UpdateAll queues every addon with an update ("Update all").
+func (a *App) UpdateAll(game string) Result {
+	svc, err := a.service(game)
+	if err != nil {
+		return result("", err)
+	}
+	return a.enqueue(svc.Inst.Name, "addons", "update", "-g", svc.Inst.Name, "--all", "--yes", "--queue")
+}
+
+// MatchBackup queues the backup's version of one addon (folder) or of
+// every addon that differs (folder ""): the exact CurseForge file the
+// backup lists, downloaded when the queue runs. backup = file name ("" =
+// the newest backup).
+func (a *App) MatchBackup(game, folder, backup string) Result {
+	svc, err := a.service(game)
+	if err != nil {
+		return result("", err)
+	}
+	args := []string{"addons", "match-backup", "-g", svc.Inst.Name, "--yes", "--queue"}
+	if b := strings.TrimSpace(backup); b != "" {
+		args = append(args, "--backup", b)
+	}
+	if strings.TrimSpace(folder) == "" {
+		args = append(args, "--all")
+	} else {
+		args = append(args, "--", folder)
+	}
+	return a.enqueue(svc.Inst.Name, args...)
 }
 
 // LinkAddon ties an addon without a CurseForge id to a project (number,

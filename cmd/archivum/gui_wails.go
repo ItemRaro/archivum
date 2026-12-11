@@ -15,7 +15,7 @@ import (
 // hidden (--tray) starts in the system tray without the window; uri is a
 // curseforge:// link to offer for install (--open-uri).
 func runGUI(hidden bool, uri string) {
-	err := wui.Run(wui.Backend{Run: cliRun, Running: proc.Running, LoadConfig: loadConfig,
+	err := wui.Run(wui.Backend{Run: cliRun, Running: proc.Running, WaitExit: proc.WaitExit, LoadConfig: loadConfig,
 		Launcher: launcherCmd, SessionPath: sessionPath, Version: version, Locale: wui.SystemLocale(),
 		Hidden: hidden, Warn: guiWarn, OpenURI: uri})
 	if err != nil {

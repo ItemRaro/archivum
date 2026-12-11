@@ -96,22 +96,28 @@ With more than one game, pick the game at the top.
   `Interface/archivum-trash`
   (undo = move them back); the addon's saved settings in WTF stay.
   **Check for updates** asks CurseForge for the newest release made for
-  this game's version. Each card then says whether the addon is up to date
-  or which update is available (an **Update** tag on the card and a red
-  number on **Manage**); **Update** downloads it, checks it like any
-  install and replaces the old folders (to the trash), or queues it while
-  the game is open. archivum knows an addon's CurseForge project when it
-  installed it from a link or from the addon's `.toc`; for the others the
-  card offers **Link to CurseForge...**: paste the "Project ID" shown on
-  the addon's CurseForge page (or a download link). Answers are kept for
-  6 hours; when archivum can't tell which file you have, the card shows
-  the newest one and still offers **Update**. Same as `archivum addons outdated` / `update` /
-  `link`.
+  this game's version. Each card then shows three versions: the
+  **installed** one (always read from the addon's folder in `AddOns`), the
+  one in your **newest backup**, and the newest on **CurseForge** (an
+  **Update** tag on the card and a red number on **Manage**). **Update**
+  puts the newest file in the queue; **Match backup** puts the backup's
+  version back instead (when archivum finds that file on CurseForge).
+  **Update all (N)** and **Match the backup (N)** at the top do it for every
+  addon at once, after a confirmation that lists them. archivum knows an
+  addon's CurseForge project when it installed it from a link or from the
+  addon's `.toc`; when it can't tie an addon to a CurseForge page, the card
+  says so and offers **Link to CurseForge...**, and a box at the top lists
+  those addons with **Link now...**, which asks for each one in turn
+  (paste the "Project ID" shown on the addon's CurseForge page, leave it
+  empty to skip; **Search on CurseForge** opens the search). Answers are
+  kept for 6 hours. Same as `archivum addons outdated` / `update` /
+  `match-backup` / `link`.
 - **Differences**: compares the addons of a backup (the newest is
   selected) with the installed ones: **Missing**, **To update**,
   **Installed** and **Not in this backup** (these can be uninstalled
   there). Open a missing addon's card for its CurseForge page (or a search
-  by name). Use it after
+  by name) and **Install the backup's version**; a card under **To
+  update** offers **Match backup**. Use it after
   reinstalling the game to see what to install before restoring. Same as
   `archivum addons --compare`.
 - **Install**: choose an addon `.zip` or paste a CurseForge download link
@@ -121,10 +127,15 @@ With more than one game, pick the game at the top.
   install or replace before anything is written. An addon made for another
   game version (by CurseForge or by its own `.toc`) opens a dialog with the
   reason; **Install anyway** goes on.
-- **Queue**: installs asked for while the game was running. When the game
-  closes, archivum makes the game-exit backup first (your way back), then
-  installs the queue, checking each zip again. **Remove from queue** drops
-  one; **Install now** works only while the game is closed.
+- **Queue**: every addon change (install, update, match the backup,
+  uninstall) goes here first, whether the game runs or not. With the game
+  closed it runs at once and this page follows it live: what waits, what
+  is **in progress**, the step-by-step **log of the last run** (download,
+  zip check, versions before and after, where replaced folders went, time
+  taken) and the items **done recently**. With the game open the items
+  wait; the moment the game closes archivum makes the game-exit backup
+  (your way back) and runs them. **Remove from queue** drops one; **Run
+  now** works only while the game is closed.
 
 ![archivum window: addon differences](img/gui-addons.png)
 
@@ -175,8 +186,9 @@ While it runs in the tray, archivum:
 - syncs with Cloudsync every interval: sends new backups and downloads the
   ones made on your other PCs, never restoring anything by itself (you get
   a notification);
-- when the game closes: waits for WoW to write its settings, makes an
-  automatic backup, installs the addon queue, then syncs;
+- when the game closes: sees it at once (it waits on the game's process,
+  no polling while you play), makes an automatic backup, runs the addon
+  queue, then syncs;
 - checks once a day for a new archivum version and notifies once per
   version (it never installs by itself).
 
@@ -184,5 +196,5 @@ While it runs in the tray, archivum:
 
 The game comes first: the timer stops, and nothing writes into WTF or
 AddOns. Backup, restore, addon install/uninstall and settings that write
-into the game are refused with the reason; an addon install offers **Add to
-queue** instead. Manual sync still works.
+into the game are refused with the reason; addon changes go to the queue
+and wait for the game to close. Manual sync still works.

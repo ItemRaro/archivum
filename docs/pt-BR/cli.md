@@ -434,8 +434,10 @@ depois movidos para o lugar. Pastas já instaladas só são substituídas depois
 que você confirma (ou com `--yes`), e as antigas são **movidas** para
 `Interface/archivum-trash/<hora>/`, não apagadas (só o `config trash-days`
 esvazia pastas antigas da lixeira). `--dry-run` só mostra o
-que seria instalado. Recusado com o jogo aberto, a não ser com `--queue`
-(veja abaixo). Na WTF só muda a lista de addons do archivum
+que seria instalado. Como toda mudança de addon, a instalação passa pela
+[fila](#archivum-addons-queue--g-jogo---remove-id---run): com o jogo
+fechado ela roda na hora e mostra cada passo; com o jogo aberto espera o
+jogo fechar. `--queue` só põe na fila. Na WTF só muda a lista de addons do archivum
 (`WTF/archivum/addons.json`): ela registra de onde veio cada pasta
 instalada (nome e SHA-256 do zip, link e IDs do CurseForge, hora; veja
 [backups](backups.md#a-lista-de-addons-dentro-da-wtf)). As configurações
@@ -509,35 +511,90 @@ linha se uma instalação por link falhar.
 
 ### `archivum addons queue [-g jogo] [--remove <id>...] [--run]`
 
-Fila de instalação: com o jogo aberto, `archivum addons install <zip>
---queue` não grava nada em `AddOns`. O zip é conferido como acima e uma
-**cópia** vai para a pasta de dados do archivum (`~/.local/share/archivum/
-queue/` ou `%LOCALAPPDATA%\archivum\queue\`), nunca para AddOns/WTF. Se for
-substituir pastas instaladas, a confirmação é pedida na hora de pôr na fila.
-Quando o jogo fecha, o app da bandeja faz primeiro o backup de saída do jogo
-(o ponto de volta), depois instala a fila (cada cópia é conferida de novo:
-SHA-256 + zip inteiro), depois sincroniza, e avisa o resultado. Se o jogo
-abrir de novo no meio, para e o resto fica na fila; um item com falha fica
-na fila com o motivo. A fila sobrevive a reinícios.
+Toda mudança de addon -- `install`, `update`, `match-backup`, `uninstall`,
+e os mesmos botões da janela -- passa por esta fila, com o jogo aberto ou
+não. Com o jogo fechado o comando roda a fila na hora; com o jogo aberto
+nada é gravado em `AddOns` e a fila roda assim que o jogo fecha. `--queue`
+nesses comandos só põe na fila.
 
-Sem opções, lista a fila do jogo (id, hora, zip, pastas). `--remove <id>`
-tira itens (e apaga as cópias); `--run` instala a fila agora (jogo fechado).
+- Um zip que você escolheu é conferido como acima e uma **cópia** vai para
+  a pasta de dados do archivum (`~/.local/share/archivum/queue/` ou
+  `%LOCALAPPDATA%\archivum\queue\`), nunca para AddOns/WTF. Se for
+  substituir pastas instaladas, a confirmação é pedida na hora de pôr na
+  fila.
+- Atualizações e igualar ao backup entram na fila como o link do
+  CurseForge e são **baixadas na hora de executar** (nada de rede enquanto
+  você joga).
+- A mesma mudança não entra duas vezes (mesmo zip, mesmo link, mesmas
+  pastas a remover): `Already queued (id ...)`.
 
-### `archivum addons outdated [-g jogo] [--json] [--refresh] [--offline]`
+Quando o jogo fecha, o app da bandeja percebe na hora (ele espera o
+processo do jogo em vez de conferir a cada 30 segundos), faz o backup de
+saída do jogo (o ponto de volta), roda a fila, depois sincroniza, e avisa
+o resultado. Cada item é conferido de novo logo antes de instalar
+(SHA-256 da cópia, o zip inteiro, a versão do jogo). Se o jogo abrir de
+novo no meio, para e o resto fica na fila; um item com falha fica na fila
+com o motivo. A fila sobrevive a reinícios.
+
+Uma execução mostra cada passo (a saída da linha de comando é em inglês):
+
+```
+Addon queue of forever: 2 item(s).
+[1/2] Update DialogKey 1.2.62 -> DialogKey-1.2.63
+  downloading from CurseForge (project 1093429, file 7316021)
+  downloaded DialogKey-1.2.63.zip (312.4 KiB)
+  zip checked: 1 addon folder(s), 14 files, 1.1 MiB unpacked
+  CurseForge file: DialogKey-1.2.63.zip, updated 2026-12-08, for WoW 1.60.1
+  DialogKey: 1.2.62 -> 1.2.63
+  Installed: DialogKey
+  Old folders moved to: .../Interface/archivum-trash/2026-12-10_140102Z
+  done in 1.3 s
+[2/2] Uninstall Grid
+  Moved to .../Interface/archivum-trash/2026-12-10_140103Z: Grid
+  done in 0.0 s
+
+Queue finished in 1.4 s: 1 updated, 1 removed.
+Install queue: installed 2, failed 0.
+```
+
+Sem opções, lista a fila do jogo (id, hora, o que faz, pastas, zip ou
+link, último erro). `--remove <id>` tira itens (e apaga as cópias);
+`--run` roda a fila agora (jogo fechado). Os últimos 50 itens concluídos
+ficam em `history.json`, ao lado da fila (a página Fila da janela mostra
+eles).
+
+### `archivum addons outdated [-g jogo] [--json] [--refresh] [--offline] [--backup ref]`
 
 Pergunta ao CurseForge, para cada addon instalado, qual é a **versão
 estável** (não beta/alpha) mais nova feita para a versão deste jogo (o
 mesmo major.minor do build do jogo, por exemplo 1.60 no WoW Forever) e
-compara com o que está instalado. Não precisa de chave de API: o archivum
+compara com o que está instalado. A versão instalada é **sempre** a da
+pasta do addon em `AddOns` (o `.toc` dela), nunca uma versão que o
+archivum guardou: um addon mudado à mão ou por outra ferramenta mostra a
+versão real. Não precisa de chave de API: o archivum
 usa o endpoint público do site do CurseForge, uma consulta por addon,
 algumas por vez. Se o CurseForge não responder, aquele addon só aparece
 como "unknown" (desconhecido).
 
 O projeto do CurseForge de um addon vem, nesta ordem: do registro de
-instalação do próprio archivum (addons instalados por link do
-CurseForge), do `.toc` do addon (`## X-Curse-Project-ID`) ou de um vínculo
-que você define com `addons link`. Addons sem nada disso aparecem como
-"no CurseForge link" (sem vínculo).
+instalação do próprio archivum (addons instalados por link do CurseForge;
+o projeto continua valendo mesmo depois que a pasta mudou), de um vínculo
+que você define com `addons link` ou do `.toc` do addon
+(`## X-Curse-Project-ID`). Addons sem nada disso aparecem como "no
+CurseForge link" (sem vínculo). Quando o archivum não consegue ligar um
+addon a uma página do CurseForge que funcione (sem projeto, um id de
+projeto sem arquivos, ou nenhum arquivo para este jogo vindo de um id que
+ele mesmo não instalou), a lista termina com esses addons e como
+vinculá-los.
+
+A coluna **BACKUP** compara a versão instalada com a lista de addons do
+seu backup mais recente (`--backup` escolhe outro: `latest`, um número ou
+um arquivo): `= 1.2` é a mesma versão, `1.1` outra, `-` fora do backup.
+Quando são diferentes, o archivum procura o arquivo do CurseForge com a
+versão do backup (o arquivo exato quando o backup registrou, senão um
+arquivo do projeto com essa versão no nome) para o
+[`match-backup`](#archivum-addons-match-backup--g-jogo-nomepasta----all---backup-ref---yes---queue)
+poder voltar para ela.
 
 Como compara: quando o archivum instalou o addon pelo CurseForge ele sabe
 qual é o arquivo, então um arquivo com id maior = atualização. Senão, o
@@ -550,21 +607,35 @@ As respostas ficam guardadas por 6 horas na pasta de dados do archivum
 só as respostas guardadas (o que a janela mostra ao abrir uma página).
 `--json` é para scripts.
 
-### `archivum addons update [-g jogo] <nome|pasta>... | --all [--yes] [--refresh]`
+### `archivum addons update [-g jogo] <nome|pasta>... | --all [--yes] [--refresh] [--queue]`
 
-Atualiza addons para o arquivo mais novo achado pelo `outdated`: ele é
-baixado pelo link do CurseForge e instalado exatamente como `addons install
-<link>` (conferência do zip, da versão do jogo, pastas antigas para a
-lixeira, instalação registrada na lista de addons, para a próxima consulta
-comparar pelo arquivo). Com o jogo aberto as atualizações vão para a fila
-de instalação. `--all` atualiza todos os addons com atualização disponível
-(os "maybe" só quando citados pelo nome). Pergunta antes de começar, a não
-ser com `--yes`.
+Atualiza addons para o arquivo mais novo achado pelo `outdated`. Cada
+atualização entra na fila como o link do CurseForge; quando a fila roda
+(agora, ou quando o jogo fecha) o arquivo é baixado e instalado
+exatamente como `addons install <link>` (conferência do zip, da versão do
+jogo, pastas antigas para a lixeira, instalação registrada na lista de
+addons, para a próxima consulta comparar pelo arquivo). `--all` atualiza
+todos os addons com atualização disponível (os "maybe" só quando citados
+pelo nome). Pergunta antes de começar, a não ser com `--yes`.
+
+### `archivum addons match-backup [-g jogo] <nome|pasta>... | --all [--backup ref] [--yes] [--queue]`
+
+Volta para a versão de um addon que o seu backup mais recente (ou o do
+`--backup`) lista, em vez de atualizar para a mais nova: para um addon
+cuja versão em `AddOns` é diferente da do backup, ou um que o backup lista
+e não está instalado. O archivum precisa do arquivo do CurseForge: o
+exato que o backup registrou (o archivum instalou), ou um arquivo do
+projeto do addon com essa versão no nome. Sem vínculo com o CurseForge ele
+diz para vincular o addon antes. Como as atualizações, passa pela fila
+(baixa na hora de executar). `--all` iguala todos os addons diferentes
+que dá para igualar.
 
 ### `archivum addons link [-g jogo] <pasta|nome> <project id|link>` / `--remove <pasta|nome>`
 
-Liga um addon cujos arquivos não dizem o projeto do CurseForge a um
-projeto, para o `outdated` conseguir consultá-lo. Use o **Project ID** que
+Liga um addon ao projeto dele no CurseForge, para o `outdated` conseguir
+consultá-lo e o `match-backup` achar a versão do backup. Use para addons
+cujos arquivos não dizem o projeto, ou para trocar um id de projeto errado
+ou morto num `.toc` (o seu vínculo vale mais). Use o **Project ID** que
 aparece na página do addon no CurseForge (em "About this Project"), um
 link `https://www.curseforge.com/projects/<id>` ou um link de download do
 CurseForge. Links da página do addon (`/wow/addons/<nome>`) não têm o id e
@@ -573,11 +644,12 @@ são recusados com essa dica; um id sem nenhum arquivo no CurseForge também
 backups) até o `--remove`. Recusado com o jogo aberto, como toda gravação
 no WTF.
 
-### `archivum addons uninstall [-g jogo] <pasta>... [--yes]`
+### `archivum addons uninstall [-g jogo] <pasta>... [--yes] [--queue]`
 
 Move as pastas do addon para `Interface/archivum-trash/<hora>/` (para
 desfazer, mova de volta para `AddOns`). As configurações salvas do addon na
-WTF ficam. Recusado com o jogo aberto.
+WTF ficam. Passa pela fila: na hora com o jogo fechado, senão quando ele
+fechar.
 
 ## Configurações
 

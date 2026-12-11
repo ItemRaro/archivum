@@ -6,6 +6,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/ItemRaro/archivum/internal/i18n"
 	"github.com/ItemRaro/archivum/internal/testutil"
@@ -169,33 +170,58 @@ func TestWailsAddonInstall(t *testing.T) {
 	if _, err := os.Stat(filepath.Join(dir, "Grid")); !os.IsNotExist(err) {
 		t.Fatal("preview installed")
 	}
+	// every addon process goes to the queue; with the game open it waits
 	running = true
-	if r := a.InstallZip(name, z, false, "", false); !strings.Contains(r.Err, "4242") {
+	if r := a.InstallZip(name, z, false, "", false); r.Err != "" || r.Queue != "waiting" || !strings.Contains(r.Out, "Queued") {
 		t.Fatalf("install while running: %+v", r)
 	}
+	if _, err := os.Stat(filepath.Join(dir, "Grid")); !os.IsNotExist(err) {
+		t.Fatal("installed while the game runs")
+	}
 	running = false
-	if r := a.InstallZip(name, z, false, "", false); r.Err != "" {
-		t.Fatalf("install: %+v", r)
+	if r := a.QueueRun(name); r.Err != "" || r.Queue != "started" {
+		t.Fatalf("queue run: %+v", r)
+	}
+	if w := a.QueueWait(name, time.Minute); w.Err != "" || !strings.Contains(w.Out, "[1/1] Install Grid 7") || !strings.Contains(w.Out, "Installed: Grid") {
+		t.Fatalf("queue log: %+v", w)
 	}
 	if _, err := os.Stat(filepath.Join(dir, "Grid", "g.lua")); err != nil {
 		t.Fatal("not installed:", err)
+	}
+	// game closed: the queue starts right away
+	z2 := writeZip(t, map[string]string{"Bag/Bag.toc": "## Title: Bag\n## Version: 2\n"})
+	if r := a.InstallZip(name, z2, false, "", false); r.Err != "" || r.Queue != "started" {
+		t.Fatalf("install: %+v", r)
+	}
+	if w := a.QueueWait(name, time.Minute); !strings.Contains(w.Out, "Installed: Bag") {
+		t.Fatalf("queue log: %+v", w)
 	}
 	evil := writeZip(t, map[string]string{"Grid/Grid.toc": "x", "../evil/evil.toc": "x"})
 	if r := a.InstallZip(name, evil, true, "", false); r.Err == "" {
 		t.Fatalf("hostile zip accepted: %+v", r)
 	}
 	running = true
-	if r := a.Uninstall(name, []string{"Grid"}); !strings.Contains(r.Err, "4242") {
+	if r := a.Uninstall(name, []string{"Grid"}, "Grid"); r.Err != "" || r.Queue != "waiting" {
 		t.Fatalf("uninstall while running: %+v", r)
 	}
+	if _, err := os.Stat(filepath.Join(dir, "Grid")); err != nil {
+		t.Fatal("uninstalled while the game runs")
+	}
 	running = false
-	if r := a.Uninstall(name, []string{"Grid"}); r.Err != "" || !strings.Contains(r.Out, "archivum-trash") {
-		t.Fatalf("uninstall: %+v", r)
+	if r := a.QueueRun(name); r.Queue != "started" {
+		t.Fatalf("queue run: %+v", r)
+	}
+	if w := a.QueueWait(name, time.Minute); w.Err != "" || !strings.Contains(w.Out, "Uninstall Grid") || !strings.Contains(w.Out, "archivum-trash") {
+		t.Fatalf("uninstall: %+v", w)
 	}
 	if _, err := os.Stat(filepath.Join(dir, "Grid")); !os.IsNotExist(err) {
 		t.Fatal("still installed")
 	}
-	if r := a.Uninstall(name, []string{"../WTF"}); r.Err == "" {
+	st, err := a.QueueState(name)
+	if err != nil || len(st.Items) != 0 || len(st.History) != 3 || st.History[0].Kind != "uninstall" || st.History[0].Trash == "" || st.Running {
+		t.Fatalf("queue state: %+v %v", st, err)
+	}
+	if r := a.Uninstall(name, []string{"../WTF"}, ""); r.Err == "" {
 		t.Fatal("uninstall accepted a path")
 	}
 }
@@ -244,8 +270,11 @@ func TestWailsAddonQueue(t *testing.T) {
 		t.Fatalf("remove: %+v", r)
 	}
 	running = false
-	if r := a.QueueRun(name); r.Err != "" || !strings.Contains(r.Out, "installed 1, failed 0") {
+	if r := a.QueueRun(name); r.Err != "" || r.Queue != "started" {
 		t.Fatalf("run: %+v", r)
+	}
+	if w := a.QueueWait(name, time.Minute); !strings.Contains(w.Out, "installed 1, failed 0") {
+		t.Fatalf("run log: %+v", w)
 	}
 	if _, err := os.Stat(filepath.Join(dir, "Grid", "Grid.toc")); err != nil {
 		t.Fatal(err)

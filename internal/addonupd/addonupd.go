@@ -67,12 +67,32 @@ type Result struct {
 	Status string `json:"status"`
 	Latest *File  `json:"latest,omitempty"`
 	Err    string `json:"err,omitempty"`
+	// NeedsLink: archivum can't tie the addon to a working CurseForge
+	// project (none known, the id has no files, or no file for this game
+	// from an id archivum didn't install itself): the user should link it.
+	NeedsLink bool `json:"needsLink"`
+	// Backup = the version the newest backup lists (AttachBackup).
+	Backup *BackupVersion `json:"backup,omitempty"`
+}
+
+// BackupVersion compares the installed addon (AddOns folder) with a
+// backup's addon list.
+type BackupVersion struct {
+	Backup  string `json:"backup"`  // backup file name
+	Version string `json:"version"` // .toc version in the backup ("" = the backup doesn't list the addon)
+	Listed  bool   `json:"listed"`  // the backup lists the addon
+	Same    bool   `json:"same"`    // installed version == backup version
+	// File is the CurseForge file holding the backup's version (nil =
+	// unknown: no project, or no file with that version among the newest).
+	File *File `json:"file,omitempty"`
 }
 
 // Addons groups an installed list (addons.Scan + install records) into
 // addons and finds each one's CurseForge project. links are the user's
-// (main folder in lower case -> project id).
-func Addons(list []addons.Addon, links map[string]int) []Addon {
+// (main folder in lower case -> project id); known are projects archivum
+// installed from earlier whose folders changed since (no file id then).
+// Order: install record > user link > known > .toc id.
+func Addons(list []addons.Addon, links, known map[string]int) []Addon {
 	keys := addons.GroupKeys(list)
 	byKey := map[string]*Addon{}
 	var order []string
@@ -106,18 +126,26 @@ func Addons(list []addons.Addon, links map[string]int) []Addon {
 	for _, k := range order {
 		g := *byKey[k]
 		sort.Strings(g.Folders)
+		userLink, knownMod := 0, 0
+		for _, f := range g.Folders {
+			if id := links[strings.ToLower(f)]; id > 0 && userLink == 0 {
+				userLink = id
+			}
+			if id := known[strings.ToLower(f)]; id > 0 && knownMod == 0 {
+				knownMod = id
+			}
+		}
+		// The user's link beats the .toc id: it is how a wrong or dead
+		// project id in a .toc gets fixed.
 		switch {
 		case srcMod[k] > 0:
 			g.ModID, g.FileID, g.Via = srcMod[k], srcFile[k], "archivum"
+		case userLink > 0:
+			g.ModID, g.Via = userLink, "link"
+		case knownMod > 0:
+			g.ModID, g.Via = knownMod, "archivum"
 		case tocMod[k] > 0:
 			g.ModID, g.Via = tocMod[k], "toc"
-		default:
-			for _, f := range g.Folders {
-				if id := links[strings.ToLower(f)]; id > 0 {
-					g.ModID, g.Via = id, "link"
-					break
-				}
-			}
 		}
 		out = append(out, g)
 	}
@@ -253,7 +281,32 @@ func (c Checker) Check(ctx context.Context, list []Addon, build string, refresh,
 			r.Latest = &f
 			r.Status = Decide(a, cffile.Info{FileID: f.ID, DisplayName: f.Name, FileName: f.FileName})
 		}
+		r.NeedsLink = needsLink(r)
 		out = append(out, r)
+	}
+	return out
+}
+
+// needsLink: see Result.NeedsLink.
+func needsLink(r Result) bool {
+	switch {
+	case r.Status == Unlinked:
+		return true
+	case r.Via == "archivum":
+		return false // the file archivum installed came from that project
+	case r.Status == NoFile:
+		return true
+	case r.Status == Unknown && r.Err == ErrNoFiles.Error():
+		return true
+	}
+	return false
+}
+
+// compact keeps what a backup lookup needs of the project's files.
+func compact(files []cffile.Info) []File {
+	out := make([]File, 0, len(files))
+	for _, f := range files {
+		out = append(out, File{ID: f.FileID, Name: f.DisplayName, FileName: f.FileName, Created: f.Created, Versions: f.GameVersions})
 	}
 	return out
 }
@@ -293,6 +346,7 @@ func (c Checker) fetch(ctx context.Context, mods map[int]bool, build string, now
 					e.Latest = &File{ID: f.FileID, Name: f.DisplayName, FileName: f.FileName, Created: f.Created,
 						Versions: f.GameVersions}
 				}
+				e.Files = compact(files)
 				mu.Lock()
 				out[id] = e
 				mu.Unlock()
@@ -337,6 +391,9 @@ type entry struct {
 	Checked time.Time `json:"checked"`
 	Latest  *File     `json:"latest,omitempty"`
 	Err     string    `json:"err,omitempty"`
+	// Files are the project's newest files (any game version, betas too):
+	// where the file of a backup's version is looked up.
+	Files []File `json:"files,omitempty"`
 }
 
 type cacheFile struct {

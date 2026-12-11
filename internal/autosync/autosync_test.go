@@ -163,3 +163,72 @@ func TestRun(t *testing.T) {
 		t.Fatalf("syncs %d exits %d", syncs.Load(), exits.Load())
 	}
 }
+
+// TestRunInstantExit: with WaitExit the game's exit is handled the moment
+// the process ends, not on the next poll and without the settle wait.
+func TestRunInstantExit(t *testing.T) {
+	var running atomic.Bool
+	running.Store(true)
+	gone := make(chan struct{})
+	exitAt := make(chan time.Time, 1)
+	waits := atomic.Int32{}
+	s := &Scheduler{Poll: time.Hour, Interval: time.Hour, Settle: time.Hour,
+		Running: running.Load,
+		WaitExit: func(ctx context.Context) error {
+			waits.Add(1)
+			select {
+			case <-gone:
+				return nil
+			case <-ctx.Done():
+				return ctx.Err()
+			}
+		},
+		Exit: func(context.Context) { exitAt <- time.Now() },
+		Sync: func(context.Context) {}}
+	ctx, cancel := context.WithCancel(context.Background())
+	done := make(chan struct{})
+	go func() { s.Run(ctx); close(done) }()
+	time.Sleep(30 * time.Millisecond) // first poll: game running, waiter started
+	closed := time.Now()
+	running.Store(false)
+	close(gone)
+	select {
+	case at := <-exitAt:
+		if d := at.Sub(closed); d > time.Second {
+			t.Fatalf("exit handled after %v", d)
+		}
+	case <-time.After(5 * time.Second):
+		t.Fatal("exit not handled without a poll")
+	}
+	cancel()
+	<-done
+	if n := waits.Load(); n != 1 {
+		t.Fatalf("WaitExit called %d times, want 1", n)
+	}
+}
+
+// A WaitExit that can't wait leaves the exit to the poll + settle wait.
+func TestRunWaitExitUnsupported(t *testing.T) {
+	var running atomic.Bool
+	running.Store(true)
+	var exits atomic.Int32
+	s := &Scheduler{Poll: 5 * time.Millisecond, Interval: time.Hour, Settle: 20 * time.Millisecond,
+		Running:  running.Load,
+		WaitExit: func(context.Context) error { return context.Canceled },
+		Exit:     func(context.Context) { exits.Add(1) },
+		Sync:     func(context.Context) {}}
+	ctx, cancel := context.WithCancel(context.Background())
+	done := make(chan struct{})
+	go func() { s.Run(ctx); close(done) }()
+	time.Sleep(30 * time.Millisecond)
+	running.Store(false)
+	deadline := time.Now().Add(5 * time.Second)
+	for exits.Load() == 0 && time.Now().Before(deadline) {
+		time.Sleep(5 * time.Millisecond)
+	}
+	cancel()
+	<-done
+	if exits.Load() != 1 {
+		t.Fatalf("exits = %d", exits.Load())
+	}
+}

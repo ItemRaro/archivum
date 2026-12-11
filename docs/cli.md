@@ -419,8 +419,10 @@ into place. Folders that are already installed are only replaced after you
 confirm (or with `--yes`), and the old ones are **moved** to
 `Interface/archivum-trash/<time>/`, not deleted (only `config trash-days`
 empties old trash folders). `--dry-run` only shows
-what would be installed. Refused while the game is running, unless you
-add `--queue` (see below). In WTF only archivum's addon list
+what would be installed. Like every addon change, the install goes
+through the [queue](#archivum-addons-queue--g-game---remove-id---run):
+with the game closed it runs right away and prints each step; with the
+game open it waits for the game to close. `--queue` only queues it. In WTF only archivum's addon list
 (`WTF/archivum/addons.json`) changes: it records where each installed
 folder came from (zip name and SHA-256, CurseForge link and IDs, time; see
 [backups](backups.md#the-addon-list-inside-wtf)). Saved addon settings are
@@ -493,34 +495,84 @@ install from a link fails.
 
 ### `archivum addons queue [-g game] [--remove <id>...] [--run]`
 
-The install queue: while the game runs, `archivum addons install <zip>
---queue` writes nothing into `AddOns`. The zip is checked as above and a
-**copy** goes into archivum's data folder (`~/.local/share/archivum/queue/`
-or `%LOCALAPPDATA%\archivum\queue\`), never into AddOns/WTF. If it would
-replace installed folders, you confirm that when queueing. When the game
-closes, the tray app first takes the game-exit backup (the rollback point),
-then installs the queue (each copy is checked again: SHA-256 + the whole
-zip), then syncs, and tells you the result. If the game opens again
+Every addon change -- `install`, `update`, `match-backup`, `uninstall`,
+and the same buttons in the window -- goes through this queue, whether the
+game runs or not. With the game closed the command runs the queue right
+away; with the game open nothing is written into `AddOns` and the queue
+runs the moment the game closes. `--queue` on those commands only queues.
+
+- A zip you picked is checked as above and a **copy** goes into
+  archivum's data folder (`~/.local/share/archivum/queue/` or
+  `%LOCALAPPDATA%\archivum\queue\`), never into AddOns/WTF. If it would
+  replace installed folders, you confirm that when queueing.
+- Updates and backup matches are queued as their CurseForge link and
+  **downloaded when the item runs** (no network work while you play).
+- The same change is not queued twice (same zip, same link, same folders
+  to remove): `Already queued (id ...)`.
+
+When the game closes, the tray app sees it at once (it waits on the game's
+process instead of checking it every 30 seconds), takes the game-exit
+backup (the rollback point), runs the queue, then syncs, and tells you the
+result. Each item is checked again right before it is installed (SHA-256
+of the copy, the whole zip, the game version). If the game opens again
 midway it stops and the rest stays queued; a failed item stays in the
 queue with the reason. The queue survives restarts.
 
-With no options it lists the game's queue (id, time, zip, folders).
-`--remove <id>` drops items (and deletes their copies); `--run` installs
-the queue now (game closed).
+A run prints every step:
 
-### `archivum addons outdated [-g game] [--json] [--refresh] [--offline]`
+```
+Addon queue of forever: 2 item(s).
+[1/2] Update DialogKey 1.2.62 -> DialogKey-1.2.63
+  downloading from CurseForge (project 1093429, file 7316021)
+  downloaded DialogKey-1.2.63.zip (312.4 KiB)
+  zip checked: 1 addon folder(s), 14 files, 1.1 MiB unpacked
+  CurseForge file: DialogKey-1.2.63.zip, updated 2026-12-08, for WoW 1.60.1
+  DialogKey: 1.2.62 -> 1.2.63
+  Installed: DialogKey
+  Old folders moved to: .../Interface/archivum-trash/2026-12-10_140102Z
+  done in 1.3 s
+[2/2] Uninstall Grid
+  Moved to .../Interface/archivum-trash/2026-12-10_140103Z: Grid
+  done in 0.0 s
+
+Queue finished in 1.4 s: 1 updated, 1 removed.
+Install queue: installed 2, failed 0.
+```
+
+With no options it lists the game's queue (id, time, what it does,
+folders, zip or link, last error). `--remove <id>` drops items (and
+deletes their copies); `--run` runs the queue now (game closed). The last
+50 finished items are kept in `history.json` next to the queue (the
+window's Queue page shows them).
+
+### `archivum addons outdated [-g game] [--json] [--refresh] [--offline] [--backup ref]`
 
 Asks CurseForge, for every installed addon, which is the newest **release**
 (not beta/alpha) made for this game's version (the same major.minor as the
 game build, e.g. 1.60 for WoW Forever) and compares it with what is
-installed. No API key is needed: archivum uses the public endpoint of the
+installed. The installed version is **always** the one in the addon's
+folder in `AddOns` (its `.toc`), never a version archivum remembers: an
+addon changed by hand or by another tool shows its real version. No API key is needed: archivum uses the public endpoint of the
 CurseForge site, one request per addon, a few at a time. If CurseForge
 doesn't answer, that addon just shows "unknown".
 
 The CurseForge project of an addon comes from, in order: archivum's own
-install record (addons installed from a CurseForge link), the addon's
-`.toc` (`## X-Curse-Project-ID`), or a link you set with `addons link`.
-Addons with none of these show "no CurseForge link".
+install record (addons installed from a CurseForge link; the project is
+kept even after the folder changed), a link you set with `addons link`,
+or the addon's `.toc` (`## X-Curse-Project-ID`). Addons with none of these
+show "no CurseForge link". When archivum can't tie an addon to a working
+CurseForge page (no project, a project id without files, or no file for
+this game from an id it didn't install itself), the list ends with those
+addons and how to link them.
+
+The **BACKUP** column compares the installed version with the addon list
+of your newest backup (`--backup` picks another: `latest`, a number or a
+file): `= 1.2` means the same version, `1.1` another one, `-` not in the
+backup. When they differ archivum looks for the CurseForge file with the
+backup's version (the exact file when the backup recorded it, else a file
+of the project with that version in its name) so
+[`match-backup`](#archivum-addons-match-backup--g-game-namefolder----all---backup-ref---yes---queue)
+can put it back.
 
 How it compares: when archivum installed the addon from CurseForge it
 knows the file, so a newer file id = update. Otherwise the `.toc`
@@ -533,20 +585,33 @@ Answers are kept for 6 hours in archivum's data folder
 the kept answers (what the window shows when a page opens). `--json` is
 for scripts.
 
-### `archivum addons update [-g game] <name|folder>... | --all [--yes] [--refresh]`
+### `archivum addons update [-g game] <name|folder>... | --all [--yes] [--refresh] [--queue]`
 
-Updates addons to the newest file found by `outdated`: it is downloaded
-from the CurseForge link and installed exactly like `addons install
-<link>` (zip checks, game-version check, old folders to the trash, the
-install recorded in the addon list, so the next check compares by file).
-While the game runs the updates go to the install queue instead. `--all`
-updates every addon with an update available ("maybe" ones only when named).
-Asks before starting unless `--yes`.
+Updates addons to the newest file found by `outdated`. Each update goes to
+the queue as its CurseForge link; when the queue runs (now, or when the
+game closes) the file is downloaded and installed exactly like `addons
+install <link>` (zip checks, game-version check, old folders to the trash,
+the install recorded in the addon list, so the next check compares by
+file). `--all` updates every addon with an update available ("maybe" ones
+only when named). Asks before starting unless `--yes`.
+
+### `archivum addons match-backup [-g game] <name|folder>... | --all [--backup ref] [--yes] [--queue]`
+
+Puts back the version of an addon that your newest backup (or `--backup`)
+lists, instead of updating to the newest: for an addon whose `AddOns`
+version differs from the backup's, or one the backup lists that isn't
+installed. archivum needs the CurseForge file: the exact one the backup
+recorded (archivum installed it), or a file of the addon's project whose
+name carries that version. Without a CurseForge link it says to link the
+addon first. Like updates, it goes through the queue (download when it
+runs). `--all` matches every addon that differs and can be matched.
 
 ### `archivum addons link [-g game] <folder|name> <project id|link>` / `--remove <folder|name>`
 
-Ties an addon whose files don't name its CurseForge project to one, so
-`outdated` can check it. Give the **Project ID** shown on the addon's
+Ties an addon to its CurseForge project, so `outdated` can check it and
+`match-backup` can find the backup's version. Use it for addons whose
+files don't name their project, or to replace a wrong or dead project id
+in a `.toc` (your link wins). Give the **Project ID** shown on the addon's
 CurseForge page (in "About this Project"), a
 `https://www.curseforge.com/projects/<id>` link or a CurseForge download
 link. Addon page links (`/wow/addons/<name>`) don't carry the id and are
@@ -555,11 +620,11 @@ too. The link is kept in `WTF/archivum/addons.json` (so it travels with
 backups) until `--remove`. Refused while the game runs, like every write
 into WTF.
 
-### `archivum addons uninstall [-g game] <folder>... [--yes]`
+### `archivum addons uninstall [-g game] <folder>... [--yes] [--queue]`
 
 Moves the addon folders to `Interface/archivum-trash/<time>/` (undo = move
-them back into `AddOns`). The addon's saved settings in WTF stay. Refused
-while the game is running.
+them back into `AddOns`). The addon's saved settings in WTF stay. Goes
+through the queue: right away with the game closed, else when it closes.
 
 ## Settings
 

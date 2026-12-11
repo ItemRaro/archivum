@@ -11,6 +11,7 @@
 package wui
 
 import (
+	"context"
 	"encoding/base64"
 	"errors"
 	"fmt"
@@ -38,6 +39,9 @@ type Backend struct {
 	Run func(args ...string) (string, error)
 	// Running reports whether the game exe is running (proc.Running).
 	Running func(exe string) (running bool, pid int, supported bool)
+	// WaitExit blocks until process pid ends (proc.WaitExit); nil = the
+	// tray timer finds the game's exit by polling.
+	WaitExit func(ctx context.Context, pid int) error
 	// LoadConfig reads archivum.json (config.DefaultPath + config.Load).
 	LoadConfig func() (*config.Config, error)
 	// Launcher returns the command that opens a game's launcher and where
@@ -72,6 +76,12 @@ type App struct {
 	uris        []string       // received curseforge:// links not shown yet (under mu)
 	friendFile  string         // friend's backup chosen in the file dialog (under mu)
 	export      *pendingExport // export waiting for "replace?" (under mu)
+
+	// ro runs read-only CLI commands (the cached update check) without
+	// waiting for a long command such as a queue run.
+	ro    func(args ...string) (string, error)
+	qmu   sync.Mutex
+	qruns map[string]*queueRun // game -> its queue run (under qmu)
 }
 
 // receiveURI queues a link handed over by the desktop (at start or from
@@ -109,6 +119,7 @@ func (a *App) TakeURI() string {
 func New(b Backend) *App {
 	// The timer runs CLI commands from its own goroutine: one command at a
 	// time, so a background sync never overlaps a click's backup/restore.
+	ro := b.Run
 	if run := b.Run; run != nil {
 		var mu sync.Mutex
 		b.Run = func(args ...string) (string, error) {
@@ -117,7 +128,7 @@ func New(b Backend) *App {
 			return run(args...)
 		}
 	}
-	a := &App{b: b, lang: i18n.FromLocale(b.Locale), icons: map[string]iconCache{}}
+	a := &App{b: b, lang: i18n.FromLocale(b.Locale), icons: map[string]iconCache{}, ro: ro, qruns: map[string]*queueRun{}}
 	if cfg, err := b.LoadConfig(); err == nil && cfg.Language != "" {
 		a.lang = cfg.Language
 	}
@@ -165,6 +176,9 @@ type Result struct {
 	// OtherVersion: the addon was refused because it is made for another
 	// game version; the page may offer to install it anyway.
 	OtherVersion bool `json:"otherVersion,omitempty"`
+	// Queue: what happens to a queued addon process: "started" (the queue
+	// runs now, see the Queue page), "waiting" (the game is open), "".
+	Queue string `json:"queue,omitempty"`
 }
 
 func result(out string, err error) Result {

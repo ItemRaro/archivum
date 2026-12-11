@@ -183,6 +183,32 @@ type addonFile struct {
 	// user chose, for addons whose .toc has no X-Curse-Project-ID and that
 	// archivum didn't install. Kept until the user removes it.
 	Links map[string]int `json:"links,omitempty"`
+	// Projects keeps the CurseForge project of folders archivum installed
+	// from CurseForge after their install record was dropped (the folder's
+	// version changed by hand or by another tool): the file is unknown
+	// then, the project isn't.
+	Projects map[string]int `json:"projects,omitempty"`
+}
+
+// AddonProjects returns the CurseForge projects archivum knows from its own
+// installs (folder in lower case -> project id), also for folders whose
+// version changed since (their install record no longer applies).
+func (s *Service) AddonProjects() map[string]int {
+	var prev addonFile
+	out := map[string]int{}
+	if old, err := os.ReadFile(s.AddonManifestPath()); err == nil && json.Unmarshal(old, &prev) == nil && prev.Flavor == s.Inst.Flavor {
+		for k, v := range prev.Projects {
+			if v > 0 && k != "" {
+				out[strings.ToLower(k)] = v
+			}
+		}
+		for _, a := range prev.Addons {
+			if a.Source != nil && a.Source.Kind == addons.SourceCurseForge && a.Source.ModID > 0 {
+				out[strings.ToLower(a.Folder)] = a.Source.ModID
+			}
+		}
+	}
+	return out
 }
 
 // AddonLinks returns the CurseForge links the user set (folder in lower
@@ -250,14 +276,15 @@ func (s *Service) writeAddonManifest(installed []string, src addons.Source, edit
 	if len(installed) > 0 {
 		addons.SetSource(list, installed, src)
 	}
+	projects := keptProjects(prev, list)
 	// Only rewrite when the addon set changed, so an untouched WTF stays
 	// byte-identical (no false "changed" for backups or sync).
 	// Compared as saved (JSON): fields kept out of the file (Deps) must not
 	// count, or every backup would rewrite it.
-	if havePrev && sameJSON(prev.Addons, list) && sameLinks(prev.Links, links) {
+	if havePrev && sameJSON(prev.Addons, list) && sameLinks(prev.Links, links) && sameLinks(prev.Projects, projects) {
 		return list, nil
 	}
-	data, err := json.MarshalIndent(addonFile{s.now().UTC(), s.Inst.Flavor, list, links}, "", "  ")
+	data, err := json.MarshalIndent(addonFile{s.now().UTC(), s.Inst.Flavor, list, links, projects}, "", "  ")
 	if err != nil {
 		return nil, err
 	}
@@ -269,6 +296,34 @@ func (s *Service) writeAddonManifest(installed []string, src addons.Source, edit
 		return nil, err
 	}
 	return list, os.Rename(tmp, p)
+}
+
+// keptProjects: the projects of installed folders that lost their install
+// record (see addonFile.Projects); folders with a record or no longer
+// installed drop out.
+func keptProjects(prev addonFile, list []addons.Addon) map[string]int {
+	now := map[string]bool{}
+	for _, a := range list {
+		if a.Source == nil {
+			now[strings.ToLower(a.Folder)] = true
+		}
+	}
+	out := map[string]int{}
+	for k, v := range prev.Projects {
+		if k = strings.ToLower(k); v > 0 && now[k] {
+			out[k] = v
+		}
+	}
+	for _, a := range prev.Addons {
+		k := strings.ToLower(a.Folder)
+		if a.Source != nil && a.Source.Kind == addons.SourceCurseForge && a.Source.ModID > 0 && now[k] {
+			out[k] = a.Source.ModID
+		}
+	}
+	if len(out) == 0 {
+		return nil
+	}
+	return out
 }
 
 func sameLinks(a, b map[string]int) bool {

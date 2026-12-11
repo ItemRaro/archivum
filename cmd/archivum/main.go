@@ -897,6 +897,8 @@ func (a *app) addons(args []string) error {
 			return a.addonsUpdate(args[1:])
 		case "link":
 			return a.addonsLink(args[1:])
+		case "match-backup":
+			return a.addonsMatchBackup(args[1:])
 		}
 	}
 	fs := flag.NewFlagSet("addons", flag.ContinueOnError)
