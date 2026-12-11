@@ -9,6 +9,8 @@ e o projeto usa [Versionamento Semântico](https://semver.org/lang/pt-BR/spec/v2
 
 ## [Unreleased]
 
+## [0.10.0-beta] - 2026-12-11
+
 ### Adicionado
 - **Atualizar todos**: Addons > Gerenciar tem **Atualizar todos (N)** (a
   confirmação lista cada addon com a versão atual e a nova); na linha de
@@ -696,7 +698,8 @@ Primeira versão: backup e restauração locais da pasta WTF.
 - Documentação em inglês e português, e CI que gera binários estáticos para
   Linux (amd64, arm64) e Windows.
 
-[Unreleased]: https://github.com/ItemRaro/archivum/compare/v0.9.0-beta...main
+[Unreleased]: https://github.com/ItemRaro/archivum/compare/v0.10.0-beta...main
+[0.10.0-beta]: https://github.com/ItemRaro/archivum/releases/tag/v0.10.0-beta
 [0.9.0-beta]: https://github.com/ItemRaro/archivum/releases/tag/v0.9.0-beta
 [0.8.1-beta]: https://github.com/ItemRaro/archivum/releases/tag/v0.8.1-beta
 [0.8.0-beta]: https://github.com/ItemRaro/archivum/releases/tag/v0.8.0-beta
