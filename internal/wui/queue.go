@@ -179,14 +179,14 @@ func (a *App) QueueState(game string) (QueueState, error) {
 	st.GameRunning, st.PID, _ = a.b.Running(svc.Inst.Exe)
 	items, err := addonQueue().For(svc.Inst.Name)
 	for _, it := range items {
-		st.Items = append(st.Items, queueItem(it))
+		st.Items = append(st.Items, a.queueItem(it))
 	}
 	hist, herr := addonQueue().History(svc.Inst.Name)
 	for i, h := range hist {
 		if i >= 20 {
 			break
 		}
-		st.History = append(st.History, QueueRecord{Kind: h.Kind, Label: h.Label, Finished: h.Finished.Local().Format("2006-01-02 15:04:05"),
+		st.History = append(st.History, QueueRecord{Kind: h.Kind, Label: a.queueLabel(h.Kind, h.Title, h.From, h.To, h.Label), Finished: h.Finished.Local().Format("2006-01-02 15:04:05"),
 			Seconds: h.Seconds, Installed: nonNil(h.Installed), Moved: nonNil(h.Moved), Trash: h.Trash, Error: h.Error})
 	}
 	a.qmu.Lock()
@@ -203,9 +203,30 @@ func (a *App) QueueState(game string) (QueueState, error) {
 	return st, err
 }
 
-func queueItem(it addonqueue.Item) QueueItem {
-	return QueueItem{ID: it.ID, Kind: it.KindOf(), Label: it.Label(), Name: it.Name, Added: it.Added.Local().Format("2006-01-02 15:04"),
+func (a *App) queueItem(it addonqueue.Item) QueueItem {
+	return QueueItem{ID: it.ID, Kind: it.KindOf(), Label: a.queueLabel(it.KindOf(), it.DisplayName(), it.From, it.To, it.Label()), Name: it.Name, Added: it.Added.Local().Format("2006-01-02 15:04"),
 		Folders: nonNil(it.Folders), Replace: it.Replace, Download: it.Download(), State: it.State, Error: it.Error}
+}
+
+// queueLabel is a queue item's one-line title in the window's language
+// ("Atualizar DialogKey 1.2.62 -> 1.2.63"); english = the CLI's label,
+// used for history records from before the title was kept.
+func (a *App) queueLabel(kind, name, from, to, english string) string {
+	if name == "" {
+		return english
+	}
+	var verb string
+	switch kind {
+	case addonqueue.KindUpdate:
+		verb = a.t("qkind_update")
+	case addonqueue.KindBackup:
+		verb = a.t("qkind_backup") + ":"
+	case addonqueue.KindUninstall:
+		verb = a.t("qkind_uninstall")
+	default:
+		verb = a.t("qkind_install")
+	}
+	return verb + " " + name + addonqueue.Versions(from, to)
 }
 
 func nonNil(s []string) []string {

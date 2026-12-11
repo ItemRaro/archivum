@@ -93,6 +93,14 @@ func (it Item) Download() bool {
 
 // Label is a one-line description: "Update DialogKey 1.2.62 -> 1.2.63".
 func (it Item) Label() string {
+	name := it.DisplayName()
+	verb := map[string]string{KindInstall: "Install", KindUpdate: "Update", KindBackup: "Match backup:", KindUninstall: "Uninstall"}[it.KindOf()]
+	return verb + " " + name + Versions(it.From, it.To)
+}
+
+// DisplayName is the addon's name for the user: title, else zip name,
+// else the folders.
+func (it Item) DisplayName() string {
 	name := it.Title
 	if name == "" {
 		name = it.Name
@@ -100,17 +108,20 @@ func (it Item) Label() string {
 	if name == "" {
 		name = strings.Join(it.Folders, ", ")
 	}
-	verb := map[string]string{KindInstall: "Install", KindUpdate: "Update", KindBackup: "Match backup:", KindUninstall: "Uninstall"}[it.KindOf()]
-	s := verb + " " + name
+	return name
+}
+
+// Versions is " from -> to" (or just the one known, or "").
+func Versions(from, to string) string {
 	switch {
-	case it.From != "" && it.To != "":
-		s += " " + it.From + " -> " + it.To
-	case it.To != "":
-		s += " " + it.To
-	case it.From != "":
-		s += " " + it.From
+	case from != "" && to != "":
+		return " " + from + " -> " + to
+	case to != "":
+		return " " + to
+	case from != "":
+		return " " + from
 	}
-	return s
+	return ""
 }
 
 // Queue is the queue folder (zip copies + queue.json + history.json).
@@ -724,7 +735,10 @@ type Record struct {
 	ID        string    `json:"id"`
 	Game      string    `json:"game"`
 	Kind      string    `json:"kind"`
-	Label     string    `json:"label"`
+	Label     string    `json:"label"` // English (CLI)
+	Title     string    `json:"title,omitempty"`
+	From      string    `json:"from,omitempty"`
+	To        string    `json:"to,omitempty"`
 	Finished  time.Time `json:"finished"`
 	Seconds   float64   `json:"seconds"`
 	Installed []string  `json:"installed,omitempty"`
@@ -766,6 +780,7 @@ func (q Queue) readHistory() ([]Record, error) {
 func (q Queue) remember(o Outcome) error {
 	rs, _ := q.readHistory()
 	r := Record{ID: o.Item.ID, Game: o.Item.Game, Kind: o.Item.KindOf(), Label: o.Item.Label(),
+		Title: o.Item.DisplayName(), From: o.Item.From, To: o.Item.To,
 		Finished: time.Now().UTC().Truncate(time.Second), Seconds: float64(o.Took.Milliseconds()) / 1000,
 		Installed: o.Installed, Moved: o.Moved, Trash: o.Trash}
 	if o.Err != nil {
