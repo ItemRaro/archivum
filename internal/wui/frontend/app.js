@@ -307,6 +307,7 @@ function backupRow(g, b, i) {
         el("span.muted", {}, (b.build || "-") + "  " + b.size)),
       b.note ? el("div.note", {}, b.note) : null),
     btn(t("restore"), () => restoreFlow(g, b.file, false)),
+    customBtn(g, b.file),
     exportBtn(g, b.file),
     btn(t("delete"), () => deleteFlow(g, b.file), "danger"));
 }
@@ -343,6 +344,53 @@ async function restoreFlow(g, file, keepConf) {
   if (!(await ask(t("restore_preview"), body, t("restore_confirm")))) return;
   const r = await call("Restore", g.name, file, keepConf, false);
   output(r);
+  render();
+}
+
+function customBtn(g, file) {
+  const b = btn(t("restore_custom"), () => customFlow(g, file));
+  b.title = t("custom_tip");
+  return b;
+}
+
+// customFlow = custom restore: mark the addons whose settings come back
+// (and whether this PC's graphics/sound stay), then the usual preview.
+async function customFlow(g, file, picked, keepConf = true, warn = false) {
+  const list = await call("RestoreAddons", g.name, file);
+  if (!list || list.length === 0) { output({ err: t("custom_empty") }); return; }
+  const chosen = new Set(picked || []);
+  const boxes = [];
+  const row = (c) => {
+    const box = el("input", { type: "checkbox", checked: chosen.has(c.key) });
+    box.dataset.key = c.key;
+    boxes.push(box);
+    const where = c.characters > 0 ? t("custom_chars", c.characters) : t("custom_account");
+    const bits = [c.version, where, c.folders > 1 ? t("custom_folders", c.folders) : ""].filter(Boolean);
+    return el("label.check.choice", {}, box, el("span", {}, el("b", {}, c.name), " ",
+      el("span.muted.small", {}, bits.join(" · "))));
+  };
+  const section = (kind, head) => {
+    const items = list.filter((c) => c.kind === kind);
+    return items.length ? [el("h3.choice-head", {}, head), ...items.map(row)] : [];
+  };
+  const setAll = (on) => boxes.forEach((b) => { b.checked = on; });
+  const conf = el("input", { type: "checkbox", id: "customconf", checked: keepConf });
+  const body = [el("p", {}, t("custom_help", file))];
+  if (warn) body.push(el("p.warn-text", {}, t("custom_none")));
+  body.push(el("div.row", {}, btn(t("custom_all"), () => setAll(true)), btn(t("custom_clear"), () => setAll(false))),
+    el("div.choices", {}, section("addon", t("custom_addons")), section("other", t("custom_other")),
+      section("game", t("custom_game"))),
+    el("p.muted.small", {}, t("custom_conf_help")),
+    el("label.check", {}, conf, t("keep_conf")));
+  if (!(await ask(t("custom_title"), body, t("custom_next")))) return;
+  const keys = boxes.filter((b) => b.checked).map((b) => b.dataset.key);
+  if (keys.length === 0) { customFlow(g, file, keys, conf.checked, true); return; }
+  const plan = await call("RestoreCustom", g.name, file, keys, conf.checked, true);
+  if (plan.err) { output(plan); return; }
+  const prev = [el("p", {}, t("custom_ask", keys.length, file)), el("pre.plan", {}, plan.out)];
+  if (!g.runCheck) prev.push(el("p.warn-text", {}, t("cant_check_running")));
+  if (!(await ask(t("restore_preview"), prev, t("restore_confirm")))) return;
+  output(await call("RestoreCustom", g.name, file, keys, conf.checked, false));
   render();
 }
 

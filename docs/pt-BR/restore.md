@@ -3,7 +3,8 @@
 > 🇺🇸 [English version](../restore.md)
 
 ```sh
-archivum restore <ref> [--char Nome] [--addon Nome] [--no-conf] [--dry-run] [--yes]
+archivum restore <ref> [--char Nome] [--addon Nome[,Nome...] [--conf]] [--no-conf] [--dry-run] [--yes]
+archivum restore <ref> --list-addons [--json]
 ```
 
 `<ref>` é `latest`, `undo`, um número de `archivum list`, ou um nome ou
@@ -46,6 +47,9 @@ de segurança, e rodar `undo` de novo volta para o outro estado.
 | `restore latest --char Lylleen-Cappin` | Só a pasta desse personagem, substituída por inteiro. |
 | `restore latest --addon WeakAuras` | Só `WeakAuras.lua` / `.lua.bak` em todas as pastas `SavedVariables` (conta e todos os personagens). Todo o resto fica intacto. |
 | `restore latest --addon WeakAuras --char Lylleen-Cappin` | Só o arquivo desse addon para esse personagem. |
+| `restore latest --list-addons` | Nada: lista os addons cujas configurações estão no backup, as opções da restauração personalizada. |
+| `restore latest --addon Details,EllesmereUI` | Restauração personalizada: as configurações desses addons, todas as pastas de cada um (os módulos do EllesmereUI também). O Config.wtf fica. |
+| `restore latest --addon Details --conf` | O mesmo e também o `Config.wtf` e os arquivos de controle do backup (gráficos, som). |
 
 `--char` aceita o nome como aparece no `archivum show` (`Lylleen-Cappin`),
 `Reino/Nome` (`91/Lylleen-Cappin`) ou `Conta/Reino/Nome`, sem diferenciar

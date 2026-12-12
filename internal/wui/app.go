@@ -13,6 +13,7 @@ package wui
 import (
 	"context"
 	"encoding/base64"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"net/url"
@@ -467,6 +468,86 @@ func (a *App) Restore(game, file string, keepConf, dryRun bool) Result {
 	args := []string{"restore", "-g", svc.Inst.Name, e.Path}
 	if keepConf {
 		args = append(args, "--no-conf")
+	}
+	if dryRun {
+		args = append(args, "--dry-run")
+	} else {
+		args = append(args, "--yes")
+	}
+	return result(a.b.Run(args...))
+}
+
+// RestoreChoice is one addon a custom restore can bring back (see
+// backup.AddonSetting; Kind: "addon", "other" = not in the backup's addon
+// list, "game" = Blizzard's own interface).
+type RestoreChoice struct {
+	Key        string `json:"key"`
+	Name       string `json:"name"`
+	Version    string `json:"version"`
+	Files      int    `json:"files"`
+	Characters int    `json:"characters"`
+	Folders    int    `json:"folders"`
+	Kind       string `json:"kind"`
+}
+
+// RestoreAddons lists the addons whose settings a backup holds
+// (`restore <file> --list-addons --json`), for the custom restore.
+func (a *App) RestoreAddons(game, file string) ([]RestoreChoice, error) {
+	svc, err := a.service(game)
+	if err != nil {
+		return nil, err
+	}
+	e, err := entry(svc, file)
+	if err != nil {
+		return nil, err
+	}
+	out, err := a.b.Run("restore", "-g", svc.Inst.Name, e.Path, "--list-addons", "--json")
+	if err != nil {
+		return nil, err
+	}
+	var list []backup.AddonSetting
+	if err := json.Unmarshal([]byte(out), &list); err != nil {
+		return nil, err
+	}
+	res := make([]RestoreChoice, 0, len(list))
+	for _, s := range list {
+		c := RestoreChoice{Key: s.Key, Name: s.Name, Version: s.Version, Files: s.Files,
+			Characters: s.Characters, Folders: len(s.Folders), Kind: "addon"}
+		switch {
+		case s.Key == backup.BlizzardKey:
+			c.Kind, c.Name = "game", a.t("custom_blizzard")
+		case !s.Listed:
+			c.Kind = "other"
+		}
+		res = append(res, c)
+	}
+	return res, nil
+}
+
+// RestoreCustom previews (dryRun) or runs a custom restore: only the
+// settings of the chosen addons (keys from RestoreAddons); keepConf false
+// also brings back the backup's Config.wtf (--conf).
+func (a *App) RestoreCustom(game, file string, keys []string, keepConf, dryRun bool) Result {
+	svc, err := a.service(game)
+	if err != nil {
+		return result("", err)
+	}
+	if msg := a.blocked(svc, "blocked_restore"); msg != "" {
+		return Result{Err: msg}
+	}
+	if len(keys) == 0 {
+		return Result{Err: a.t("custom_none")}
+	}
+	e, err := entry(svc, file)
+	if err != nil {
+		return result("", err)
+	}
+	args := []string{"restore", "-g", svc.Inst.Name, e.Path}
+	for _, k := range keys {
+		args = append(args, "--addon", k)
+	}
+	if !keepConf {
+		args = append(args, "--conf")
 	}
 	if dryRun {
 		args = append(args, "--dry-run")

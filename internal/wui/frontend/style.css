@@ -165,6 +165,10 @@ input.num { width: 120px; }
 .form { display: grid; grid-template-columns: max-content 1fr; gap: 10px 16px; align-items: center; max-width: 820px; }
 .form .row { margin: 0; }
 .check { display: flex; gap: 8px; align-items: center; margin-top: 10px; cursor: pointer; }
+/* custom restore: the backup's addons as a checklist */
+.choices { max-height: 40vh; overflow: auto; background: var(--input-bg); border: 1px solid var(--line); border-radius: 6px; padding: 4px 12px 10px; }
+.choices .check.choice { margin-top: 6px; }
+.choice-head { font-size: 13px; color: var(--muted); margin: 12px 0 2px; }
 
 /* cards */
 .cards { display: flex; flex-direction: column; gap: 12px; max-width: 980px; margin: 0 auto; }

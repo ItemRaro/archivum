@@ -9,6 +9,18 @@ e o projeto usa [Versionamento Semântico](https://semver.org/lang/pt-BR/spec/v2
 
 ## [Unreleased]
 
+### Adicionado
+- **Restauração personalizada**: cada backup no cartão do jogo (Jogos >
+  Detalhes) tem **Restaurar addons...**: o archivum lista os addons cujas
+  configurações estão no backup (addons de várias pastas numa linha só;
+  addons que não estavam instalados na época e a interface da Blizzard à
+  parte), você marca os que devem voltar e escolhe se este PC mantém os
+  gráficos e o som, e segue o plano, o backup de segurança e a restauração
+  de sempre. Linha de comando: `archivum restore <ref> --list-addons
+  [--json]`, `--addon` aceita vários nomes (repetindo ou com vírgulas) e um
+  addon de várias pastas volta inteiro, `--conf` restaura também o
+  Config.wtf do backup.
+
 ## [0.10.0-beta] - 2026-12-11
 
 ### Adicionado

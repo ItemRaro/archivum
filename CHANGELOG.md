@@ -9,6 +9,17 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+- **Custom restore**: each backup in a game's card (Games > Details) has
+  **Restore addons...**: archivum lists the addons whose settings the backup has
+  (multi-folder addons as one line; addons that weren't installed then and
+  the game's own Blizzard interface apart), you mark the ones to bring back
+  and choose whether this PC keeps its graphics and sound settings, then
+  the usual plan, safety backup and restore. CLI: `archivum restore <ref>
+  --list-addons [--json]`, `--addon` takes several names (repeat it or
+  commas) and a multi-folder addon comes back whole, `--conf` also restores
+  the backup's Config.wtf.
+
 ## [0.10.0-beta] - 2026-12-11
 
 ### Added

@@ -3,7 +3,8 @@
 > 🇧🇷 [Versão em português](pt-BR/restore.md)
 
 ```sh
-archivum restore <ref> [--char Name] [--addon Name] [--no-conf] [--dry-run] [--yes]
+archivum restore <ref> [--char Name] [--addon Name[,Name...] [--conf]] [--no-conf] [--dry-run] [--yes]
+archivum restore <ref> --list-addons [--json]
 ```
 
 `<ref>` is `latest`, `undo`, a number from `archivum list`, or a file name or
@@ -44,6 +45,9 @@ running `undo` again swaps back.
 | `restore latest --char Lylleen-Cappin` | Only that character's folder, replaced as a whole. |
 | `restore latest --addon WeakAuras` | Only `WeakAuras.lua` / `.lua.bak` in every `SavedVariables` folder (account and all characters). Everything else is untouched. |
 | `restore latest --addon WeakAuras --char Lylleen-Cappin` | Only that addon's file for that character. |
+| `restore latest --list-addons` | Nothing: lists the addons whose settings the backup has, the choices of a custom restore. |
+| `restore latest --addon Details,EllesmereUI` | Custom restore: the settings of these addons, every folder of each (EllesmereUI's modules too). Config.wtf stays. |
+| `restore latest --addon Details --conf` | The same plus the backup's own `Config.wtf` and gamepad files (graphics, sound). |
 
 `--char` accepts the name as shown by `archivum show` (`Lylleen-Cappin`),
 `Realm/Name` (`91/Lylleen-Cappin`) or `Account/Realm/Name`. Matching ignores

@@ -3,6 +3,7 @@ package main
 
 import (
 	"bufio"
+	"encoding/json"
 	"errors"
 	"flag"
 	"fmt"
@@ -41,8 +42,12 @@ Usage:
   archivum backup  [-g game] [--note "text"] [--force] [--exit]
   archivum list    [-g game]          backups, newest first (numbered)
   archivum show    [-g game] <ref>    details of one backup
-  archivum restore [-g game] <ref> [--char Name] [--addon Name]
+  archivum restore [-g game] <ref> [--char Name] [--addon Name[,Name...] [--conf]]
                    [--no-conf] [--dry-run] [--yes]
+  archivum restore [-g game] <ref> --list-addons [--json]
+                                      the addons whose settings the backup
+                                      has (custom restore: pick with --addon;
+                                      --conf also brings back its Config.wtf)
   archivum restore-friend [-g game] <file> [--config] [--characters]
                    [--account ACCT] [--from ACCT] [--dry-run] [--yes]
                                       a friend's backup file: by default only
@@ -546,7 +551,11 @@ func (a *app) restore(args []string) error {
 	fs := flag.NewFlagSet("restore", flag.ContinueOnError)
 	game := fs.String("g", "", "game name")
 	char := fs.String("char", "", "restore only this character (Name or Realm/Name)")
-	addon := fs.String("addon", "", "restore only this addon's SavedVariables")
+	var addonNames stringList
+	fs.Var(&addonNames, "addon", "restore only these addons' settings (repeat it or use commas; see --list-addons)")
+	conf := fs.Bool("conf", false, "with --addon: also the backup's game config (Config.wtf: graphics, sound; gamepad files)")
+	listAddons := fs.Bool("list-addons", false, "list the addons whose settings the backup has, restore nothing")
+	asJSON := fs.Bool("json", false, "with --list-addons: JSON output")
 	noConf := fs.Bool("no-conf", false, "keep this PC's game config (Config.wtf: graphics, sound; gamepad files)")
 	fs.BoolVar(noConf, "keep-config", false, "old name of --no-conf")
 	dry := fs.Bool("dry-run", false, "show what would change, change nothing")
@@ -557,7 +566,7 @@ func (a *app) restore(args []string) error {
 		return err
 	}
 	if len(pos) != 1 {
-		return errors.New("usage: archivum restore <latest|undo|N|file> [--char Name] [--addon Name] [--no-conf] [--dry-run]")
+		return errors.New("usage: archivum restore <latest|undo|N|file> [--char Name] [--addon Name[,Name...] [--conf]] [--no-conf] [--dry-run] | --list-addons [--json]")
 	}
 	s, err := a.service(*game)
 	if err != nil {
@@ -567,7 +576,13 @@ func (a *app) restore(args []string) error {
 	if err != nil {
 		return err
 	}
-	opt := backup.RestoreOptions{Char: *char, Addon: *addon, NoConf: *noConf, DryRun: true, Force: *force}
+	if *listAddons {
+		return a.listAddonSettings(e, *asJSON)
+	}
+	if *conf && len(addonNames) == 0 {
+		return errors.New("--conf goes with --addon (a full restore already brings the game config back unless --no-conf)")
+	}
+	opt := backup.RestoreOptions{Char: *char, Addons: addonNames, Conf: *conf, NoConf: *noConf, DryRun: true, Force: *force}
 	plan, err := s.Restore(e, opt)
 	if err != nil {
 		return err
@@ -601,8 +616,72 @@ func (a *app) restore(args []string) error {
 		a.printf("\nReminder: %d addon(s) above are missing or need an update; the restored settings for them only apply once they're installed.\n", n)
 	}
 	// A full restore of a backup that is on the remote makes it the sync base.
-	if opt.Char == "" && opt.Addon == "" {
+	if opt.Char == "" && len(opt.Addons) == 0 {
 		a.baseAfterRestore(s, e)
+	}
+	return nil
+}
+
+// stringList is a repeatable flag whose values may also be comma lists.
+type stringList []string
+
+func (l *stringList) String() string { return strings.Join(*l, ",") }
+
+func (l *stringList) Set(v string) error {
+	for _, p := range strings.Split(v, ",") {
+		if p = strings.TrimSpace(p); p != "" {
+			*l = append(*l, p)
+		}
+	}
+	return nil
+}
+
+// listAddonSettings prints the addons whose settings a backup holds (the
+// custom restore's choices).
+func (a *app) listAddonSettings(e backup.Entry, asJSON bool) error {
+	list, _, err := backup.AddonSettings(e.Path)
+	if err != nil {
+		return err
+	}
+	if asJSON {
+		if list == nil {
+			list = []backup.AddonSetting{}
+		}
+		b, err := json.MarshalIndent(list, "", "  ")
+		if err != nil {
+			return err
+		}
+		a.println(string(b))
+		return nil
+	}
+	if len(list) == 0 {
+		a.println("This backup has no addon settings.")
+		return nil
+	}
+	a.printf("Addon settings in %s (restore some with --addon Name,Name):\n", filepath.Base(e.Path))
+	label := func(s backup.AddonSetting) string {
+		if strings.EqualFold(s.Key, s.Name) {
+			return s.Name
+		}
+		return s.Name + " [" + s.Key + "]"
+	}
+	width := 0
+	for _, s := range list {
+		width = max(width, min(len(label(s)), 44))
+	}
+	for _, s := range list {
+		where := "account"
+		if s.Characters > 0 {
+			where = fmt.Sprintf("account + %d character(s)", s.Characters)
+		}
+		extra := ""
+		switch {
+		case s.Key == backup.BlizzardKey:
+			extra = ", the game's own interface"
+		case !s.Listed:
+			extra = ", not in the backup's addon list"
+		}
+		a.printf("  %-*s  %-10s %d file(s), %s%s\n", width, label(s), dash(s.Version), s.Files, where, extra)
 	}
 	return nil
 }
