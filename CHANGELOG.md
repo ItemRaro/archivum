@@ -20,6 +20,16 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   commas) and a multi-folder addon comes back whole, `--conf` also restores
   the backup's Config.wtf.
 
+## [0.10.1-beta] - 2026-12-12
+
+### Changed
+- **Restart after an update**: after *Update to X* the window says archivum
+  will close and open again, counts down 10 seconds and restarts itself on
+  the new version (**Restart now** skips the wait, **Later** leaves it for
+  the next start). It waits for a running sync or backup to finish and
+  doesn't restart while an addon queue runs. Before, you had to quit from
+  the tray and open archivum again yourself.
+
 ## [0.10.0-beta] - 2026-12-11
 
 ### Added
@@ -674,7 +684,8 @@ First release: local backup and restore of the WTF folder.
 - Documentation in English and Portuguese, and CI that builds static
   binaries for Linux (amd64, arm64) and Windows.
 
-[Unreleased]: https://github.com/ItemRaro/archivum/compare/v0.10.0-beta...main
+[Unreleased]: https://github.com/ItemRaro/archivum/compare/v0.10.1-beta...main
+[0.10.1-beta]: https://github.com/ItemRaro/archivum/releases/tag/v0.10.1-beta
 [0.10.0-beta]: https://github.com/ItemRaro/archivum/releases/tag/v0.10.0-beta
 [0.9.0-beta]: https://github.com/ItemRaro/archivum/releases/tag/v0.9.0-beta
 [0.8.1-beta]: https://github.com/ItemRaro/archivum/releases/tag/v0.8.1-beta

@@ -60,6 +60,9 @@ type Backend struct {
 	// OpenURI is a curseforge:// link archivum was started with
 	// (--open-uri); the window offers to install it.
 	OpenURI string
+	// Relaunch starts a new archivum that opens once this process has
+	// ended (hidden = in the tray); nil = restarting isn't possible.
+	Relaunch func(hidden bool) error
 }
 
 // App is bound to the webview. Every exported method is callable from JS.
@@ -81,6 +84,7 @@ type App struct {
 	// ro runs read-only CLI commands (the cached update check) without
 	// waiting for a long command such as a queue run.
 	ro    func(args ...string) (string, error)
+	runMu *sync.Mutex // held while b.Run runs a command
 	qmu   sync.Mutex
 	qruns map[string]*queueRun // game -> its queue run (under qmu)
 }
@@ -121,15 +125,15 @@ func New(b Backend) *App {
 	// The timer runs CLI commands from its own goroutine: one command at a
 	// time, so a background sync never overlaps a click's backup/restore.
 	ro := b.Run
+	var mu sync.Mutex
 	if run := b.Run; run != nil {
-		var mu sync.Mutex
 		b.Run = func(args ...string) (string, error) {
 			mu.Lock()
 			defer mu.Unlock()
 			return run(args...)
 		}
 	}
-	a := &App{b: b, lang: i18n.FromLocale(b.Locale), icons: map[string]iconCache{}, ro: ro, qruns: map[string]*queueRun{}}
+	a := &App{b: b, lang: i18n.FromLocale(b.Locale), icons: map[string]iconCache{}, ro: ro, runMu: &mu, qruns: map[string]*queueRun{}}
 	if cfg, err := b.LoadConfig(); err == nil && cfg.Language != "" {
 		a.lang = cfg.Language
 	}
@@ -161,6 +165,9 @@ type Host interface {
 	// Notify shows a desktop notification (the result of the automatic
 	// work while the window is hidden).
 	Notify(title, body string) error
+	// Quit closes the application (a moment later, so the call that asked
+	// for it still gets its answer).
+	Quit()
 }
 
 func (a *App) t(key string, args ...any) string {

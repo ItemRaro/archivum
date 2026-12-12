@@ -2,6 +2,8 @@ package wui
 
 import (
 	"encoding/json"
+	"errors"
+	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
@@ -38,9 +40,45 @@ func (a *App) UpdateCheck() AppUpdate {
 }
 
 // UpdateInstall downloads the new release (size + SHA-256 checked) and
-// replaces this binary; the user restarts archivum to use it.
+// replaces this binary; the page then offers RestartApp (so the CLI's
+// "Restart archivum to use it." is dropped from the output).
 func (a *App) UpdateInstall() Result {
-	return result(a.b.Run("update", "install"))
+	out, err := a.b.Run("update", "install")
+	return result(strings.Replace(out, " Restart archivum to use it.", "", 1), err)
+}
+
+// RestartApp closes archivum and opens it again (the window asks for it
+// after an update, so the new version runs). Refused while an addon queue
+// runs; a command in progress (e.g. a timer sync) is let finish first.
+func (a *App) RestartApp() Result {
+	if a.host == nil || a.b.Relaunch == nil {
+		return result("", errors.New("restart not available here: close archivum and open it again"))
+	}
+	if a.queueBusy() {
+		return result("", errors.New(a.t("app_restart_busy")))
+	}
+	// a command in progress (timer sync, backup) finishes first; none
+	// starts while the new copy is launched
+	a.runMu.Lock()
+	err := a.b.Relaunch(false)
+	a.runMu.Unlock()
+	if err != nil {
+		return result("", fmt.Errorf("restart: %w (close archivum and open it again)", err))
+	}
+	a.host.Quit()
+	return Result{}
+}
+
+// queueBusy: an addon queue is running right now.
+func (a *App) queueBusy() bool {
+	a.qmu.Lock()
+	defer a.qmu.Unlock()
+	for _, r := range a.qruns {
+		if r.running {
+			return true
+		}
+	}
+	return false
 }
 
 // notifyAppUpdate is the app-version half of the tray's "Check for

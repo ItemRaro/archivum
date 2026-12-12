@@ -21,6 +21,17 @@ e o projeto usa [Versionamento Semântico](https://semver.org/lang/pt-BR/spec/v2
   addon de várias pastas volta inteiro, `--conf` restaura também o
   Config.wtf do backup.
 
+## [0.10.1-beta] - 2026-12-12
+
+### Alterado
+- **Reiniciar depois de atualizar**: depois de *Atualizar para X* a janela
+  avisa que o archivum vai fechar e abrir de novo, conta 10 segundos e
+  reinicia sozinho na versão nova (**Reiniciar agora** pula a espera,
+  **Depois** deixa para a próxima vez que abrir). Ele espera uma
+  sincronização ou backup em andamento terminar e não reinicia com uma fila
+  de addons rodando. Antes era preciso sair pela bandeja e abrir o archivum
+  de novo.
+
 ## [0.10.0-beta] - 2026-12-11
 
 ### Adicionado
@@ -710,7 +721,8 @@ Primeira versão: backup e restauração locais da pasta WTF.
 - Documentação em inglês e português, e CI que gera binários estáticos para
   Linux (amd64, arm64) e Windows.
 
-[Unreleased]: https://github.com/ItemRaro/archivum/compare/v0.10.0-beta...main
+[Unreleased]: https://github.com/ItemRaro/archivum/compare/v0.10.1-beta...main
+[0.10.1-beta]: https://github.com/ItemRaro/archivum/releases/tag/v0.10.1-beta
 [0.10.0-beta]: https://github.com/ItemRaro/archivum/releases/tag/v0.10.0-beta
 [0.9.0-beta]: https://github.com/ItemRaro/archivum/releases/tag/v0.9.0-beta
 [0.8.1-beta]: https://github.com/ItemRaro/archivum/releases/tag/v0.8.1-beta

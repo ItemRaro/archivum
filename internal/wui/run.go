@@ -182,6 +182,12 @@ type v3Host struct {
 
 func (h *v3Host) LangChanged() { h.relabel() }
 
+// Quit closes the app a moment later: the bound call that asked for it
+// (RestartApp) still returns to the page first.
+func (h *v3Host) Quit() {
+	time.AfterFunc(300*time.Millisecond, h.app.Quit)
+}
+
 func (h *v3Host) Notify(title, body string) (err error) {
 	if !h.bus || !h.ready.Load() {
 		return errors.New("notifications not available")

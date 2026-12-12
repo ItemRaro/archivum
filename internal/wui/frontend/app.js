@@ -88,8 +88,9 @@ async function call(method, ...args) {
   }
 }
 
-// ask shows the modal dialog; resolves true on OK.
-function ask(title, body, okLabel, danger = false, noCancel = false) {
+// ask shows the modal dialog; resolves true on OK. cancelLabel replaces
+// "Cancel" on the second button.
+function ask(title, body, okLabel, danger = false, noCancel = false, cancelLabel = "") {
   const dlg = document.getElementById("dlg");
   document.getElementById("dlg-title").textContent = title;
   const b = document.getElementById("dlg-body");
@@ -98,7 +99,7 @@ function ask(title, body, okLabel, danger = false, noCancel = false) {
   ok.textContent = okLabel;
   ok.className = "btn " + (danger ? "danger" : "primary");
   const cancel = document.getElementById("dlg-cancel");
-  cancel.textContent = t("cancel");
+  cancel.textContent = cancelLabel || t("cancel");
   cancel.hidden = noCancel;
   return new Promise((resolve) => {
     dlg.addEventListener("close", () => resolve(dlg.returnValue === "ok"), { once: true });
@@ -971,9 +972,33 @@ function updateSection() {
     output(r);
     if (!r.err) S.appUpdate = null;
     render();
+    if (!r.err) await restartAfterUpdate(u.latest);
   }, "primary"));
   out.push(row);
   return out;
+}
+
+// restartAfterUpdate warns that archivum closes and opens again (the new
+// binary only runs in a new process), counts down and restarts; "Later"
+// leaves it for the next start.
+async function restartAfterUpdate(ver) {
+  const dlg = document.getElementById("dlg");
+  let left = 10;
+  const count = el("p.muted", {}, t("app_restart_in", left));
+  const tick = setInterval(() => {
+    left--;
+    if (left <= 0) dlg.close("ok");
+    else count.textContent = t("app_restart_in", left);
+  }, 1000);
+  const go = await ask(t("app_restart_title"), [el("p", {}, t("app_restart_msg", ver)), count],
+    t("app_restart_now"), false, false, t("app_restart_later"));
+  clearInterval(tick);
+  if (!go) {
+    output({ out: t("app_restart_later_note") });
+    return;
+  }
+  const r = await call("RestartApp");
+  if (r.err) output(r);
 }
 
 // syncSection = the tray timer's settings: interval, pause, last run and a

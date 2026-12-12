@@ -88,8 +88,9 @@ archivum avisa e pede para você garantir que o jogo está fechado.
   aberto.
 - **Configurações > Geral > Atualizações do archivum > Atualizar para …**
   (ou `archivum update install`) baixa a versão, confere tamanho e SHA-256
-  e substitui o programa. Saia do archivum pela bandeja e abra de novo
-  para usar a versão nova.
+  e substitui o programa. Na janela o archivum então avisa que vai fechar e
+  abrir de novo, e reinicia sozinho na versão nova; depois de `archivum
+  update install`, saia do archivum pela bandeja e abra de novo.
 - Ou rode o instalador de novo: `install.sh update` no Linux, a linha de
   instalação no Windows.
 - Só no Linux: com `install.sh auto-update on`, um timer diário instala as

@@ -715,7 +715,11 @@ atualize-as pelo git.
 
 Na janela: **Configurações > Geral > Atualizações do archivum** (*Procurar
 nova versão*, depois *Atualizar para X*), e o *Procurar atualizações* da
-bandeja também avisa quando existe uma versão nova.
+bandeja também avisa quando existe uma versão nova. Depois da atualização a
+janela avisa que o archivum vai fechar e abrir de novo, conta 10 segundos e
+reinicia sozinho na versão nova (**Reiniciar agora** pula a espera,
+**Depois** deixa para a próxima vez que abrir; com uma fila de addons
+rodando ele não reinicia).
 
 Enquanto está aberto (bandeja), o archivum também confere sozinho **uma vez
 por dia** (a primeira dois minutos depois de abrir, depois um dia após a

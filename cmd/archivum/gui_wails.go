@@ -17,7 +17,7 @@ import (
 func runGUI(hidden bool, uri string) {
 	err := wui.Run(wui.Backend{Run: cliRun, Running: proc.Running, WaitExit: proc.WaitExit, LoadConfig: loadConfig,
 		Launcher: launcherCmd, SessionPath: sessionPath, Version: version, Locale: wui.SystemLocale(),
-		Hidden: hidden, Warn: guiWarn, OpenURI: uri})
+		Hidden: hidden, Warn: guiWarn, OpenURI: uri, Relaunch: relaunch})
 	if err != nil {
 		guiWarn(err.Error())
 		os.Exit(1)

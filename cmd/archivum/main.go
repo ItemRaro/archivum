@@ -147,6 +147,14 @@ func main() {
 		runGUI(len(args) == 1 && args[0] == "--tray", "")
 		return
 	}
+	// Relaunched by the window after an in-app update: wait for the old
+	// archivum to close, then open (see relaunch).
+	if pid, hidden, ok := parseRestart(args); ok {
+		waitGone(pid)
+		cleanupUpdate()
+		runGUI(hidden, "")
+		return
+	}
 	// A curseforge:// link handed over by the desktop (see
 	// `archivum curseforge-links`): the window (or the running one) takes it.
 	if len(args) == 2 && args[0] == urihandler.OpenArg {
