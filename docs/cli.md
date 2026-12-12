@@ -684,7 +684,10 @@ another host are refused. Restart archivum afterwards. Builds from source
 
 In the window: **Settings > General > archivum updates** (*Check for a new
 version*, then *Update to X*), and the tray's *Check for updates* also
-notifies when a new version exists.
+notifies when a new version exists. After the update the window says
+archivum will close and open again, counts down 10 seconds and restarts
+itself on the new version (**Restart now** skips the wait, **Later** leaves
+it for the next start; while an addon queue runs it doesn't restart).
 
 While it runs (tray), archivum also checks by itself about **once a day**
 (the first time two minutes after start, then a day after the previous

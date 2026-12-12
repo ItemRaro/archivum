@@ -17,8 +17,10 @@ type fakeHost struct {
 	file     string // what OpenFile "chooses"
 	save     string // what SaveFile "chooses"
 	saveName string // the name SaveFile was offered
+	quits    int
 }
 
+func (h *fakeHost) Quit()                                   { h.quits++ }
 func (h *fakeHost) OpenURL(string) error                    { return nil }
 func (h *fakeHost) OpenFile(string, string) (string, error) { return h.file, nil }
 func (h *fakeHost) OpenDir(string) (string, error)          { return "", nil }

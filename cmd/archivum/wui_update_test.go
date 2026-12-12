@@ -24,7 +24,7 @@ func TestWailsUpdate(t *testing.T) {
 	if u.Error != "" || !u.Newer || !u.CanApply || u.Latest != "0.6.0" || u.Current != "0.5.2" {
 		t.Fatalf("check: %+v", u)
 	}
-	if r := a.UpdateInstall(); r.Err != "" || !strings.Contains(r.Out, "Updated to 0.6.0") {
+	if r := a.UpdateInstall(); r.Err != "" || !strings.Contains(r.Out, "Updated to 0.6.0") || strings.Contains(r.Out, "Restart archivum") {
 		t.Fatalf("install: %+v", r)
 	}
 	if got, _ := os.ReadFile(exe); string(got) != string(bin) {

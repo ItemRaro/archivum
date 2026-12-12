@@ -84,8 +84,9 @@ asks you to make sure the game is closed.
   notification per new version. It never checks while the game runs.
 - **Settings > General > archivum updates > Update to …** (or
   `archivum update install`) downloads it, checks size and SHA-256 and
-  replaces the program. Quit archivum from the tray and open it again to
-  use the new version.
+  replaces the program. In the window archivum then warns that it will
+  close and open again, and restarts itself on the new version; after
+  `archivum update install`, quit archivum from the tray and open it again.
 - Or run the installer again: `install.sh update` on Linux, the one-line
   install on Windows.
 - Linux only: with `install.sh auto-update on`, a daily timer installs new
