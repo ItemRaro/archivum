@@ -9,6 +9,8 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.11.0-beta] - 2026-12-24
+
 ### Added
 - **Custom restore**: each backup in a game's card (Games > Details) has
   **Restore addons...**: archivum lists the addons whose settings the backup has
@@ -684,7 +686,8 @@ First release: local backup and restore of the WTF folder.
 - Documentation in English and Portuguese, and CI that builds static
   binaries for Linux (amd64, arm64) and Windows.
 
-[Unreleased]: https://github.com/ItemRaro/archivum/compare/v0.10.1-beta...main
+[Unreleased]: https://github.com/ItemRaro/archivum/compare/v0.11.0-beta...main
+[0.11.0-beta]: https://github.com/ItemRaro/archivum/releases/tag/v0.11.0-beta
 [0.10.1-beta]: https://github.com/ItemRaro/archivum/releases/tag/v0.10.1-beta
 [0.10.0-beta]: https://github.com/ItemRaro/archivum/releases/tag/v0.10.0-beta
 [0.9.0-beta]: https://github.com/ItemRaro/archivum/releases/tag/v0.9.0-beta
