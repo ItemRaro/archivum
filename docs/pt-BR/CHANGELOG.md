@@ -9,6 +9,10 @@ e o projeto usa [Versionamento Semântico](https://semver.org/lang/pt-BR/spec/v2
 
 ## [Unreleased]
 
+### Segurança
+
+- Compilado com Go 1.27.5 (corrige as vulnerabilidades de net/http, HTTP/2 e crypto/x509 do Go 1.27.1); golang.org/x/crypto 0.62.0.
+
 ## [0.11.0-beta] - 2026-12-24
 
 ### Adicionado

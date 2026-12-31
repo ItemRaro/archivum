@@ -6,7 +6,7 @@
 #   docker run --rm -v "$PWD":/src -w /src archivum-dev go test -race ./...
 FROM golangci/golangci-lint:latest-alpine AS lint
 
-FROM golang:1.27.1-bookworm
+FROM golang:1.27.5-bookworm
 RUN apt-get update \
  && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
       gcc libc6-dev pkg-config libgtk-3-dev libwebkit2gtk-4.1-dev \
