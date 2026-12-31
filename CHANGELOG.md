@@ -9,11 +9,12 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.11.0-beta] - 2026-12-30
+
 ### Security
 
 - Built with Go 1.27.5 (fixes the net/http, HTTP/2 and crypto/x509 vulnerabilities of Go 1.27.1); golang.org/x/crypto 0.62.0.
 
-## [0.11.0-beta] - 2026-12-24
 
 ### Added
 - **Custom restore**: each backup in a game's card (Games > Details) has
