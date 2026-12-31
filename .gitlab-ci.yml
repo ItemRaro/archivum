@@ -19,7 +19,7 @@
 # Without the `wails` build tag the code is pure Go (no C headers needed);
 # only build:wails-linux needs GTK/WebKit, and `go test -race` uses the
 # image's gcc. Local equivalent with the GUI headers: scripts/dev.Dockerfile.
-image: golang:1.27.1-bookworm
+image: golang:1.27.5-bookworm
 
 variables:
   GOPATH: $CI_PROJECT_DIR/.go

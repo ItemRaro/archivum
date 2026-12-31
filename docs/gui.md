@@ -61,8 +61,8 @@ backup and whether the game is running. **Details** opens the card:
   ([restore-friend](cli.md#archivum-restore-friend-file)).
 - **Backups**, newest first: date, kind (manual or `auto:...`), build,
   size, note and the PC it came from, with a **Show backups from** filter.
-  Each row has **Restore**, **Export...** (save a copy elsewhere, e.g. for
-  a friend) and **Delete**.
+  Each row has **Restore**, **Restore addons...**, **Export...** (save a
+  copy elsewhere, e.g. for a friend) and **Delete**.
 
 **Restore** first shows the plan, the same text as `archivum restore
 --dry-run`. Tick **Keep this PC's graphics and sound settings** to keep
@@ -70,6 +70,15 @@ this machine's Config.wtf (graphics, sound, keybind mode; `--no-conf`); the plan
 **Restore now** runs it; as always, archivum takes a safety backup first, so
 `archivum restore undo` (or restoring the `auto:undo` backup) goes back.
 Backups are picked by file name from the game's own list, never by a path.
+
+**Restore addons...** brings back only some addons' settings: archivum
+reads the backup and lists the addons whose settings it has (an addon made
+of many folders is one line; addons that weren't installed then and the
+game's own Blizzard interface are listed apart). Mark the ones you want
+(**Mark all** / **Unmark all**), leave **Keep this PC's graphics and sound
+settings** ticked or untick it to bring the backup's Config.wtf back too,
+and **Continue**: the plan and **Restore now** follow as usual, safety
+backup included (`archivum restore --addon ... [--conf]`).
 
 **Add game** registers a game: type or **Browse...** to the game's
 `Wow.exe` and click **Add** (`archivum add`). **Find** searches the folder

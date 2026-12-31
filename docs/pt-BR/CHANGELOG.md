@@ -9,6 +9,25 @@ e o projeto usa [Versionamento Semântico](https://semver.org/lang/pt-BR/spec/v2
 
 ## [Unreleased]
 
+## [0.11.0-beta] - 2026-12-30
+
+### Segurança
+
+- Compilado com Go 1.27.5 (corrige as vulnerabilidades de net/http, HTTP/2 e crypto/x509 do Go 1.27.1); golang.org/x/crypto 0.62.0.
+
+
+### Adicionado
+- **Restauração personalizada**: cada backup no cartão do jogo (Jogos >
+  Detalhes) tem **Restaurar addons...**: o archivum lista os addons cujas
+  configurações estão no backup (addons de várias pastas numa linha só;
+  addons que não estavam instalados na época e a interface da Blizzard à
+  parte), você marca os que devem voltar e escolhe se este PC mantém os
+  gráficos e o som, e segue o plano, o backup de segurança e a restauração
+  de sempre. Linha de comando: `archivum restore <ref> --list-addons
+  [--json]`, `--addon` aceita vários nomes (repetindo ou com vírgulas) e um
+  addon de várias pastas volta inteiro, `--conf` restaura também o
+  Config.wtf do backup.
+
 ## [0.10.1-beta] - 2026-12-12
 
 ### Alterado
@@ -709,7 +728,8 @@ Primeira versão: backup e restauração locais da pasta WTF.
 - Documentação em inglês e português, e CI que gera binários estáticos para
   Linux (amd64, arm64) e Windows.
 
-[Unreleased]: https://github.com/ItemRaro/archivum/compare/v0.10.1-beta...main
+[Unreleased]: https://github.com/ItemRaro/archivum/compare/v0.11.0-beta...main
+[0.11.0-beta]: https://github.com/ItemRaro/archivum/releases/tag/v0.11.0-beta
 [0.10.1-beta]: https://github.com/ItemRaro/archivum/releases/tag/v0.10.1-beta
 [0.10.0-beta]: https://github.com/ItemRaro/archivum/releases/tag/v0.10.0-beta
 [0.9.0-beta]: https://github.com/ItemRaro/archivum/releases/tag/v0.9.0-beta

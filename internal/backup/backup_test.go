@@ -249,7 +249,7 @@ func TestRestoreOneAddon(t *testing.T) {
 	write(t, s, charAuct, "BROKEN")
 	write(t, s, acctBag, "BAG CHANGED")
 
-	res, err := s.Restore(e, RestoreOptions{Addon: "Auctionator"})
+	res, err := s.Restore(e, RestoreOptions{Addons: []string{"Auctionator"}})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -262,11 +262,100 @@ func TestRestoreOneAddon(t *testing.T) {
 
 	write(t, s, acctAuct, "BROKEN")
 	write(t, s, charAuct, "BROKEN")
-	if _, err := s.Restore(e, RestoreOptions{Addon: "Auctionator", Char: "Lylleen-Cappin"}); err != nil {
+	if _, err := s.Restore(e, RestoreOptions{Addons: []string{"Auctionator"}, Char: "Lylleen-Cappin"}); err != nil {
 		t.Fatal(err)
 	}
 	if read(t, s, charAuct) != "CHAR_AUCT_V1" || read(t, s, acctAuct) != "BROKEN" {
 		t.Fatal("addon+char scope wrong")
+	}
+}
+
+// The custom restore: several addons at once, a multi-folder addon comes
+// back whole, the game config only with Conf (and never with NoConf).
+func TestRestoreCustomAddons(t *testing.T) {
+	s := newService(t)
+	testutil.Write(t, s.Inst.AddOnsDir(), map[string]string{
+		"EllesmereUI/EllesmereUI.toc":         "## Title: EllesmereUI\n## Author: Elle\n## Version: 2.0\n",
+		"EllesmereUIChat/EllesmereUIChat.toc": "## Title: EUI Chat\n## Author: Elle\n## Version: 2.0\n",
+	})
+	const (
+		elle = "Account/123456789#1/SavedVariables/EllesmereUI.lua"
+		chat = "Account/123456789#1/91/Lylleen-Cappin/SavedVariables/EllesmereUIChat.lua"
+		old  = "Account/123456789#1/SavedVariables/GoneAddon.lua"
+		oldX = "Account/123456789#1/SavedVariables/GoneAddon_Extra.lua"
+		aucX = "Account/123456789#1/SavedVariables/Auctionator_Old.lua"
+	)
+	write(t, s, elle, "ELLE_V1")
+	write(t, s, chat, "CHAT_V1")
+	write(t, s, old, "GONE_V1")
+	write(t, s, oldX, "GONEX_V1")
+	write(t, s, aucX, "AUCX_V1")
+	e, _, err := s.Create(KindManual, "", false)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	list, _, err := AddonSettings(e.Path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := map[string]AddonSetting{}
+	var order []string
+	for _, x := range list {
+		got[x.Key] = x
+		order = append(order, x.Key)
+	}
+	if x := got["EllesmereUI"]; x.Name != "EllesmereUI" || strings.Join(x.Folders, ",") != "EllesmereUI,EllesmereUIChat" || x.Files != 2 || x.Characters != 1 || !x.Listed {
+		t.Fatalf("EllesmereUI entry = %+v", x)
+	}
+	if x := got["Auctionator"]; x.Name != "Auctionator" || x.Version != "354" || x.Files != 3 || strings.Join(x.Folders, ",") != "Auctionator,Auctionator_Old" || x.Characters != 1 {
+		t.Fatalf("Auctionator entry = %+v", x)
+	}
+	if x := got["GoneAddon"]; x.Listed || x.Files != 2 || len(list) != 5 {
+		t.Fatalf("unlisted entry = %+v", x)
+	}
+	if x := got[BlizzardKey]; len(x.Folders) != 2 || order[len(order)-1] != BlizzardKey {
+		t.Fatalf("Blizzard entry = %+v, order %v", x, order)
+	}
+
+	dirty := func() {
+		for _, r := range []string{elle, chat, old, oldX, aucX, acctAuct, charAuct, acctBag, "Config.wtf"} {
+			write(t, s, r, "CHANGED")
+		}
+	}
+	dirty()
+	res, err := s.Restore(e, RestoreOptions{Addons: []string{"EllesmereUIChat", "auctionator"}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if res.Written != 5 || res.Removed != 0 || !strings.Contains(res.Scope, "EllesmereUI, Auctionator") {
+		t.Fatalf("plan = %+v", res)
+	}
+	for r, want := range map[string]string{elle: "ELLE_V1", chat: "CHAT_V1", acctAuct: "AUCTIONATOR_V1", charAuct: "CHAR_AUCT_V1", aucX: "AUCX_V1",
+		acctBag: "CHANGED", old: "CHANGED", "Config.wtf": "CHANGED"} {
+		if g := read(t, s, r); g != want {
+			t.Fatalf("%s = %q, want %q", r, g, want)
+		}
+	}
+
+	dirty()
+	if _, err := s.Restore(e, RestoreOptions{Addons: []string{"GoneAddon"}, Conf: true}); err != nil {
+		t.Fatal(err)
+	}
+	if read(t, s, old) != "GONE_V1" || read(t, s, oldX) != "GONEX_V1" || !strings.Contains(read(t, s, "Config.wtf"), "graphicsQuality") || read(t, s, elle) != "CHANGED" {
+		t.Fatal("Conf: game config not restored with the addon")
+	}
+
+	dirty()
+	if _, err := s.Restore(e, RestoreOptions{Addons: []string{"GoneAddon"}, Conf: true, NoConf: true}); err != nil {
+		t.Fatal(err)
+	}
+	if read(t, s, "Config.wtf") != "CHANGED" {
+		t.Fatal("NoConf lost to Conf")
+	}
+
+	if _, err := s.Restore(e, RestoreOptions{Addons: []string{"Nope"}, DryRun: true}); err == nil || !strings.Contains(err.Error(), `"Nope"`) {
+		t.Fatalf("unknown addon: %v", err)
 	}
 }
 

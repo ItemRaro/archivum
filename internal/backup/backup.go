@@ -546,9 +546,15 @@ func (s *Service) Resolve(ref string) (Entry, error) {
 
 // RestoreOptions control what Restore touches.
 type RestoreOptions struct {
-	Char   string // only this character (Name, Realm/Name, Acct/Realm/Name)
-	Addon  string // only this addon's SavedVariables
-	NoConf bool   // keep this PC's own game config (see wtf.IsMachineConfig)
+	Char string // only this character (Name, Realm/Name, Acct/Realm/Name)
+	// Addons: only these addons' SavedVariables (account + characters).
+	// Each name is an AddonSettings key or name, or a folder of one: a
+	// multi-folder addon comes back whole.
+	Addons []string
+	// Conf: with Addons, also the backup's own game config (see
+	// wtf.IsMachineConfig: Config.wtf = graphics, sound; gamepad files).
+	Conf   bool
+	NoConf bool // keep this PC's own game config (see wtf.IsMachineConfig)
 	DryRun bool
 	Force  bool // allow restoring a backup from another flavor
 }
@@ -617,6 +623,15 @@ func (s *Service) Restore(e Entry, opt RestoreOptions) (*RestoreResult, error) {
 			return nil, fmt.Errorf("%q is ambiguous: %s", opt.Char, strings.Join(ids, ", "))
 		}
 	}
+	var only map[string]bool // addon folders (lower case), nil = all
+	var picked []string
+	if len(opt.Addons) > 0 {
+		only, picked, err = expandAddons(addonSettings(rels, m.Addons), opt.Addons)
+		if err != nil {
+			return nil, err
+		}
+	}
+	withConf := only != nil && opt.Conf && !opt.NoConf && charPrefix == ""
 	selected := func(rel string) bool {
 		if !wtf.IsGameFile(rel) {
 			return false
@@ -624,7 +639,8 @@ func (s *Service) Restore(e Entry, opt RestoreOptions) (*RestoreResult, error) {
 		if charPrefix != "" && !strings.HasPrefix(rel, charPrefix) {
 			return false
 		}
-		if opt.Addon != "" && !wtf.IsAddonSV(rel, opt.Addon) {
+		if only != nil && !only[strings.ToLower(wtf.AddonSVName(rel))] &&
+			(!withConf || !wtf.IsMachineConfig(rel)) {
 			return false
 		}
 		if opt.NoConf && wtf.IsMachineConfig(rel) {
@@ -639,10 +655,13 @@ func (s *Service) Restore(e Entry, opt RestoreOptions) (*RestoreResult, error) {
 		}
 	}
 	switch {
-	case opt.Addon != "" && charPrefix != "":
-		res.Scope = fmt.Sprintf("%s SavedVariables of %s", opt.Addon, strings.TrimSuffix(charPrefix, "/"))
-	case opt.Addon != "":
-		res.Scope = opt.Addon + " SavedVariables (account + all characters)"
+	case only != nil && charPrefix != "":
+		res.Scope = fmt.Sprintf("%s SavedVariables of %s", addonList(picked), strings.TrimSuffix(charPrefix, "/"))
+	case only != nil:
+		res.Scope = addonList(picked) + " SavedVariables (account + all characters)"
+		if withConf {
+			res.Scope += " + the backup's game config (Config.wtf: graphics, sound; gamepad)"
+		}
 	case charPrefix != "":
 		res.Scope = "character " + strings.TrimSuffix(charPrefix, "/")
 	default:
@@ -657,7 +676,7 @@ func (s *Service) Restore(e Entry, opt RestoreOptions) (*RestoreResult, error) {
 
 	// Replace a whole tree (full WTF or one character dir) or just files?
 	wtfDir := wtf.Resolve(s.Inst.WTFDir())
-	replaceTree := opt.Addon == ""
+	replaceTree := only == nil
 	treeRoot := wtfDir
 	if charPrefix != "" {
 		treeRoot = wtf.Resolve(filepath.Join(wtfDir, filepath.FromSlash(strings.TrimSuffix(charPrefix, "/"))))
@@ -713,6 +732,15 @@ func (s *Service) Restore(e Entry, opt RestoreOptions) (*RestoreResult, error) {
 	}
 
 	return res, nil
+}
+
+// addonList names the addons of a custom restore: "A", "A, B" or
+// "3 addons (A, B, C)".
+func addonList(names []string) string {
+	if len(names) <= 2 {
+		return strings.Join(names, ", ")
+	}
+	return fmt.Sprintf("%d addons (%s)", len(names), strings.Join(names, ", "))
 }
 
 // swapTree extracts the selected files into a staging dir next to treeRoot

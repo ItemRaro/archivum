@@ -128,6 +128,23 @@ func IsAddonSV(rel, addon string) bool {
 	return strings.EqualFold(file, addon+".lua") || strings.EqualFold(file, addon+".lua.bak")
 }
 
+// AddonSVName returns the addon (folder) name a SavedVariables file
+// belongs to ("Details" for .../SavedVariables/Details.lua or
+// Details.lua.bak), or "" when rel isn't one.
+func AddonSVName(rel string) string {
+	dir, file := path.Split(rel)
+	if path.Base(strings.TrimSuffix(dir, "/")) != "SavedVariables" {
+		return ""
+	}
+	low := strings.ToLower(file)
+	for _, ext := range []string{".lua", ".lua.bak"} {
+		if strings.HasSuffix(low, ext) && len(file) > len(ext) {
+			return file[:len(file)-len(ext)]
+		}
+	}
+	return ""
+}
+
 // gameExts are the file types the game (and archivum) keep in WTF:
 // SavedVariables (.lua, .lua.bak), Blizzard caches and layouts (.txt, .wtf,
 // .md5), the game's own rotated copies (.old) and archivum's addons.json.

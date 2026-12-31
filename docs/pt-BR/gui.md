@@ -63,9 +63,9 @@ vez se parecer travado. No Linux a janela precisa de GTK 3 e WebKitGTK 4.1
   ([restore-friend](cli.md#archivum-restore-friend-arquivo)).
 - **Backups**, do mais novo para o mais antigo: data, tipo (manual ou
   `auto:...`), build, tamanho, nota e o PC de onde veio, com o filtro
-  **Mostrar backups de**. Cada linha tem **Restaurar**, **Exportar...**
-  (salvar uma cópia em outro lugar, por exemplo para um amigo) e
-  **Apagar**.
+  **Mostrar backups de**. Cada linha tem **Restaurar**, **Restaurar addons...**,
+  **Exportar...** (salvar uma cópia em outro lugar, por
+  exemplo para um amigo) e **Apagar**.
 
 **Restaurar** mostra primeiro o plano, o mesmo texto de `archivum restore
 --dry-run`. Marque **Manter os gráficos e o som deste PC** para manter o
@@ -74,6 +74,16 @@ recalculado. **Restaurar agora** executa; como sempre, o archivum faz antes
 um backup de segurança, então `archivum restore undo` (ou restaurar o
 backup `auto:undo`) volta atrás. Os backups são escolhidos pelo nome do
 arquivo na lista do próprio jogo, nunca por um caminho.
+
+**Restaurar addons...** traz de volta só as configurações de
+alguns addons: o archivum lê o backup e lista os addons cujas
+configurações estão nele (um addon de várias pastas é uma linha só; addons
+que não estavam instalados na época e a interface da Blizzard aparecem à
+parte). Marque os que quiser (**Marcar todos** / **Desmarcar todos**),
+deixe **Manter os gráficos e o som deste PC** marcado ou desmarque para
+trazer também o Config.wtf do backup, e clique em **Continuar**: o plano e
+o **Restaurar agora** seguem como sempre, com o backup de segurança
+(`archivum restore --addon ... [--conf]`).
 
 **Adicionar** cadastra um jogo: digite ou use **Escolher arquivo...** até o
 `Wow.exe` do jogo e clique em **Adicionar** (`archivum add`). **Procurar**

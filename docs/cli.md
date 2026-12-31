@@ -122,13 +122,17 @@ rules.
 | Flag | Meaning |
 | --- | --- |
 | `--char Name` | Only this character. Accepts `Name-Realm` as shown by `show`, `Realm/Name`, or `Account/Realm/Name` |
-| `--addon Name` | Only this addon's SavedVariables (`Name.lua` and `Name.lua.bak`) |
+| `--addon Name` | Custom restore: only these addons' settings (SavedVariables, account + every character). Repeat it or use commas (`--addon Details,Questie`). A name is an entry of `--list-addons` (its name or key) or any of its folders; an addon made of several folders comes back whole |
+| `--conf` | With `--addon`: also the backup's own game config (`Config.wtf`, gamepad files). Without it a custom restore keeps this PC's graphics and sound |
+| `--list-addons` | List the addons whose settings the backup has (folders grouped like the Addons page; settings of addons that weren't installed then, and the game's own `Blizzard_*` interface, are listed apart) and restore nothing. `--json` for scripts |
 | `--no-conf` | Keep this PC's game config: `Config.wtf` (graphics, resolution, sound) and gamepad files. `--keep-config` is the old name. |
 | `--dry-run` | Show what would change and stop |
 | `--yes` | Don't ask for confirmation (needed when not run from a terminal) |
 | `--force` | Allow restoring a backup made for a different flavor |
 
-`--char` and `--addon` can be combined.
+`--char` and `--addon` can be combined. A custom restore only writes the
+chosen addons' files (nothing is removed); the window's **Custom
+restore...** runs the same command.
 
 ### `archivum restore-friend <file>`
 

@@ -126,13 +126,17 @@ de segurança.
 | Opção | Significado |
 | --- | --- |
 | `--char Nome` | Só este personagem. Aceita `Nome-Reino` como mostrado por `show`, `Reino/Nome` ou `Conta/Reino/Nome` |
-| `--addon Nome` | Só as SavedVariables deste addon (`Nome.lua` e `Nome.lua.bak`) |
+| `--addon Nome` | Restauração personalizada: só as configurações destes addons (SavedVariables, conta + todos os personagens). Repita a opção ou use vírgulas (`--addon Details,Questie`). O nome é uma entrada de `--list-addons` (nome ou chave) ou qualquer pasta dela; um addon de várias pastas volta inteiro |
+| `--conf` | Com `--addon`: também a configuração do jogo que está no backup (`Config.wtf`, arquivos de controle). Sem ela a restauração personalizada mantém os gráficos e o som deste PC |
+| `--list-addons` | Lista os addons cujas configurações estão no backup (pastas agrupadas como na página Addons; configurações de addons que não estavam instalados na época e a interface do próprio jogo, `Blizzard_*`, aparecem à parte) e não restaura nada. `--json` para scripts |
 | `--no-conf` | Mantém a configuração do jogo deste PC: o `Config.wtf` (gráficos, resolução, som) e os arquivos de controle. `--keep-config` é o nome antigo. |
 | `--dry-run` | Mostra o que mudaria e para |
 | `--yes` | Não pede confirmação (obrigatório quando não roda num terminal) |
 | `--force` | Permite restaurar um backup feito para outra versão do jogo |
 
-`--char` e `--addon` podem ser combinados.
+`--char` e `--addon` podem ser combinados. A restauração personalizada só
+grava os arquivos dos addons escolhidos (nada é apagado); o
+**Restaurar addons...** da janela roda o mesmo comando.
 
 ### `archivum restore-friend <arquivo>`
 
