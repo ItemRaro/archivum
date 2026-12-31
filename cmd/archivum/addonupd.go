@@ -65,7 +65,8 @@ func (a *app) addonUpdates(s *backup.Service, refresh, offline bool, ref ...stri
 	if e, err := s.Resolve(want); err == nil {
 		if m, err := backup.ReadManifest(e.Path); err == nil {
 			rep.Backup = filepath.Base(e.Path)
-			c.AttachBackup(ctx, rs, rep.Backup, m.Addons, build, offline)
+			ref, _ := s.ReferenceAddons(m)
+			c.AttachBackup(ctx, rs, rep.Backup, ref, build, offline)
 		}
 	} else if want != "latest" {
 		return rep, err
@@ -178,10 +179,12 @@ func statusText(r addonupd.Result) string {
 	return "not checked"
 }
 
-// addonsUpdate: archivum addons update [-g game] <name|folder>... | --all [--yes] [--queue]
+// addonsUpdate: archivum addons update [-g game] <name|folder>... | --all [--yes] [--queue] [--no-compare]
 //
 // Each update is queued as the CurseForge link of the newest file; it is
-// downloaded when the queue runs (now when the game is closed).
+// downloaded when the queue runs (now when the game is closed). With
+// --no-compare the updated addon is not compared with the backups made
+// before the update (see backup.RecordNoCompare).
 func (a *app) addonsUpdate(args []string) error {
 	fs := flag.NewFlagSet("addons update", flag.ContinueOnError)
 	game := fs.String("g", "", "game name")
@@ -189,12 +192,13 @@ func (a *app) addonsUpdate(args []string) error {
 	yes := fs.Bool("yes", false, "don't ask")
 	refresh := fs.Bool("refresh", false, "ask CurseForge again first")
 	queue := fs.Bool("queue", false, "only queue: don't run the queue now")
+	noCompare := fs.Bool("no-compare", false, "after the update, don't compare the addon with the backups made before it")
 	pos, err := parse(fs, args)
 	if err != nil {
 		return err
 	}
 	if *all == (len(pos) > 0) {
-		return errors.New("usage: archivum addons update [-g game] <name|folder>... | --all [--yes] [--queue]")
+		return errors.New("usage: archivum addons update [-g game] <name|folder>... | --all [--yes] [--queue] [--no-compare]")
 	}
 	s, err := a.service(*game)
 	if err != nil {
@@ -246,7 +250,8 @@ func (a *app) addonsUpdate(args []string) error {
 	}
 	for _, r := range todo {
 		if err := a.enqueue(addonqueue.Spec{Game: s.Inst.Name, Kind: addonqueue.KindUpdate, Title: r.Name,
-			From: dash(r.Version), To: r.Latest.Name, Link: r.Latest.DownloadURL, Folders: r.Folders, Replace: true},
+			From: dash(r.Version), To: r.Latest.Name, Link: r.Latest.DownloadURL, Folders: r.Folders, Replace: true,
+			NoCompare: *noCompare},
 			s.Inst.AddOnsDir()); err != nil {
 			return fmt.Errorf("%s: %w", r.Name, err)
 		}
@@ -394,7 +399,8 @@ func (a *app) backupOnly(s *backup.Service, ref string, rep OutdatedReport) ([]m
 		have[strings.ToLower(x.Folder)] = true
 	}
 	var gone []addons.Addon
-	for _, x := range m.Addons {
+	expected, _ := s.ReferenceAddons(m)
+	for _, x := range expected {
 		if !have[strings.ToLower(x.Folder)] {
 			gone = append(gone, x)
 		}

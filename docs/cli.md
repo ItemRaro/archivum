@@ -589,7 +589,7 @@ Answers are kept for 6 hours in archivum's data folder
 the kept answers (what the window shows when a page opens). `--json` is
 for scripts.
 
-### `archivum addons update [-g game] <name|folder>... | --all [--yes] [--refresh] [--queue]`
+### `archivum addons update [-g game] <name|folder>... | --all [--yes] [--refresh] [--queue] [--no-compare]`
 
 Updates addons to the newest file found by `outdated`. Each update goes to
 the queue as its CurseForge link; when the queue runs (now, or when the
@@ -598,6 +598,18 @@ install <link>` (zip checks, game-version check, old folders to the trash,
 the install recorded in the addon list, so the next check compares by
 file). `--all` updates every addon with an update available ("maybe" ones
 only when named). Asks before starting unless `--yes`.
+
+`--no-compare`: an update often adds, renames or drops an addon's folders,
+so the addon then differs from the backup made before the update (the
+Differences page, `status`, `addons --compare` and the Addons badge show
+it, and `match-backup` would offer to go back). With `--no-compare`, once
+the update is installed, its folders as installed then count as what every
+backup made **before** the update expects. The backups themselves don't
+change (a restore still shows and restores their real addon list), and a
+backup made after the update lists the new folders anyway. Kept in
+`addon-reference/<flavor>.json` in archivum's data folder. In the window
+it is the **Don't compare with the previous backup after updating** box of
+the Update dialogs (it remembers the last choice).
 
 ### `archivum addons match-backup [-g game] <name|folder>... | --all [--backup ref] [--yes] [--queue]`
 
@@ -663,6 +675,10 @@ With no arguments, shows the config file path and the current settings.
 | `archivum config sync-pause <on\|off>` | Pause the tray app's automatic syncs (the game-exit backup still happens) |
 | `archivum config side-menu <full\|compact>` | Window side menu with labels, or collapsed to icons (the « / » button at its bottom does the same) |
 | `archivum config theme <dark\|light\|classic\|retail\|forever>` | Window colors (Settings > General > Theme does the same); `dark` is the default. Only the colors change, not the layout. Goes to the Cloudsync account with the other shared settings |
+| `archivum config update-compare <on\|off>` | Default of the window's Update dialogs: `off` ticks **Don't compare with the previous backup after updating** (see [`addons update --no-compare`](#archivum-addons-update--g-game-namefolder----all---yes---refresh---queue---no-compare)); `on` (default) = compare as before |
+| `archivum config notify-app <on\|off>` | The tray app's daily notice of a new archivum version (default `on`) |
+| `archivum config notify-addons <on\|off>` | The tray app's daily notice of addon updates (default `on`) |
+| `archivum config notify-style <archivum\|system>` | `archivum` (default) = archivum's own notice in the corner of the screen, in the window's theme; `system` = the system's notifications |
 
 ### `archivum` / `archivum gui`
 
@@ -696,7 +712,8 @@ it for the next start; while an addon queue runs it doesn't restart).
 While it runs (tray), archivum also checks by itself about **once a day**
 (the first time two minutes after start, then a day after the previous
 check, also across restarts) and shows **one notification per new
-version**; it never installs anything by itself. Nothing is checked while
+version**; it never installs anything by itself (`config notify-app off`
+turns this check off; `notify-addons off` the daily addon-update notice). Nothing is checked while
 the game runs or while the game-exit backup is being made. The state is
 kept in `update-check.json` in archivum's data folder.
 

@@ -24,6 +24,14 @@ func runGUI(hidden bool, uri string) {
 	}
 }
 
+// runNotice shows one notice window for the running tray app.
+func runNotice() {
+	if err := wui.RunNotice(os.Stdin, os.Stdout); err != nil {
+		guiWarn(err.Error())
+		os.Exit(1)
+	}
+}
+
 // guiWarn prints to the terminal archivum was started from (if any).
 func guiWarn(msg string) {
 	attachConsole()

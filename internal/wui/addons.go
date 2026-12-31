@@ -252,10 +252,13 @@ func (a *App) Uninstall(game string, folders []string, title string) Result {
 
 // AddonsView compares the addons a backup expects with Interface/AddOns.
 type AddonsView struct {
-	Dir       string       `json:"dir"`
-	Backups   []BackupItem `json:"backups"` // choices, newest first
-	Chosen    string       `json:"chosen"`  // file compared with ("" = no backups)
-	NoList    bool         `json:"noList"`  // the chosen backup has no addon list
+	Dir     string       `json:"dir"`
+	Backups []BackupItem `json:"backups"` // choices, newest first
+	Chosen  string       `json:"chosen"`  // file compared with ("" = no backups)
+	NoList  bool         `json:"noList"`  // the chosen backup has no addon list
+	// Kept counts the addon updates made without comparing with older
+	// backups that the comparison takes as expected (backup.ReferenceAddons).
+	Kept      int          `json:"kept"`
 	Missing   []AddonGroup `json:"missing"`
 	Update    []AddonGroup `json:"update"`
 	OK        []AddonGroup `json:"ok"`
@@ -309,6 +312,7 @@ func (a *App) Addons(game, file string) (AddonsView, error) {
 		return v, err
 	}
 	v.NoList = len(m.Addons) == 0
+	m.Addons, v.Kept = svc.ReferenceAddons(m)
 	changes, extra := addons.Check(m.Addons, installed)
 	var missing, update []addons.Addon
 	changed := map[string]bool{}

@@ -112,7 +112,13 @@ With more than one game, pick the game at the top.
   puts the newest file in the queue; **Match backup** puts the backup's
   version back instead (when archivum finds that file on CurseForge).
   **Update all (N)** and **Match the backup (N)** at the top do it for every
-  addon at once, after a confirmation that lists them. archivum knows an
+  addon at once, after a confirmation that lists them. The Update dialogs
+  have **Don't compare with the previous backup after updating**: an
+  update often adds, renames or drops folders, so the addon would differ
+  from the backup made before it; with the box ticked the updated addon
+  counts as matching the older backups (they aren't changed, and the next
+  backup lists the new folders). The box remembers the last choice
+  ([`--no-compare`](cli.md#archivum-addons-update--g-game-namefolder----all---yes---refresh---queue---no-compare)). archivum knows an
   addon's CurseForge project when it installed it from a link or from the
   addon's `.toc`; when it can't tie an addon to a CurseForge page, the card
   says so and offers **Link to CurseForge...**, and a box at the top lists
@@ -155,9 +161,13 @@ With more than one game, pick the game at the top.
 - **General**: language note, **Theme** (Dark is the default; Light,
   Classic, Retail and Forever only change colors), **Start with the
   system** (off by default; starts hidden in the tray), **Automatic sync**
-  (pause, interval, last automatic sync and its error, **Sync now**) and
-  **archivum updates** (check for a new version and update the program
-  after a confirmation).
+  (pause, interval, last automatic sync and its error, **Sync now**),
+  **Notifications** and **archivum updates** (check for a new version and
+  update the program after a confirmation). **Notifications**: whether the
+  daily check tells you about a new archivum version and about addon
+  updates (both on by default), and how notices look: archivum's own notice
+  (default) or **Use the system's notifications**; **Show a sample notice**
+  shows one.
 - **Backups**: the backup folder (fixed, archivum's own; Cloudsync works on
   it), the optional **Copy folder** for Google Drive, Syncthing and the
   like (archivum only copies new backups into it; **Import backups from
@@ -198,8 +208,20 @@ While it runs in the tray, archivum:
 - when the game closes: sees it at once (it waits on the game's process,
   no polling while you play), makes an automatic backup, runs the addon
   queue, then syncs;
-- checks once a day for a new archivum version and notifies once per
-  version (it never installs by itself).
+- checks once a day for a new archivum version and for addon updates and
+  notifies once per version (it never installs by itself; each check can be
+  turned off in Settings > General > Notifications).
+
+Notices are archivum's own by default: a small window in the bottom-right
+corner of the screen, in the window's theme (emblem, title, text,
+**Open** and **Close**). **Open** shows archivum on the page the notice is
+about (Addons > Manage for addon updates, Settings > General for a new
+version...). It closes by itself after 12 seconds; with the pointer over
+it, it stays. It runs as a short second archivum process. On a Wayland
+desktop it is shown through XWayland (Wayland doesn't let a window place
+itself or stay on top); without XWayland, or when it can't show, the
+system's notification is used instead. **Use the system's notifications**
+in Settings > General picks those for good.
 
 ## While the game is running
 

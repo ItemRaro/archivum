@@ -80,6 +80,7 @@ type App struct {
 	uris        []string       // received curseforge:// links not shown yet (under mu)
 	friendFile  string         // friend's backup chosen in the file dialog (under mu)
 	export      *pendingExport // export waiting for "replace?" (under mu)
+	page        string         // page a notice's "Open" asked for (under mu)
 
 	// ro runs read-only CLI commands (the cached update check) without
 	// waiting for a long command such as a queue run.
@@ -162,9 +163,12 @@ type Host interface {
 	// LangChanged lets the toolkit relabel what lives outside the page
 	// (the tray menu).
 	LangChanged()
-	// Notify shows a desktop notification (the result of the automatic
-	// work while the window is hidden).
-	Notify(title, body string) error
+	// Notify shows a notice (the result of the automatic work while the
+	// window is hidden): archivum's own notice window, or the system
+	// notification when n.System is set or the own one can't show.
+	Notify(n Notice) error
+	// ShowWindow brings the main window up (a notice's "Open").
+	ShowWindow()
 	// Quit closes the application (a moment later, so the call that asked
 	// for it still gets its answer).
 	Quit()
@@ -206,18 +210,21 @@ type Boot struct {
 	Texts       map[string]map[string]string `json:"texts"`
 	SideCompact bool                         `json:"sideCompact"` // side menu collapsed to icons
 	Theme       string                       `json:"theme"`       // color theme ("" = default)
+	// UpdateNoCompare: the last choice of the update dialogs' "don't
+	// compare with the previous backup" box.
+	UpdateNoCompare bool `json:"updateNoCompare"`
 }
 
 // Init returns the version, the active language and both catalogs, so the
 // page can switch language without a round trip.
 func (a *App) Init() Boot {
-	compact, theme := false, ""
+	compact, theme, noCompare := false, "", false
 	if cfg, err := a.b.LoadConfig(); err == nil {
-		compact, theme = cfg.SideCompact, cfg.Theme
+		compact, theme, noCompare = cfg.SideCompact, cfg.Theme, cfg.UpdateNoCompare
 	}
 	a.mu.Lock()
 	defer a.mu.Unlock()
-	return Boot{Version: a.b.Version, Lang: a.lang, SideCompact: compact, Theme: theme, Texts: map[string]map[string]string{
+	return Boot{Version: a.b.Version, Lang: a.lang, SideCompact: compact, Theme: theme, UpdateNoCompare: noCompare, Texts: map[string]map[string]string{
 		i18n.EN: i18n.All(i18n.EN), i18n.PT: i18n.All(i18n.PT),
 	}}
 }

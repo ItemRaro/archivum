@@ -18,6 +18,8 @@ type fakeHost struct {
 	save     string // what SaveFile "chooses"
 	saveName string // the name SaveFile was offered
 	quits    int
+	notices  []Notice
+	shows    int
 }
 
 func (h *fakeHost) Quit()                                   { h.quits++ }
@@ -29,10 +31,12 @@ func (h *fakeHost) SaveFile(_, name string) (string, error) {
 	return h.save, nil
 }
 func (h *fakeHost) LangChanged() { h.relabels++ }
-func (h *fakeHost) Notify(title, body string) error {
-	h.notes = append(h.notes, title+": "+body)
+func (h *fakeHost) Notify(n Notice) error {
+	h.notes = append(h.notes, n.Title+": "+n.Body)
+	h.notices = append(h.notices, n)
 	return nil
 }
+func (h *fakeHost) ShowWindow() { h.shows++ }
 func (h *fakeHost) Autostart() (bool, string, error) {
 	if h.auto {
 		return true, "/home/u/.config/autostart/archivum.desktop", nil

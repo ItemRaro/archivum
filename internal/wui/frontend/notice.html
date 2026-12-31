@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en" class="notice-page">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'">
+<title>archivum</title>
+<link rel="stylesheet" href="style.css">
+<script type="module" src="/wails/runtime.js"></script>
+<script src="notice.js" defer></script>
+</head>
+<body>
+<div class="toast" id="toast" role="alert">
+  <img class="toast-emblem" src="img/logo.png" alt="">
+  <div class="toast-main">
+    <div class="toast-brand">Archivum</div>
+    <div class="toast-title" id="toast-title"></div>
+    <div class="toast-body" id="toast-body"></div>
+    <div class="toast-actions">
+      <button class="btn primary" type="button" id="toast-open"></button>
+      <button class="btn ghost" type="button" id="toast-close"></button>
+    </div>
+  </div>
+  <button class="toast-x" type="button" id="toast-x" aria-label="close">&#x2715;</button>
+  <div class="toast-timer"><span id="toast-bar"></span></div>
+</div>
+</body>
+</html>

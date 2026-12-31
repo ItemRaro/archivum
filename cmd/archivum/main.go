@@ -26,6 +26,7 @@ import (
 	"github.com/ItemRaro/archivum/internal/proc"
 	"github.com/ItemRaro/archivum/internal/urihandler"
 	"github.com/ItemRaro/archivum/internal/wtf"
+	"github.com/ItemRaro/archivum/internal/wui"
 )
 
 // version is set at build time with -ldflags "-X main.version=..."
@@ -77,9 +78,10 @@ Usage:
   archivum addons outdated  [-g game] [--json] [--refresh] [--offline]
                                       newest CurseForge release for this game
                                       version of each addon (cached 6 hours)
-  archivum addons update    [-g game] <name|folder>... | --all [--yes]
+  archivum addons update    [-g game] <name|folder>... | --all [--yes] [--no-compare]
                                       download + install it (queued while the
-                                      game runs)
+                                      game runs); --no-compare: older backups
+                                      take the updated folders as expected
   archivum addons link      [-g game] <folder|name> <CurseForge project id|link>
   archivum addons link      [-g game] --remove <folder|name>
                                       for addons whose .toc has no project id
@@ -145,6 +147,11 @@ func main() {
 	if len(args) == 0 || (len(args) == 1 && (args[0] == "gui" || args[0] == "--tray")) {
 		cleanupUpdate()
 		runGUI(len(args) == 1 && args[0] == "--tray", "")
+		return
+	}
+	// One of the tray app's own notices (wui.RunNotice): JSON on stdin.
+	if len(args) == 1 && args[0] == wui.NoticeArg {
+		runNotice()
 		return
 	}
 	// Relaunched by the window after an in-app update: wait for the old
@@ -947,6 +954,11 @@ func (a *app) status(args []string) error {
 	a.printf("Addons:   %s installed\n", addonCount(groupsOf(ik, installed), len(installed)))
 	if last != nil {
 		if m, err := backup.ReadManifest(last.Path); err == nil {
+			ref, kept := s.ReferenceAddons(m)
+			m.Addons = ref
+			if kept > 0 {
+				a.printf("  %d addon update(s) made without comparing with older backups count as expected\n", kept)
+			}
 			changes, extra := addons.Check(m.Addons, installed)
 			if len(changes)+len(extra) > 0 {
 				exp := make([]addons.Addon, len(changes))
@@ -1029,7 +1041,12 @@ func (a *app) compareAddons(s *backup.Service, ref string, installed []addons.Ad
 	if err != nil {
 		return err
 	}
+	expected, kept := s.ReferenceAddons(m)
+	m.Addons = expected
 	changes, extra := addons.Check(m.Addons, installed)
+	if kept > 0 {
+		a.printf("%d addon update(s) made without comparing with older backups count as expected.\n", kept)
+	}
 	a.printAddonSummary(filepath.Base(e.Path), m.Addons, installed, changes, extra, s.Inst.AddOnsDir())
 	if len(changes) > 0 {
 		a.println()
@@ -1085,20 +1102,49 @@ func (a *app) printAddonSummary(name string, list, installed []addons.Addon, cha
 		countText(len(ok), okF), countText(len(ext), len(extra)))
 }
 
+// notifyStyleText: how notices are shown (config notify-style).
+func notifyStyleText(system bool) string {
+	if system {
+		return "system"
+	}
+	return "archivum"
+}
+
 func (a *app) config(args []string) error {
 	if len(args) == 0 {
-		a.printf("config file: %s\nbackup-dir:  %s (fixed)\ncopy-dir:    %s\nkeep:        %d manual backups per game\nkeep-auto:   %d automatic backups per game\nretention-days: %s\ntrash-days:  %s\nlanguage:    %s\nsync-interval: %s\nsync-pause:  %s\nside-menu:   %s\ntheme:       %s\n",
+		a.printf("config file: %s\nbackup-dir:  %s (fixed)\ncopy-dir:    %s\nkeep:        %d manual backups per game\nkeep-auto:   %d automatic backups per game\nretention-days: %s\ntrash-days:  %s\nlanguage:    %s\nsync-interval: %s\nsync-pause:  %s\nside-menu:   %s\ntheme:       %s\nupdate-compare: %s\nnotify-app:  %s\nnotify-addons: %s\nnotify-style: %s\n",
 			a.cfg.Path(), a.cfg.BackupDir, copyDirText(a.cfg), a.cfg.KeepManual, a.cfg.KeepAuto, daysText(a.cfg.RetentionDays),
 			daysText(a.cfg.TrashDays), dashAuto(a.cfg.Language),
-			syncIntervalText(a.cfg.SyncInterval), onOff(a.cfg.SyncPaused), sideMenuText(a.cfg.SideCompact), themeText(a.cfg.Theme))
+			syncIntervalText(a.cfg.SyncInterval), onOff(a.cfg.SyncPaused), sideMenuText(a.cfg.SideCompact), themeText(a.cfg.Theme),
+			onOff(!a.cfg.UpdateNoCompare), onOff(!a.cfg.NotifyAppOff), onOff(!a.cfg.NotifyAddonsOff), notifyStyleText(a.cfg.NotifySystem))
 		return nil
 	}
 	if len(args) != 2 {
 		return errors.New("usage: archivum config [copy-dir <path>|off | keep <N> | keep-auto <N> | retention-days <N>|off |\n" +
 			"                       trash-days <N>|off | language en|pt-BR|auto | sync-interval <minutes>|default |\n" +
-			"                       sync-pause on|off | side-menu full|compact | theme " + strings.Join(config.Themes, "|") + "]")
+			"                       sync-pause on|off | side-menu full|compact | theme " + strings.Join(config.Themes, "|") + " |\n" +
+			"                       update-compare on|off | notify-app on|off | notify-addons on|off |\n" +
+			"                       notify-style archivum|system]")
 	}
 	switch args[0] {
+	case "update-compare", "notify-app", "notify-addons":
+		if args[1] != "on" && args[1] != "off" {
+			return fmt.Errorf("%s must be on or off", args[0])
+		}
+		off := args[1] == "off"
+		switch args[0] {
+		case "update-compare":
+			a.cfg.UpdateNoCompare = off
+		case "notify-app":
+			a.cfg.NotifyAppOff = off
+		default:
+			a.cfg.NotifyAddonsOff = off
+		}
+	case "notify-style":
+		if args[1] != "archivum" && args[1] != "system" {
+			return errors.New("notify-style must be archivum or system")
+		}
+		a.cfg.NotifySystem = args[1] == "system"
 	case "theme":
 		if !config.ValidTheme(args[1]) || args[1] == "" {
 			return errors.New("theme must be one of: " + strings.Join(config.Themes, ", "))

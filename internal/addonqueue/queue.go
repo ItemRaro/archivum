@@ -73,6 +73,9 @@ type Item struct {
 	From       string `json:"from,omitempty"`  // installed version when queued (AddOns folder)
 	To         string `json:"to,omitempty"`    // target version / file
 	AnyVersion bool   `json:"any_version,omitempty"`
+	// NoCompare (updates): once installed, the update is kept out of the
+	// comparison with older backups (backup.RecordNoCompare).
+	NoCompare bool `json:"no_compare,omitempty"`
 	// State is "running" while the item is being processed (the window
 	// shows it), empty while it waits.
 	State string `json:"state,omitempty"`
@@ -274,6 +277,7 @@ type Spec struct {
 	Folders    []string
 	Replace    bool // the user allowed replacing installed folders
 	AnyVersion bool // the user accepted a file made for another game version
+	NoCompare  bool // don't compare the updated addon with older backups
 }
 
 // Add checks zipPath against addonsDir, copies it into the queue and lists
@@ -300,7 +304,7 @@ func (q Queue) Put(s Spec, addonsDir string, lim addoninst.Limits) (Item, addoni
 	}
 	it := Item{Game: s.Game, Kind: s.Kind, Title: s.Title, From: s.From, To: s.To, Link: s.Link,
 		Folders: append([]string(nil), s.Folders...), Replace: s.Replace, AnyVersion: s.AnyVersion,
-		Added: time.Now().UTC().Truncate(time.Second)}
+		NoCompare: s.NoCompare && s.Kind == KindUpdate, Added: time.Now().UTC().Truncate(time.Second)}
 	if it.Kind == KindInstall {
 		it.Kind = "" // same index as before 0.10 for plain installs
 	}
@@ -336,6 +340,17 @@ func (q Queue) Put(s Spec, addonsDir string, lim addoninst.Limits) (Item, addoni
 		}
 	}
 	if dup, ok := sameWaiting(items, it, sum); ok {
+		if it.NoCompare && !dup.NoCompare {
+			// asked again, now without the comparison: the waiting item takes it
+			for i := range items {
+				if items[i].ID == dup.ID {
+					items[i].NoCompare, dup.NoCompare = true, true
+				}
+			}
+			if err := q.save(items); err != nil {
+				return Item{}, p, err
+			}
+		}
 		return dup, p, ErrQueued
 	}
 	if len(items) >= MaxItems {

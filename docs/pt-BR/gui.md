@@ -117,7 +117,13 @@ Com mais de um jogo, escolha o jogo no topo.
   para a versão do backup (quando o archivum acha esse arquivo no
   CurseForge). **Atualizar todos (N)** e **Igualar ao backup (N)**, no topo,
   fazem isso com todos de uma vez, depois de uma confirmação que lista
-  cada um. O archivum sabe o projeto do CurseForge de um addon quando ele
+  cada um. As janelas de Atualizar têm **Não comparar com o backup
+  anterior após atualizar**: uma atualização costuma adicionar, renomear ou
+  remover pastas, e o addon ficaria diferente do backup feito antes dela;
+  com a caixa marcada o addon atualizado conta como igual aos backups mais
+  antigos (eles não mudam, e o próximo backup já lista as pastas novas). A
+  caixa lembra a última escolha
+  ([`--no-compare`](cli.md#archivum-addons-update--g-jogo-nomepasta----all---yes---refresh---queue---no-compare)). O archivum sabe o projeto do CurseForge de um addon quando ele
   mesmo o instalou por link ou pelo `.toc` do addon; quando não consegue
   ligar um addon a uma página do CurseForge, o cartão avisa e oferece
   **Vincular ao CurseForge...**, e uma caixa no topo lista esses addons
@@ -164,8 +170,12 @@ Com mais de um jogo, escolha o jogo no topo.
   Retail e Forever só mudam as cores), **Iniciar com o sistema** (desligado
   por padrão; inicia escondido na bandeja), **Sincronização automática**
   (pausar, intervalo, última sincronização automática e o erro dela,
-  **Sincronizar agora**) e **Atualizações do archivum** (procurar uma
-  versão nova e atualizar o programa depois de confirmar).
+  **Sincronizar agora**), **Notificações** e **Atualizações do archivum**
+  (procurar uma versão nova e atualizar o programa depois de confirmar).
+  **Notificações**: se a conferência diária avisa sobre uma versão nova do
+  archivum e sobre atualizações de addons (as duas ligadas por padrão), e
+  como os avisos aparecem: o aviso próprio do archivum (padrão) ou **Usar
+  as notificações do sistema**; **Mostrar um aviso de exemplo** mostra um.
 - **Backups**: a pasta de backups (fixa, do próprio archivum; o Cloudsync
   trabalha nela), a **Pasta de cópia** opcional para Google Drive,
   Syncthing e afins (o archivum só copia os backups novos para ela;
@@ -210,8 +220,21 @@ Enquanto roda na bandeja, o archivum:
 - quando o jogo fecha: percebe na hora (espera o processo do jogo, sem
   ficar conferindo enquanto você joga), faz um backup automático, roda a
   fila de addons e então sincroniza;
-- procura uma versão nova do archivum uma vez por dia e avisa uma vez por
-  versão (nunca instala sozinho).
+- procura uma versão nova do archivum e atualizações de addons uma vez
+  por dia e avisa uma vez por versão (nunca instala sozinho; cada
+  conferência pode ser desligada em Configurações > Geral > Notificações).
+
+Os avisos são do próprio archivum por padrão: uma janelinha no canto
+inferior direito da tela, com o tema da janela (emblema, título, texto,
+**Abrir** e **Fechar**). **Abrir** mostra o archivum na página do aviso
+(Addons > Gerenciar para atualizações de addons, Configurações > Geral para
+uma versão nova...). Ele fecha sozinho depois de 12 segundos; com o
+ponteiro em cima, ele fica. Roda como um segundo processo curto do
+archivum. Numa área de trabalho Wayland ele aparece pelo XWayland (o
+Wayland não deixa uma janela se posicionar nem ficar por cima); sem
+XWayland, ou quando ele não consegue aparecer, a notificação do sistema é
+usada. **Usar as notificações do sistema**, em Configurações > Geral,
+escolhe essas de vez.
 
 ## Com o jogo aberto
 
