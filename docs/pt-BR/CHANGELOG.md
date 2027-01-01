@@ -9,6 +9,30 @@ e o projeto usa [Versionamento Semântico](https://semver.org/lang/pt-BR/spec/v2
 
 ## [Unreleased]
 
+## [0.12.0-beta] - 2026-12-31
+
+### Adicionado
+- **Atualizar sem comparar com o backup anterior**: as janelas de Atualizar
+  e Atualizar todos têm a caixa **Não comparar com o backup anterior após
+  atualizar** (ela lembra a última escolha). Uma atualização costuma
+  adicionar, renomear ou remover pastas, e o addon ficava diferente do
+  backup feito antes dela (Diferenças, o selo da aba Addons, `status`, e
+  Igualar ao backup oferecendo voltar). Com a caixa marcada o addon
+  atualizado conta como igual aos backups mais antigos; os backups em si
+  não mudam. CLI: `archivum addons update --no-compare`,
+  `config update-compare on|off`.
+- **Avisos próprios do archivum**: uma janelinha no canto da tela, com o
+  tema da janela (emblema, título, texto, **Abrir** / **Fechar**, fecha em
+  12 s, fica enquanto o ponteiro está em cima). **Abrir** mostra o archivum
+  na página do aviso. No Wayland ele aparece pelo XWayland; onde não
+  consegue aparecer, a notificação do sistema é usada.
+- **Configurações > Geral > Notificações**: ligar ou desligar o aviso
+  diário de versão nova do archivum e de atualizações de addons (os dois
+  ligados por padrão; a conferência desligada nem é feita), **Usar as
+  notificações do sistema** e **Mostrar um aviso de exemplo**. CLI:
+  `config notify-app|notify-addons on|off`,
+  `config notify-style archivum|system`.
+
 ## [0.11.0-beta] - 2026-12-30
 
 ### Segurança
@@ -728,7 +752,8 @@ Primeira versão: backup e restauração locais da pasta WTF.
 - Documentação em inglês e português, e CI que gera binários estáticos para
   Linux (amd64, arm64) e Windows.
 
-[Unreleased]: https://github.com/ItemRaro/archivum/compare/v0.11.0-beta...main
+[Unreleased]: https://github.com/ItemRaro/archivum/compare/v0.12.0-beta...main
+[0.12.0-beta]: https://github.com/ItemRaro/archivum/releases/tag/v0.12.0-beta
 [0.11.0-beta]: https://github.com/ItemRaro/archivum/releases/tag/v0.11.0-beta
 [0.10.1-beta]: https://github.com/ItemRaro/archivum/releases/tag/v0.10.1-beta
 [0.10.0-beta]: https://github.com/ItemRaro/archivum/releases/tag/v0.10.0-beta

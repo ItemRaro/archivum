@@ -87,7 +87,7 @@ func (a *App) queueBusy() bool {
 // click).
 func (a *App) notifyAppUpdate() {
 	if u := a.UpdateCheck(); u.Newer {
-		a.notify(a.t("notify_app_update_title"), a.t("notify_app_update", u.Latest, u.Current))
+		a.notify("settings/general", a.t("notify_app_update_title"), a.t("notify_app_update", u.Latest, u.Current))
 		st := loadUpdateState(a.updateStatePath())
 		st.Notified = u.Latest // the daily check won't repeat this version
 		a.saveUpdateState(st)
@@ -160,14 +160,22 @@ func (a *App) dailyUpdateNext(now time.Time) time.Time {
 // dailyUpdateCheck is the scheduler's daily job: ask the update server,
 // notify once per new version, remember the check. Dev builds, errors and
 // "up to date" stay quiet.
+//
+// Settings > General can turn each half off (config notify-app /
+// notify-addons): the check that is off isn't made at all.
 func (a *App) dailyUpdateCheck() {
+	appOn, addonsOn := a.noticesOn()
 	st := loadUpdateState(a.updateStatePath())
-	u := a.UpdateCheck()
 	st.Checked = time.Now().UTC()
-	if u.Error == "" && u.Newer && !u.DevBuild && u.Latest != "" && u.Latest != st.Notified {
-		a.notify(a.t("notify_app_update_title"), a.t("notify_app_update", u.Latest, u.Current))
-		st.Notified = u.Latest
+	if appOn {
+		u := a.UpdateCheck()
+		if u.Error == "" && u.Newer && !u.DevBuild && u.Latest != "" && u.Latest != st.Notified {
+			a.notify("settings/general", a.t("notify_app_update_title"), a.t("notify_app_update", u.Latest, u.Current))
+			st.Notified = u.Latest
+		}
 	}
 	a.saveUpdateState(st)
-	a.notifyAddonUpdates(true)
+	if addonsOn {
+		a.notifyAddonUpdates(true)
+	}
 }

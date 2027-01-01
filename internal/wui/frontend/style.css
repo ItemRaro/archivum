@@ -276,6 +276,46 @@ dialog h2 { margin-top: 0; text-align: center; }
 .launcher label { font-weight: 600; font-size: 13px; }
 .muted.small { font-size: 12px; }
 
+/* own notice window (notice.html, internal/wui/notice.go): the whole
+   window is the notice -- emblem, Cinzel title, text, Open / Close and
+   the time left as a thin accent bar. Theme tokens only. */
+html.notice-page, html.notice-page body { height: auto; min-height: 0; overflow: hidden; }
+/* fixed width: a hidden window may lay the page out narrower before it shows,
+   and the height is measured then (notice_wails.go noticeWidth) */
+html.notice-page body { display: block; width: 380px; background: var(--app-bg); }
+.toast {
+  position: relative; display: flex; gap: 14px; align-items: flex-start; padding: 16px 18px 18px 16px;
+  background: var(--card-bg); border: 1px solid var(--accent); overflow: hidden;
+  opacity: 0; transform: translateY(6px); transition: opacity .18s ease, transform .18s ease;
+}
+.toast.shown { opacity: 1; transform: none; }
+.toast.leaving { opacity: 0; transform: translateY(6px); }
+.toast::before {
+  content: ""; position: absolute; left: 0; right: 0; top: 0; height: 2px;
+  background: linear-gradient(90deg, transparent, var(--accent-hi), transparent);
+}
+.toast-emblem { width: 48px; height: 48px; flex: none; margin-top: 2px; filter: drop-shadow(0 2px 3px var(--emblem-shadow)); }
+.toast-main { flex: 1; min-width: 0; padding-right: 14px; }
+.toast-brand {
+  font-family: var(--display); font-size: 11px; font-weight: 700; letter-spacing: .16em; text-transform: uppercase;
+  color: var(--accent); line-height: 1.2;
+}
+.toast-title {
+  font-family: var(--display); font-size: 16px; font-weight: 700; color: var(--title); text-shadow: var(--title-shadow);
+  letter-spacing: .02em; margin: 3px 0 4px; line-height: 1.25;
+}
+.toast-body { font-size: 13px; color: var(--text); white-space: pre-line; overflow-wrap: anywhere; }
+.toast-actions { display: flex; gap: 8px; margin-top: 12px; }
+.toast-actions .btn { padding: 5px 12px; font-size: 13px; }
+.toast-x {
+  position: absolute; top: 8px; right: 8px; width: 24px; height: 24px; display: grid; place-items: center;
+  background: none; border: 1px solid transparent; border-radius: 5px; color: var(--muted); font-size: 12px; cursor: pointer;
+}
+.toast-x:hover { color: var(--title); border-color: var(--line-hi); background: var(--hover); }
+.toast-timer { position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: var(--line); }
+.toast-timer span { display: block; height: 100%; width: 100%; background: var(--accent); }
+.toast.held .toast-timer span { background: var(--accent-hi); }
+
 /* ===== themes ===========================================================
    Tokens per theme. [data-theme] on <html> (whole window) or on a picker
    swatch (preview of that theme). */

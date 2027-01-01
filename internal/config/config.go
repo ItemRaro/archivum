@@ -60,6 +60,16 @@ type Config struct {
 	// than this many days are deleted after the next addon install/
 	// uninstall (never while the game runs).
 	TrashDays int `json:"trash_days,omitempty"`
+	// UpdateNoCompare is the last choice of the window's "don't compare
+	// with the previous backup" box on addon updates (its default next time).
+	UpdateNoCompare bool `json:"update_no_compare,omitempty"`
+	// NotifyAppOff / NotifyAddonsOff turn off the tray app's daily notice
+	// of a new archivum version / of addon updates (on by default).
+	NotifyAppOff    bool `json:"notify_app_updates_off,omitempty"`
+	NotifyAddonsOff bool `json:"notify_addon_updates_off,omitempty"`
+	// NotifySystem shows notices as the system's notifications instead of
+	// archivum's own notice window.
+	NotifySystem bool `json:"notify_system,omitempty"`
 
 	path      string
 	legacyDir string // user-chosen backup folder of an older config

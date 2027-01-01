@@ -611,7 +611,7 @@ As respostas ficam guardadas por 6 horas na pasta de dados do archivum
 só as respostas guardadas (o que a janela mostra ao abrir uma página).
 `--json` é para scripts.
 
-### `archivum addons update [-g jogo] <nome|pasta>... | --all [--yes] [--refresh] [--queue]`
+### `archivum addons update [-g jogo] <nome|pasta>... | --all [--yes] [--refresh] [--queue] [--no-compare]`
 
 Atualiza addons para o arquivo mais novo achado pelo `outdated`. Cada
 atualização entra na fila como o link do CurseForge; quando a fila roda
@@ -621,6 +621,19 @@ jogo, pastas antigas para a lixeira, instalação registrada na lista de
 addons, para a próxima consulta comparar pelo arquivo). `--all` atualiza
 todos os addons com atualização disponível (os "maybe" só quando citados
 pelo nome). Pergunta antes de começar, a não ser com `--yes`.
+
+`--no-compare`: uma atualização costuma adicionar, renomear ou remover
+pastas do addon, e aí ele fica diferente do backup feito antes dela (a
+página Diferenças, o `status`, o `addons --compare` e o selo da aba Addons
+mostram isso, e o `match-backup` ofereceria voltar). Com `--no-compare`,
+depois que a atualização é instalada, as pastas dela como ficaram instaladas
+contam como o que todo backup feito **antes** da atualização espera. Os
+backups em si não mudam (uma restauração continua mostrando e restaurando a
+lista real de addons deles), e um backup feito depois da atualização já
+lista as pastas novas. Fica guardado em `addon-reference/<flavor>.json` na
+pasta de dados do archivum. Na janela é a caixa **Não comparar com o backup
+anterior após atualizar** das janelas de Atualizar (ela lembra a última
+escolha).
 
 ### `archivum addons match-backup [-g jogo] <nome|pasta>... | --all [--backup ref] [--yes] [--queue]`
 
@@ -689,6 +702,10 @@ atuais.
 | `archivum config sync-pause <on\|off>` | Pausa as sincronizações automáticas do app da bandeja (o backup de saída do jogo continua) |
 | `archivum config side-menu <full\|compact>` | Menu lateral da janela com nomes, ou recolhido só com ícones (o botão « / » no fim do menu faz o mesmo) |
 | `archivum config theme <dark\|light\|classic\|retail\|forever>` | Cores da janela (Configurações > Geral > Tema faz o mesmo); `dark` (escuro) é o padrão. Só as cores mudam, o layout não. Vai para a conta do Cloudsync junto com as outras configurações compartilhadas |
+| `archivum config update-compare <on\|off>` | Padrão das janelas de Atualizar: `off` marca **Não comparar com o backup anterior após atualizar** (veja [`addons update --no-compare`](#archivum-addons-update--g-jogo-nomepasta----all---yes---refresh---queue---no-compare)); `on` (padrão) = compara como antes |
+| `archivum config notify-app <on\|off>` | Aviso diário do app da bandeja sobre uma versão nova do archivum (padrão `on`) |
+| `archivum config notify-addons <on\|off>` | Aviso diário do app da bandeja sobre atualizações de addons (padrão `on`) |
+| `archivum config notify-style <archivum\|system>` | `archivum` (padrão) = aviso próprio do archivum no canto da tela, com o tema da janela; `system` = notificações do sistema |
 
 ### `archivum` / `archivum gui`
 
@@ -724,7 +741,9 @@ rodando ele não reinicia).
 Enquanto está aberto (bandeja), o archivum também confere sozinho **uma vez
 por dia** (a primeira dois minutos depois de abrir, depois um dia após a
 conferência anterior, mesmo entre reinícios) e mostra **um aviso por versão
-nova**; ele nunca instala nada sozinho. Nada é conferido enquanto o jogo
+nova**; ele nunca instala nada sozinho (`config notify-app off` desliga
+essa conferência; `notify-addons off`, o aviso diário de atualizações de
+addons). Nada é conferido enquanto o jogo
 roda ou enquanto o backup de saída do jogo está sendo feito. O estado fica
 em `update-check.json` na pasta de dados do archivum.
 

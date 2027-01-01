@@ -577,6 +577,16 @@ async function linkDialog(a, main, title) {
   return !r.err;
 }
 
+// noCompareBox is the update dialogs' "don't compare with the previous
+// backup" box (help text above it); it starts as the last choice.
+function noCompareBox() {
+  const box = el("input", { type: "checkbox", id: "nocompare", checked: !!S.updateNoCompare });
+  return {
+    nodes: [el("p.muted", {}, t("update_nocompare_hint")), el("label.check", {}, box, t("update_nocompare"))],
+    checked: () => { S.updateNoCompare = box.checked; return box.checked; },
+  };
+}
+
 // updateButtons: Update (newer or maybe-newer file), Match backup, and the
 // CurseForge link for addons archivum can't tie to a project by itself.
 function updateButtons(a, u) {
@@ -585,9 +595,10 @@ function updateButtons(a, u) {
   if (u.status === "update" || u.status === "maybe") {
     out.push(btn(t("update"), async () => {
       const g = ((await call("Games")) || []).find((x) => x.name === S.addonsGame);
-      const body = [el("p", {}, g && g.running ? t("addon_update_queue_ask", a.name, u.latest) : t("addon_update_ask", a.name, u.latest))];
+      const nc = noCompareBox();
+      const body = [el("p", {}, g && g.running ? t("addon_update_queue_ask", a.name, u.latest) : t("addon_update_ask", a.name, u.latest)), ...nc.nodes];
       if (!(await ask(t("addon_update_title"), body, t("update")))) return;
-      queued(await call("UpdateAddon", S.addonsGame, u.main));
+      queued(await call("UpdateAddon", S.addonsGame, u.main, nc.checked()));
     }, u.status === "update" ? "primary" : ""));
   }
   if (u.backupListed && !u.backupSame && u.backupFile) {
@@ -668,6 +679,7 @@ async function addonsDiff() {
   out.push(el("div.row", {}, el("label", {}, t("addons_compare_with")), sel));
   out.push(el("p.muted.mono", {}, t("addons_dir", v.dir)));
   if (v.noList) out.push(el("p", {}, t("addons_none_in_backup")));
+  if (v.kept > 0) out.push(el("p.muted", {}, t("addons_kept", v.kept)));
   out.push(el("p.summary", {}, t("addons_summary", v.missing.length, v.update.length, v.ok.length, v.extra.length)));
   const section = (title, list, extra, installed, diff) => {
     if (list.length === 0) return;
@@ -695,10 +707,11 @@ async function addonsManage() {
   }, ups.length ? "" : "primary"));
   if (ups.length) {
     row.append(btn(t("addons_update_all", ups.length), async () => {
+      const nc = noCompareBox();
       const body = [el("p", {}, t("addons_update_all_ask", ups.length)),
-        el("pre.plan", {}, ups.map((a) => a.name + "  " + (a.update.installed || "-") + "  ->  " + a.update.latest).join("\n"))];
+        el("pre.plan", {}, ups.map((a) => a.name + "  " + (a.update.installed || "-") + "  ->  " + a.update.latest).join("\n")), ...nc.nodes];
       if (!(await ask(t("addons_update_all", ups.length), body, t("update")))) return;
-      queued(await call("UpdateAll", S.addonsGame));
+      queued(await call("UpdateAll", S.addonsGame, nc.checked()));
     }, "primary"));
   }
   if (matches.length) {
@@ -913,7 +926,35 @@ async function settingsGeneral() {
   if (!a.supported) out.push(el("p.muted", {}, t("autostart_unsupported")));
   else if (a.err) out.push(el("p.warn-text", {}, t("error_prefix") + a.err));
   else if (a.enabled) out.push(el("p.muted.mono", {}, a.where));
-  return out.concat(await syncSection(), updateSection());
+  return out.concat(await noticeSection(), await syncSection(), updateSection());
+}
+
+// noticeSection: which notices the tray app shows by itself, and how
+// (archivum's own notice window or the system's notifications).
+async function noticeSection() {
+  const p = await call("Notices");
+  const save = async (key, value) => {
+    const r = await call("SetNotice", key, value);
+    if (r.err) output(r);
+    render();
+  };
+  const app = el("input", { type: "checkbox", id: "notice-app", checked: p.app });
+  app.addEventListener("change", () => save("app", app.checked ? "on" : "off"));
+  const addons = el("input", { type: "checkbox", id: "notice-addons", checked: p.addons });
+  addons.addEventListener("change", () => save("addons", addons.checked ? "on" : "off"));
+  const sys = el("input", { type: "checkbox", id: "notice-system", checked: p.style === "system" || !p.own, disabled: !p.own });
+  sys.addEventListener("change", () => save("style", sys.checked ? "system" : "archivum"));
+  const out = [el("h2", {}, t("notices")), el("p.muted", {}, t("notices_hint")),
+    el("label.check", {}, app, t("notice_app")),
+    el("label.check", {}, addons, t("notice_addons")),
+    el("p.muted", {}, t("notice_system_hint")),
+    el("label.check", {}, sys, t("notice_system"))];
+  if (!p.own) out.push(el("p.muted", {}, t("notice_own_unavailable")));
+  out.push(el("div.row", {}, btn(t("notice_sample_btn"), async () => {
+    const r = await call("SampleNotice");
+    if (r.err) output(r);
+  })));
+  return out;
 }
 
 // THEMES = the window's color themes (same layout, other colors); the
@@ -1178,7 +1219,7 @@ const PAGES = {
 // refreshPrefs re-reads the prefs the account's settings may have changed.
 async function refreshPrefs() {
   const b = await api().Init();
-  S.lang = b.lang; S.theme = b.theme || ""; S.compact = !!b.sideCompact;
+  S.lang = b.lang; S.theme = b.theme || ""; S.compact = !!b.sideCompact; S.updateNoCompare = !!b.updateNoCompare;
   applyTheme();
 }
 
@@ -1211,6 +1252,12 @@ async function boot() {
 // by a second launch) and opens Addons > Install with the link.
 async function pollLinks() {
   try {
+    const page = await api().TakePage(); // a notice's "Open"
+    const m = page && page.match(/^(\w+)\/(\w+)$/);
+    if (m && SIDES[m[1]]) {
+      S.tab = m[1]; S.side[m[1]] = m[2];
+      await render();
+    }
     const uri = await api().TakeURI();
     if (uri) {
       S.pendingLink = uri;

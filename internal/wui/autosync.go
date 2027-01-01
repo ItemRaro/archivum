@@ -101,7 +101,7 @@ func (a *App) gameExited() {
 	}
 	for _, in := range cfg.Installs {
 		if _, err := a.b.Run("backup", "-g", in.Name, "--exit", "--note", "game closed"); err != nil {
-			a.notify(a.t("notify_exit_title"), a.t("notify_exit_failed", in.Name, err.Error()))
+			a.notify("games/home", a.t("notify_exit_title"), a.t("notify_exit_failed", in.Name, err.Error()))
 			continue // no rollback point -> the install queue waits
 		}
 		a.runQueue(in.Name)
@@ -113,7 +113,7 @@ func (a *App) gameExited() {
 func (a *App) runQueue(game string) {
 	items, err := addonQueue().For(game)
 	if err != nil {
-		a.notify(a.t("notify_queue_title"), err.Error())
+		a.notify("addons/queue", a.t("notify_queue_title"), err.Error())
 		return
 	}
 	if len(items) == 0 {
@@ -125,9 +125,9 @@ func (a *App) runQueue(game string) {
 	ok, bad, err := a.queueLoop(game)
 	switch {
 	case ok+bad > 0:
-		a.notify(a.t("notify_queue_title"), a.t("notify_queue_done", game, ok, bad))
+		a.notify("addons/queue", a.t("notify_queue_title"), a.t("notify_queue_done", game, ok, bad))
 	case err != nil:
-		a.notify(a.t("notify_queue_title"), game+": "+err.Error())
+		a.notify("addons/queue", a.t("notify_queue_title"), game+": "+err.Error())
 	}
 }
 
@@ -193,7 +193,7 @@ func (a *App) notifySync(s SyncSummary) {
 		lines = append(lines, a.t("notify_sync_failed", strings.Join(s.Errors, "; ")))
 	}
 	if len(lines) > 0 {
-		a.notify(a.t("notify_sync_title"), strings.Join(lines, "\n"))
+		a.notify("games/home", a.t("notify_sync_title"), strings.Join(lines, "\n"))
 	}
 }
 
@@ -202,21 +202,12 @@ func (a *App) notifySync(s SyncSummary) {
 func (a *App) notifyCheck(s SyncSummary) {
 	switch {
 	case s.Skipped:
-		a.notify(a.t("notify_sync_title"), a.t("notify_no_remote"))
+		a.notify("games/home", a.t("notify_sync_title"), a.t("notify_no_remote"))
 	case s.Downloaded == 0 && s.Conflicts == 0 && len(s.Errors) == 0:
-		a.notify(a.t("notify_sync_title"), a.t("notify_up_to_date", s.Pushed))
+		a.notify("games/home", a.t("notify_sync_title"), a.t("notify_up_to_date", s.Pushed))
 	default:
 		a.notifySync(s)
 	}
-}
-
-func (a *App) notify(title, body string) {
-	if a.host != nil {
-		if err := a.host.Notify(title, body); err == nil {
-			return
-		}
-	}
-	a.warn(title + ": " + body)
 }
 
 func (a *App) warn(msg string) {

@@ -102,6 +102,9 @@ func (a *app) runQueue(s *backup.Service) error {
 			info, ok := infos[o.Item.ID]
 			addFileInfo(&src, info, ok, s.Inst.Flavor, build)
 			a.recordInstall(s, o.Installed, src)
+			if o.Item.NoCompare {
+				a.recordNoCompare(s, o.Item.Folders, o.Installed)
+			}
 		},
 	}
 	a.printf("Addon queue of %s: %d item(s).\n", s.Inst.Name, len(items))
@@ -144,6 +147,31 @@ func (a *app) runQueue(s *backup.Service) error {
 		err = fmt.Errorf("%d queued item(s) failed; they stay in the queue with the reason", failed)
 	}
 	return err
+}
+
+// recordNoCompare keeps an update made with --no-compare out of the
+// comparison with the backups made before it: the addon's folders as
+// installed now become what those backups expect.
+func (a *app) recordNoCompare(s *backup.Service, before, installed []string) {
+	list, err := addons.Scan(s.Inst.AddOnsDir())
+	if err == nil {
+		now := map[string]bool{}
+		for _, f := range installed {
+			now[strings.ToLower(f)] = true
+		}
+		var after []addons.Addon
+		for _, x := range list {
+			if now[strings.ToLower(x.Folder)] {
+				after = append(after, x)
+			}
+		}
+		err = s.RecordNoCompare(before, after, time.Now())
+	}
+	if err != nil {
+		a.printf("  warning: couldn't keep the update out of the backup comparison: %v\n", err)
+		return
+	}
+	a.println("  not compared with older backups (updated without comparison)")
 }
 
 // fetchTo downloads a queued link into dir, telling what it fetches.

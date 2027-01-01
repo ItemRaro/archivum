@@ -81,7 +81,10 @@ func Run(b Backend) error {
 		}
 	}
 	app := application.New(opts)
-	host := &v3Host{app: app, relabel: func() {}, notes: notes, bus: tray}
+	host := &v3Host{app: app, relabel: func() {}, notes: notes, bus: tray, show: show}
+	// archivum's own notices (they need no D-Bus); the system notification
+	// when one fails
+	host.own = a.newNoticer(func(n Notice) { _ = host.system(n) })
 	a.host = host
 	// The timer (package autosync) runs as long as the app does. It starts
 	// once the app has started: before that the services (notifications'
@@ -178,6 +181,8 @@ type v3Host struct {
 	notes   *notifications.NotificationService
 	bus     bool        // Linux notifications need the session bus
 	ready   atomic.Bool // the app (and its services) has started
+	show    func()      // shows the main window
+	own     *noticer    // archivum's own notices (nil = system ones only)
 }
 
 func (h *v3Host) LangChanged() { h.relabel() }
@@ -188,7 +193,27 @@ func (h *v3Host) Quit() {
 	time.AfterFunc(300*time.Millisecond, h.app.Quit)
 }
 
-func (h *v3Host) Notify(title, body string) (err error) {
+// Notify shows archivum's own notice, or the system notification when
+// the user picked those or the own one isn't possible here.
+func (h *v3Host) Notify(n Notice) error {
+	if !n.System && h.own != nil && h.ready.Load() {
+		if err := h.own.show(n); err == nil {
+			return nil
+		}
+	}
+	return h.system(n)
+}
+
+// ShowWindow brings the main window up.
+func (h *v3Host) ShowWindow() {
+	if h.show != nil {
+		application.InvokeAsync(h.show)
+	}
+}
+
+// system shows a system notification (D-Bus / Windows toast).
+func (h *v3Host) system(n Notice) (err error) {
+	title, body := n.Title, n.Body
 	if !h.bus || !h.ready.Load() {
 		return errors.New("notifications not available")
 	}

@@ -9,6 +9,28 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.12.0-beta] - 2026-12-31
+
+### Added
+- **Update without comparing with the previous backup**: the Update and
+  Update all dialogs have a **Don't compare with the previous backup after
+  updating** box (it remembers the last choice). An update often adds,
+  renames or drops folders, so the addon differed from the backup made
+  before it (Differences, the Addons badge, `status`, and Match backup
+  offering to go back). With the box ticked the updated addon counts as
+  matching the older backups; the backups themselves don't change. CLI:
+  `archivum addons update --no-compare`, `config update-compare on|off`.
+- **archivum's own notices**: a small window in the corner of the screen,
+  in the window's theme (emblem, title, text, **Open** / **Close**, closes
+  after 12 s, stays while the pointer is over it). **Open** shows archivum
+  on the page the notice is about. On Wayland it is shown through XWayland;
+  where it can't show, the system notification is used.
+- **Settings > General > Notifications**: turn the daily notice of a new
+  archivum version and of addon updates on or off (both on by default; the
+  check that is off isn't made), **Use the system's notifications**, and
+  **Show a sample notice**. CLI: `config notify-app|notify-addons on|off`,
+  `config notify-style archivum|system`.
+
 ## [0.11.0-beta] - 2026-12-30
 
 ### Security
@@ -691,7 +713,8 @@ First release: local backup and restore of the WTF folder.
 - Documentation in English and Portuguese, and CI that builds static
   binaries for Linux (amd64, arm64) and Windows.
 
-[Unreleased]: https://github.com/ItemRaro/archivum/compare/v0.11.0-beta...main
+[Unreleased]: https://github.com/ItemRaro/archivum/compare/v0.12.0-beta...main
+[0.12.0-beta]: https://github.com/ItemRaro/archivum/releases/tag/v0.12.0-beta
 [0.11.0-beta]: https://github.com/ItemRaro/archivum/releases/tag/v0.11.0-beta
 [0.10.1-beta]: https://github.com/ItemRaro/archivum/releases/tag/v0.10.1-beta
 [0.10.0-beta]: https://github.com/ItemRaro/archivum/releases/tag/v0.10.0-beta

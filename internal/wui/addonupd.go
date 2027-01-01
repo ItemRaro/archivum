@@ -149,7 +149,8 @@ func (a *App) CheckAddonUpdates(game string) UpdatesResult {
 
 // UpdateAddon queues the newest file of one addon (the page asked
 // first); the queue runs now when the game is closed, else when it closes.
-func (a *App) UpdateAddon(game, folder string) Result {
+// noCompare = the dialog's "don't compare with the previous backup" box.
+func (a *App) UpdateAddon(game, folder string, noCompare bool) Result {
 	svc, err := a.service(game)
 	if err != nil {
 		return result("", err)
@@ -157,16 +158,43 @@ func (a *App) UpdateAddon(game, folder string) Result {
 	if strings.TrimSpace(folder) == "" {
 		return Result{Err: "no addon given"}
 	}
-	return a.enqueue(svc.Inst.Name, "addons", "update", "-g", svc.Inst.Name, "--yes", "--queue", "--", folder)
+	a.rememberNoCompare(noCompare)
+	return a.enqueue(svc.Inst.Name, updateArgs(svc.Inst.Name, noCompare, "--", folder)...)
 }
 
 // UpdateAll queues every addon with an update ("Update all").
-func (a *App) UpdateAll(game string) Result {
+func (a *App) UpdateAll(game string, noCompare bool) Result {
 	svc, err := a.service(game)
 	if err != nil {
 		return result("", err)
 	}
-	return a.enqueue(svc.Inst.Name, "addons", "update", "-g", svc.Inst.Name, "--all", "--yes", "--queue")
+	a.rememberNoCompare(noCompare)
+	return a.enqueue(svc.Inst.Name, updateArgs(svc.Inst.Name, noCompare, "--all")...)
+}
+
+// updateArgs is the queue-only `addons update` command line.
+func updateArgs(game string, noCompare bool, what ...string) []string {
+	args := []string{"addons", "update", "-g", game, "--yes", "--queue"}
+	if noCompare {
+		args = append(args, "--no-compare")
+	}
+	return append(args, what...)
+}
+
+// rememberNoCompare saves the box's state as the next default (only when
+// it changed: config writes are cheap but not free).
+func (a *App) rememberNoCompare(on bool) {
+	cfg, err := a.b.LoadConfig()
+	if err != nil || cfg.UpdateNoCompare == on {
+		return
+	}
+	v := "on"
+	if on {
+		v = "off"
+	}
+	if _, err := a.b.Run("config", "update-compare", v); err != nil {
+		a.warn("update-compare not saved: " + err.Error())
+	}
 }
 
 // MatchBackup queues the backup's version of one addon (folder) or of
@@ -234,7 +262,7 @@ func (a *App) notifyAddonUpdates(daily bool) {
 	n, _ := a.addonUpdateCounts(false, false)
 	st := loadUpdateState(a.updateStatePath())
 	if n > 0 && (!daily || st.AddonsNotified != n) {
-		a.notify(a.t("notify_addon_updates_title"), a.t("notify_addon_updates", n))
+		a.notify("addons/manage", a.t("notify_addon_updates_title"), a.t("notify_addon_updates", n))
 	}
 	if st.AddonsNotified != n {
 		st.AddonsNotified = n

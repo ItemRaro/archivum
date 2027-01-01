@@ -142,7 +142,7 @@ func TestAddonUpdates(t *testing.T) {
 	if !strings.Contains(out, "1 updated") || !strings.Contains(out, "Details: 1.0 -> 2.0") || !strings.Contains(out, "downloaded addon.zip") {
 		t.Fatalf("update --all:\n%s", out)
 	}
-	if r := app.UpdateAddon("forever", "Details"); r.Err != "" || !strings.Contains(r.Out, "up to date") || r.Queue != "" {
+	if r := app.UpdateAddon("forever", "Details", false); r.Err != "" || !strings.Contains(r.Out, "up to date") || r.Queue != "" {
 		t.Fatalf("window update after the update = %+v", r)
 	}
 	if b, _ := os.ReadFile(filepath.Join(addonsDir, "Details", "a.lua")); string(b) != "A=2.0" {
