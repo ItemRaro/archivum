@@ -9,6 +9,8 @@ e o projeto usa [Versionamento Semântico](https://semver.org/lang/pt-BR/spec/v2
 
 ## [Unreleased]
 
+## [0.12.0-beta] - 2026-12-31
+
 ### Adicionado
 - **Atualizar sem comparar com o backup anterior**: as janelas de Atualizar
   e Atualizar todos têm a caixa **Não comparar com o backup anterior após
@@ -750,7 +752,8 @@ Primeira versão: backup e restauração locais da pasta WTF.
 - Documentação em inglês e português, e CI que gera binários estáticos para
   Linux (amd64, arm64) e Windows.
 
-[Unreleased]: https://github.com/ItemRaro/archivum/compare/v0.11.0-beta...main
+[Unreleased]: https://github.com/ItemRaro/archivum/compare/v0.12.0-beta...main
+[0.12.0-beta]: https://github.com/ItemRaro/archivum/releases/tag/v0.12.0-beta
 [0.11.0-beta]: https://github.com/ItemRaro/archivum/releases/tag/v0.11.0-beta
 [0.10.1-beta]: https://github.com/ItemRaro/archivum/releases/tag/v0.10.1-beta
 [0.10.0-beta]: https://github.com/ItemRaro/archivum/releases/tag/v0.10.0-beta
